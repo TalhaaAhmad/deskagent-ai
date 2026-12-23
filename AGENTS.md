@@ -8,14 +8,14 @@ Read this file, then the `AGENTS.md` in the folder you are changing.
 
 | Folder | What it holds | Owner |
 |---|---|---|
-| `backend/app/routes/` | The API endpoints | Isam |
+| `backend/app/routes/` | The API endpoints | Talha |
 | `backend/app/services/` | Business rules: prices, free times, stock, requests | Isam |
 | `backend/app/db/`, `backend/migrations/` | Tables, migrations and sample data | Isam |
 | `backend/app/agent/` | The AI's tools, tool loop and safety checks | Talha |
 | `backend/app/llm/` | The connection to the AI provider, and the mock | Talha |
 | `frontend/` | The Next.js website | Ahmad |
 | `evals/` | Test conversations | Ahmad |
-| `docs/API.md` | **The API contract. It wins if any other file disagrees** | Isam |
+| `docs/API.md` | **The API contract. It wins if any other file disagrees** | Talha |
 | `docs/design/` | A picture and the HTML source of every screen | Ahmad |
 | `SUNDAY-PLAN.md` | What to build first | Talha |
 

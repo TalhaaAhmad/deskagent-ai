@@ -4,7 +4,8 @@ Each row is one GitHub issue, one branch and one pull request.
 
 The schedule and stack are in [SUNDAY-PLAN.md](SUNDAY-PLAN.md). Where the two files differ, follow that one.
 
-**Owners:** Talha (AI and team lead), Isam (backend), Ahmad (frontend and testing).
+**Owners:** Talha (AI, API routes and team lead), Isam (services and database), Ahmad (frontend and testing).
+**Two owners:** Isam writes the service and Talha writes its routes, in separate pull requests.
 **Size:** S = small, M = medium, L = large. Split an L before starting it.
 
 A milestone is finished when its finish test passes, not when a date arrives.
@@ -20,7 +21,7 @@ A milestone is finished when its finish test passes, not when a date arrives.
 | SET-03 | One LLM interface with live and mock versions | Talha | M | SET-02 | The same test passes in mock mode and with a real key |
 | SET-04 | Run tests on every pull request | Talha | S | SET-02 | A failing test blocks merging |
 | SET-05 | Write sample services, products, prices, areas and local names | Ahmad | M | - | 10 services and 20 products are listed and agreed by the team |
-| SET-06 | Agree the API shapes and write them in `docs/API.md` | Isam | M | SET-02 | Talha and Ahmad have approved the file |
+| SET-06 | Agree the API shapes and write them in `docs/API.md` | Talha | M | SET-02 | Isam and Ahmad have approved the file |
 
 ## M1 Data and rules
 
@@ -43,7 +44,7 @@ A milestone is finished when its finish test passes, not when a date arrives.
 
 | Code | Task | Owner | Size | Needs | Done when |
 |---|---|---|---|---|---|
-| BE-05 | Chat API, saved messages and rate limits | Isam | M | DB-01, SET-06 | A chat survives a refresh and too many messages are refused |
+| BE-05 | Chat API, saved messages and rate limits | Isam, Talha | M | DB-01, SET-06 | A chat survives a refresh and too many messages are refused |
 | AI-01 | Tool-calling loop with logs and a step limit | Talha | L | SET-03, BE-01 | Every tool call is logged and the loop always stops |
 | AI-02 | Booking conversation in Roman Urdu and English | Talha | L | AI-01, BE-04, BE-05 | It asks only for missing details and creates a correct draft |
 | AI-03 | Check quantities, dates and items against the chat | Talha | M | AI-02 | A wrong detail causes one retry, then a question |
@@ -70,8 +71,8 @@ A milestone is finished when its finish test passes, not when a date arrives.
 
 | Code | Task | Owner | Size | Needs | Done when |
 |---|---|---|---|---|---|
-| BE-07 | Login and roles | Isam | M | DB-01 | Every owner API refuses visitors who are not signed in |
-| BE-08 | Owner APIs for requests, catalogue, schedule and chats | Isam | L | BE-07, BE-04 | Each screen has the data it needs and each API has a test |
+| BE-07 | Login and roles | Isam, Talha | M | DB-01 | Every owner API refuses visitors who are not signed in |
+| BE-08 | Owner APIs for requests, catalogue, schedule and chats | Isam, Talha | L | BE-07, BE-04 | Each screen has the data it needs and each API has a test |
 | BE-09 | Daily counts | Isam | S | BE-08 | Counts match the database |
 | FE-03 | Login and Today screens | Ahmad | M | BE-08 | Visits, new orders and waiting chats are visible at once |
 | FE-04 | Requests screen with technician assignment | Ahmad | L | BE-08 | The owner can search, edit and assign without double booking |
@@ -87,7 +88,7 @@ A milestone is finished when its finish test passes, not when a date arrives.
 |---|---|---|---|---|---|
 | QA-04 | 5 unclear and 5 danger or attack conversations | Ahmad | M | QA-03 | The test set is complete: 50 conversations, or 45 without changes |
 | AI-09 | Fix the worst failures, one change at a time | Talha | L | QA-04 | Pass marks are met, or misses are explained in writing |
-| BE-10 | Booking form API that works without the AI | Isam | S | BE-04 | It saves a request with the AI switched off |
+| BE-10 | Booking form API that works without the AI | Isam, Talha | S | BE-04 | It saves a request with the AI switched off |
 | FE-08 | Fallback booking form | Ahmad | S | BE-10 | It appears automatically when the AI is unavailable |
 | QA-05 | Phone, laptop and odd-input testing | Ahmad | M | FE-04, FE-05 | Every bug has an issue with steps to repeat it |
 | SEC-01 | Security and privacy check | Talha | M | BE-08 | Keys, access, rate limits, logs and data deletion are checked |
