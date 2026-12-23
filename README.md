@@ -110,8 +110,8 @@ None yet. Real results go in `docs/EVAL-RESULTS.md` (`QA-06`), including failure
 
 | Name | Role |
 |---|---|
-| Talha Ahmad | AI and team lead |
-| Isam Zia | Backend |
+| Talha Ahmad | AI, API routes and team lead |
+| Isam Zia | Services and database |
 | Ahmad Khan | Frontend and testing |
 
 Each person's tasks are in [ROLE-GUIDES.md](ROLE-GUIDES.md).

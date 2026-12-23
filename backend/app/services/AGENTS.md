@@ -1,8 +1,10 @@
 # Services: the business rules
 
+Owner: Isam. Talha writes the routes and AI tools that call these functions. Talha also writes `faqs.py` and the owner's part of `conversations.py`: the chat list, take-over, give-back and replies.
+
 Bookings, orders, prices and stock are decided here and nowhere else. Routes and AI tools both call these functions, so the rules are the same for both.
 
-Every function takes `db`, a SQLAlchemy session, first and returns plain dictionaries in the shapes of `docs/API.md`. Only `catalogue.py` exists today; the function names below are the plan for the rest.
+Every function takes `db`, a SQLAlchemy session, first and returns plain dictionaries in the shapes of `docs/API.md`. Only `catalogue.py` exists today; the function names below are the plan for the rest. Tell Talha before changing a name, an input or an error, because the routes depend on them.
 
 ## `catalogue.py`: services and products
 

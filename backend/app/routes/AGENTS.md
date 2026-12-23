@@ -1,5 +1,7 @@
 # Routes: the API endpoints
 
+Owner: Talha. Isam owns the services these routes call.
+
 Each function here checks its input, calls one service and returns the result. The full contract, with JSON examples, is `docs/API.md`.
 
 ## Files
@@ -43,6 +45,10 @@ Until login is built, these are open, so the server must stay on `127.0.0.1`. Af
 | Chats | `/conversations`, with `/take-over`, `/give-back`, `/messages` | |
 
 Mark an endpoint "Yes" here when it is built and tested.
+
+## Working with the services
+
+The function names, inputs and errors are in `../services/AGENTS.md`. Agree a service's name and inputs with Isam before writing its route. If a route needs a new rule, ask Isam to add it to the service, rather than writing it here.
 
 ## Rules
 

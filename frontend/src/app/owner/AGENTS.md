@@ -24,7 +24,7 @@ The owner's first screen: today's visits for each technician, chats that need a 
 
 `visits` and `orders_to_pack` hold the request list shape. `waiting_chats` holds the chat list shape.
 
-**Gaps to settle with Isam first.** The request list shape has no `end_at` or `area`, which the timeline needs, and no `version`, which Mark packed needs. Either add them in `docs/API.md`, or load the full Request with `owner.request(id)`.
+**Gaps to settle with Talha and Isam first.** The request list shape has no `end_at` or `area`, which the timeline needs, and no `version`, which Mark packed needs. Either add them in `docs/API.md`, or load the full Request with `owner.request(id)`.
 
 ## What the page does
 

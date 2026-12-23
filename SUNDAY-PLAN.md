@@ -39,8 +39,8 @@ Next.js forwards every `/api` call to FastAPI, so the browser uses one address a
 
 | Who | Task |
 |---|---|
-| Talha | Six **Sun** tools, then booking, order, combined and danger conversations |
-| Isam | The 12 **Sun** endpoints, free-time rule, confirm transaction and its tests |
+| Talha | Routes for the 12 **Sun** endpoints, six **Sun** tools, then booking, order, combined and danger conversations |
+| Isam | Services in this order: free-time rule, drafts, the confirm transaction and its tests, chats, requests |
 | Ahmad | Chat with times, summary and Confirm; Requests; Catalogue (view) |
 
 **Check:** "AC service karwani hai, aur naya remote bhi chahiye" is confirmed, appears in Requests and gets a technician.
@@ -49,8 +49,8 @@ Next.js forwards every `/api` call to FastAPI, so the browser uses one address a
 
 | Who | Task | Endpoints |
 |---|---|---|
-| Isam | Login first, then catalogue editing, request edits, Today, technicians, availability | 17 |
-| Talha | Owner chats and take-over, then FAQ endpoints | 8 |
+| Isam | Services: login first, then catalogue editing, request edits, Today, technicians, availability | - |
+| Talha | Routes for Isam's services in the same order (17), then owner chats, take-over and FAQs (8) | 25 |
 | Ahmad | Login, Today, Chats, catalogue editing and Schedule screens | - |
 
 **Check:** a danger chat appears in Chats, a person takes over and replies, and the AI stays silent.
@@ -63,8 +63,8 @@ Everyone writes the first half of their report section tonight.
 
 | Who | Task | Endpoints |
 |---|---|---|
-| Talha | `find_request`, `propose_change` and `search_faqs` tools | - |
-| Isam | Change confirm and the three backup form endpoints | 4 |
+| Talha | `find_request`, `propose_change` and `search_faqs` tools, then routes for change confirm and the backup form | 4 |
+| Isam | Services for change confirm and the backup form | - |
 | Ahmad | FAQ editing, change confirmation in chat, backup form | - |
 
 **3 pm: stop adding features.** Anything unfinished goes in "future work".
