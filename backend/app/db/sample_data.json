@@ -1,0 +1,31 @@
+{
+  "services": [
+    { "id": 1, "name": "AC service", "other_names": ["AC ki safai", "AC wash"], "skill": "ac", "duration_min": 90, "price": 2500, "visit_fee": 500 },
+    { "id": 2, "name": "AC not cooling", "other_names": ["Thanda nahi kar raha"], "skill": "ac", "duration_min": 90, "price": 2000, "visit_fee": 500 },
+    { "id": 3, "name": "AC gas refill", "other_names": ["Gas bharwani hai"], "skill": "ac", "duration_min": 90, "price": 5000, "visit_fee": 500 },
+    { "id": 4, "name": "Geyser repair", "other_names": ["Geyser garam nahi ho raha"], "skill": "geyser", "duration_min": 90, "price": 1800, "visit_fee": 500 }
+  ],
+  "products": [
+    { "id": 1, "name": "Gree remote", "other_names": ["Remote", "AC ka remote"], "size": null, "price": 1200, "stock": 6 },
+    { "id": 2, "name": "AC filter", "other_names": ["Jali", "Filter"], "size": null, "price": 800, "stock": 14 },
+    { "id": 3, "name": "AC capacitor", "other_names": ["Capacitor", "Kapasitor"], "size": null, "price": 900, "stock": 2 }
+  ],
+  "technicians": [
+    { "id": 1, "name": "Bilal", "phone": "03000000011", "skills": ["ac", "geyser"], "areas": ["Hayatabad", "University Town"] },
+    { "id": 2, "name": "Imran", "phone": "03000000012", "skills": ["ac", "plumbing"], "areas": ["Hayatabad", "Saddar", "Gulbahar"] },
+    { "id": 3, "name": "Usman", "phone": "03000000013", "skills": ["electrical", "ac"], "areas": ["Hayatabad", "University Town", "Saddar"] }
+  ],
+  "working_hours": { "start": "09:00", "end": "18:00", "days_off": ["Sunday"], "weeks": 4 },
+  "time_off": [
+    { "technician_id": 2, "start_at": "2026-12-24T13:00:00+05:00", "end_at": "2026-12-24T18:00:00+05:00" },
+    { "technician_id": 1, "start_at": "2026-12-25T09:00:00+05:00", "end_at": "2026-12-25T18:00:00+05:00" },
+    { "technician_id": 2, "start_at": "2026-12-25T09:00:00+05:00", "end_at": "2026-12-25T18:00:00+05:00" },
+    { "technician_id": 3, "start_at": "2026-12-25T09:00:00+05:00", "end_at": "2026-12-25T18:00:00+05:00" },
+    { "technician_id": 3, "start_at": "2026-12-26T09:00:00+05:00", "end_at": "2026-12-26T18:00:00+05:00" }
+  ],
+  "faqs": [
+    { "id": 1, "question": "How can I pay?", "answer": "Cash to the technician or on delivery." },
+    { "id": 2, "question": "Which areas do you cover?", "answer": "Hayatabad, University Town, Saddar and Gulbahar." },
+    { "id": 3, "question": "Is the visit fee charged if I cancel?", "answer": "No, if you cancel before the technician leaves." }
+  ]
+}

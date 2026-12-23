@@ -1,0 +1,74 @@
+"""Load the sample data: uv run python -m app.db.seed
+
+Run the migrations first. Safe to run twice: it adds what is missing and never
+overwrites the owner's edits.
+"""
+
+import json
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.db.connection import engine, transaction
+from app.db.models import Availability, Base, Faq, Product, Service, Technician
+
+SAMPLE = Path(__file__).with_name("sample_data.json")
+
+
+def _add(db: Session, model: type[Base], rows: list[dict]) -> None:
+    db.execute(insert(model).values(rows).on_conflict_do_nothing())
+
+
+def _count_on_from_sample_ids(db: Session, model: type[Base]) -> None:
+    """The sample rows choose their own ids, so tell Postgres which id comes next."""
+    highest = select(func.max(model.id)).scalar_subquery()
+    db.execute(select(func.setval(func.pg_get_serial_sequence(model.__tablename__, "id"), highest)))
+
+
+def _working_days(today: date, weeks: int, days_off: list[str]) -> list[date]:
+    monday = today - timedelta(days=today.weekday())
+    days = [monday + timedelta(days=n) for n in range(weeks * 7)]
+    return [day for day in days if day.strftime("%A") not in days_off]
+
+
+def seed(db: Session, today: date | None = None) -> None:
+    data = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    today = today or datetime.now(settings.timezone).date()
+    hours = data["working_hours"]
+    opens, closes = time.fromisoformat(hours["start"]), time.fromisoformat(hours["end"])
+
+    working = [
+        {
+            "technician_id": technician["id"],
+            "start_at": datetime.combine(day, opens, settings.timezone),
+            "end_at": datetime.combine(day, closes, settings.timezone),
+            "blocked": False,
+        }
+        for day in _working_days(today, hours["weeks"], hours["days_off"])
+        for technician in data["technicians"]
+    ]
+    time_off = [
+        {
+            "technician_id": off["technician_id"],
+            "start_at": datetime.fromisoformat(off["start_at"]),
+            "end_at": datetime.fromisoformat(off["end_at"]),
+            "blocked": True,
+        }
+        for off in data["time_off"]
+    ]
+
+    with transaction(db):
+        for model in (Service, Product, Technician, Faq):
+            _add(db, model, data[model.__tablename__])
+            _count_on_from_sample_ids(db, model)
+        _add(db, Availability, working + time_off)
+
+
+if __name__ == "__main__":
+    with Session(engine) as session:
+        seed(session)
+    print("The sample data is ready.")

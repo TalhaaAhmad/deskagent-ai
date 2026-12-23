@@ -1,0 +1,61 @@
+# Routes: the API endpoints
+
+Each function here checks its input, calls one service and returns the result. The full contract, with JSON examples, is `docs/API.md`.
+
+## Files
+
+| File | Endpoints | Contract |
+|---|---|---|
+| `customer.py` | The chat and the backup form | Section 4 |
+| `owner.py` | The dashboard | Sections 5 to 8 |
+| `auth.py` (to create) | Sign in and out | Section 7 |
+
+Split `owner.py` by screen when it gets long, for example `owner_chats.py`.
+
+## Customer endpoints
+
+All need the `X-Chat-Token` header, except health, starting a chat, the catalogue and slots. A wrong token gets `not_found`.
+
+| Endpoint | Body | Returns | Built |
+|---|---|---|---|
+| GET `/api/health` | | `status`, `ai_mode` | Yes |
+| POST `/api/conversations` | `channel` | `id`, `token`, `state`, `messages` | |
+| GET `/api/conversations/{id}?after=` | | The chat, with `draft` or `request` | |
+| POST `/api/conversations/{id}/messages` | `client_message_id`, `text`, `action` | `ChatReply` | |
+| POST `/api/conversations/{id}/handover` | | `message`, `state` | |
+| POST `/api/drafts/{id}/confirm` | `version` | `message`, `state`, `request` | |
+| POST `/api/changes/{id}/confirm` | | Same as draft confirm | |
+| GET `/api/catalogue` | | `services`, `products` | |
+| GET `/api/slots?service_id=&area=&date=` | | `slots` | |
+| POST `/api/conversations/{id}/drafts` | `customer`, `booking`, `order_items` | `Draft` | |
+
+## Owner endpoints
+
+Until login is built, these are open, so the server must stay on `127.0.0.1`. After that, every one needs the `session` cookie.
+
+| Screen | Endpoints under `/api/owner` | Built |
+|---|---|---|
+| Today | GET `/today` | |
+| Requests | GET `/requests`, GET and PATCH `/requests/{id}`, GET `/requests/{id}/technicians`, PUT `/requests/{id}/technician`, POST `/requests/{id}/status`, POST `/requests/{id}/pack` | |
+| Catalogue | GET `/services`, GET `/products` | Yes |
+| Catalogue | POST and PATCH for `/services` and `/products` | |
+| Schedule | `/technicians`, `/availability`, `/faqs` | |
+| Chats | `/conversations`, with `/take-over`, `/give-back`, `/messages` | |
+
+Mark an endpoint "Yes" here when it is built and tested.
+
+## Rules
+
+- `POST` that creates something returns `201`. `DELETE` and logout return `204`. Everything else returns `200`.
+- Lists take `limit` (default 50, maximum 100) and `offset`, and return `items` and `total`.
+- Give each route a return type from `app/schemas.py`, so a wrong shape fails in tests.
+- Raise `ApiError` for every expected problem. Never return an error dictionary yourself.
+- After `draft_changed`, `slot_taken` and the other confirm errors, send the new `state`, `slots` and `draft` in `extra`.
+
+## Example
+
+```python
+@router.get("/services")
+def list_services(db: Db, limit: Limit = 50, offset: Offset = 0) -> ServiceList:
+    return catalogue.list_services(db, limit, offset)
+```

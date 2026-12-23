@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<title>Backup form</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#456469}a:hover{color:#344d51}
+button,input,select{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a8695a;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 990px; box-sizing: border-box; display: flex; flex-direction: column; background: #eceeed; color: #2b3337; font-family: 'Anek Latin', system-ui, sans-serif; font-size: 17px; line-height: 1.4; overflow: hidden">
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 14px 20px; background: #456469; color: #ffffff">
+<div>
+<h1 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600">AC and home services</h1>
+<div style="font-size: 15px; color: #e1e8e8">AI assistant</div>
+</div>
+<button style="min-height: 44px; padding: 0 14px; border: 1.5px solid #aebdbf; border-radius: 8px; background: transparent; color: #ffffff; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer">Talk to a person</button>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 18px 16px; margin-bottom: auto">
+<sc-if value="{{ filling }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="align-self: flex-start; max-width: 300px; padding: 10px 14px; border-radius: 16px 16px 16px 3px; background: #ffffff">Chat abhi kaam nahi kar rahi. Is form se booking ya order karein.</div>
+<div style="flex: 0 0 auto; min-width: 0"><label for="s" style="display: block; padding-bottom: 6px; font-weight: 600">Service</label><select id="s" style="width: 100%; height: 48px; padding: 0 10px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"><option>AC service</option><option>AC not cooling</option><option>AC gas refill</option><option>Koi nahi</option></select></div>
+<div style="flex: 0 0 auto; min-width: 0"><label for="w" style="display: block; padding-bottom: 6px; font-weight: 600">Masla ya AC ka size</label><input id="w" type="text" defaultValue="1.5 ton Gree" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div>
+<div style="display: flex; gap: 12px"><div style="flex: 1 1 0; min-width: 0"><label for="ar" style="display: block; padding-bottom: 6px; font-weight: 600">Area</label><select id="ar" style="width: 100%; height: 48px; padding: 0 10px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"><option>Hayatabad</option><option>University Town</option><option>Saddar</option><option>Gulbahar</option></select></div><div style="flex: 1 1 0; min-width: 0"><label for="d" style="display: block; padding-bottom: 6px; font-weight: 600">Din</label><input id="d" type="date" defaultValue="2026-12-24" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div></div>
+<div><div style="padding-bottom: 6px; font-weight: 600">Waqt</div>
+<div role="group" aria-label="Waqt" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ slots }}" as="slot" hint-placeholder-count="4">
+<button onClick="{{ slot.pick }}" aria-pressed="{{ slot.on }}" style="min-height: 48px; border: 1.5px solid #456469; border-radius: 8px; background: {{ slot.fill }}; color: {{ slot.ink }}; font-weight: 600; cursor: pointer">{{ slot.time }}</button>
+</sc-for>
+</div></div>
+<div style="display: flex; gap: 12px"><div style="flex: 2 1 0; min-width: 0"><label for="pr" style="display: block; padding-bottom: 6px; font-weight: 600">Product</label><select id="pr" style="width: 100%; height: 48px; padding: 0 10px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"><option>Gree remote</option><option>AC filter</option><option>AC capacitor</option><option>Koi nahi</option></select></div><div style="flex: 1 1 0; min-width: 0"><label for="q" style="display: block; padding-bottom: 6px; font-weight: 600">Kitne</label><input id="q" type="number" min="0" defaultValue="1" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div></div>
+<div style="display: flex; gap: 12px"><div style="flex: 1 1 0; min-width: 0"><label for="n" style="display: block; padding-bottom: 6px; font-weight: 600">Naam</label><input id="n" type="text" defaultValue="Ahmed" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div><div style="flex: 1 1 0; min-width: 0"><label for="ph" style="display: block; padding-bottom: 6px; font-weight: 600">Phone number</label><input id="ph" type="tel" defaultValue="03000000000" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div></div>
+<div style="flex: 0 0 auto; min-width: 0"><label for="ad" style="display: block; padding-bottom: 6px; font-weight: 600">Address</label><input id="ad" type="text" defaultValue="House 14, Street 6, Hayatabad Phase 3" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div>
+<button onClick="{{ check }}" style="min-height: 50px; border: 0; border-radius: 8px; background: #456469; color: #ffffff; font-size: 18px; font-weight: 600; cursor: pointer">Check request</button>
+</div>
+</sc-if>
+<sc-if value="{{ reviewing }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-start; max-width: 300px; padding: 10px 14px; border-radius: 16px 16px 16px 3px; background: #ffffff">Parchi check kar lein. Confirm karne tak booking pakki nahi hogi.</div>
+</sc-if>
+<sc-if value="{{ checked }}" hint-placeholder-val="{{ false }}">
+<section aria-label="Request summary" style="margin-top: 6px; padding: 0 18px 18px; background: #e9ebe3; color: #34464a; box-shadow: 0 2px 0 #c3c7ba">
+<div aria-hidden="true" style="height: 13px; margin: 0 -18px; border-bottom: 2px dotted #8d9284"></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0 8px"><h2 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">{{ slipTitle }}</h2><span style="font-size: 20px; font-weight: 600; color: #7d4a42; white-space: nowrap">{{ serial }}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #c3c7ba; font-size: 16px"><span>AC service, 1.5 ton</span><span>Rs 2,500</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #c3c7ba; font-size: 16px"><span>Gree remote, 1</span><span>Rs 1,200</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #c3c7ba; font-size: 16px"><span>Visit fee</span><span>Rs 500</span></div>
+<div style="display: flex; justify-content: space-between; padding: 7px 0; border-top: 2px solid #34464a; font-size: 20px; font-weight: 700"><span>Total</span><span>Rs 4,200</span></div>
+<div style="padding-top: 8px; border-top: 1px solid #c3c7ba; font-size: 16px"><strong>Thu 24 Dec, {{ time }}</strong><br>House 14, Street 6, Hayatabad Phase 3<br>Ahmed, 0300 0000000</div>
+<sc-if value="{{ reviewing }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px; padding-top: 14px">
+<button onClick="{{ confirm }}" style="flex: 1; min-height: 50px; border: 0; border-radius: 8px; background: #34464a; color: #ffffff; font-size: 18px; font-weight: 600; cursor: pointer">Confirm</button>
+<button onClick="{{ keep }}" style="min-height: 50px; padding: 0 16px; border: 1.5px solid #34464a; border-radius: 8px; background: transparent; color: #34464a; font-weight: 600; cursor: pointer">Change</button>
+</div>
+</sc-if>
+</section>
+</sc-if>
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-start; max-width: 300px; padding: 10px 14px; border-radius: 16px 16px 16px 3px; background: #ffffff">Booking confirm ho gayi. Tabdeeli ke liye number 2417 aur apna phone number batayein.</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":990}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 0, time: '3:00 pm' };
+  }
+  renderVals() {
+    const { stage, time } = this.state;
+    return {
+      time,
+      filling: stage === 0, checked: stage > 0, reviewing: stage === 1, done: stage === 2,
+      slipTitle: stage === 2 ? 'Confirmed' : 'Your request',
+      serial: stage === 2 ? 'No. 2417' : 'Draft',
+      slots: ['10:00 am', '12:30 pm', '3:00 pm', '4:30 pm'].map((t) => ({
+        time: t, on: t === time, fill: t === time ? '#456469' : '#ffffff', ink: t === time ? '#ffffff' : '#456469',
+        pick: () => this.setState({ time: t })
+      })),
+      check: () => this.setState({ stage: 1 }),
+      keep: () => this.setState({ stage: 0 }),
+      confirm: () => this.setState({ stage: 2 })
+    };
+  }
+}
+</script>
+</body>
+</html>

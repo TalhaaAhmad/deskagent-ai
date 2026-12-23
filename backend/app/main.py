@@ -1,0 +1,12 @@
+"""Start with: uv run uvicorn app.main:app --reload --port 8000"""
+
+from fastapi import FastAPI
+
+from app.errors import add_error_handlers
+from app.routes import customer, owner
+
+
+app = FastAPI(title="DeskAgent")
+add_error_handlers(app)
+app.include_router(customer.router)
+app.include_router(owner.router)

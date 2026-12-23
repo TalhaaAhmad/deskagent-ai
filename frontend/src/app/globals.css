@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Colours of the First design. Use the names: bg-brand, text-grey, border-line. */
+@theme {
+  --font-sans: var(--font-anek), system-ui, sans-serif;
+
+  --color-brand: #456469;
+  --color-brand-dark: #344d51;
+  --color-brand-soft: #aebdbf;
+  --color-ink: #2b3337;
+  --color-grey: #596469;
+  --color-line: #d5d9d8;
+  --color-field: #7f8b90;
+  --color-page: #f5f6f5;
+  --color-chat: #eceeed;
+  --color-danger: #8a4f42;
+
+  /* The paper slip that shows a request */
+  --color-slip: #e9ebe3;
+  --color-slip-ink: #34464a;
+  --color-slip-line: #c3c7ba;
+  --color-slip-number: #7d4a42;
+
+  /* Status dots */
+  --color-dot-ok: #5f7d80;
+  --color-dot-todo: #a8695a;
+  --color-dot-off: #7b868a;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  line-height: 1.4;
+}
+
+button,
+a,
+select {
+  cursor: pointer;
+}
+
+:is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-dot-todo);
+  outline-offset: 2px;
+}

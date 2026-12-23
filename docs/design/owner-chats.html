@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#456469}a:hover{color:#344d51}
+button,input,select{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a8695a;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #f5f6f5; color: #2b3337; font-family: 'Anek Latin', system-ui, sans-serif; font-size: 16px; line-height: 1.4">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 12px clamp(16px, 3vw, 40px); background: #456469; color: #ffffff">
+<div style="font-size: 22px; font-weight: 700">DeskAgent</div>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1">
+<a href="Today.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #ffffff; background: transparent">Today</a>
+<a href="Requests.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #ffffff; background: transparent">Requests</a>
+<a href="Chats.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #2b3337; background: #ffffff">Chats</a>
+<a href="Catalogue.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #ffffff; background: transparent">Catalogue</a>
+<a href="Schedule.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; text-decoration: none; font-weight: 600; color: #ffffff; background: transparent">Schedule</a>
+</nav>
+<button style="min-height: 44px; padding: 0 14px; border: 1.5px solid #aebdbf; border-radius: 8px; background: transparent; color: #ffffff; cursor: pointer">Sign out</button>
+</header>
+<main style="max-width: 1360px; margin: 0 auto; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 40px">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700">Chats</h1>
+<div style="display: flex; flex-wrap: wrap; margin-top: 20px; background: #ffffff; border: 1px solid #d5d9d8; border-radius: 6px; overflow: hidden">
+<div style="flex: 1 1 260px; min-width: 0; border-right: 1px solid #d5d9d8">
+<button style="display: block; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid #d5d9d8; background: #e3e8e7; color: #2b3337; text-align: left; cursor: pointer"><strong style="font-size: 17px">Sana</strong><br>AC se jalne ki boo aa rahi hai<br><span style="font-size: 15px; font-weight: 600; color: #8a4f42">Needs a person, 4 min</span></button>
+<button style="display: block; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid #d5d9d8; background: #ffffff; color: #2b3337; text-align: left; cursor: pointer"><strong style="font-size: 17px">Kamran</strong><br>3 AC hain, discount milega?<br><span style="font-size: 15px; font-weight: 600; color: #8a4f42">Needs a person, 12 min</span></button>
+<button style="display: block; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid #d5d9d8; background: #ffffff; color: #2b3337; text-align: left; cursor: pointer"><strong style="font-size: 17px">Ahmed</strong><br>Booking confirm ho gayi<br><span style="font-size: 15px; font-weight: 400; color: #596469">AI, finished</span></button>
+<button style="display: block; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid #d5d9d8; background: #ffffff; color: #2b3337; text-align: left; cursor: pointer"><strong style="font-size: 17px">Nadia</strong><br>Filter kab tak aa jayega?<br><span style="font-size: 15px; font-weight: 400; color: #596469">AI is replying</span></button>
+<button style="display: block; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid #d5d9d8; background: #ffffff; color: #2b3337; text-align: left; cursor: pointer"><strong style="font-size: 17px">Rabia</strong><br>Shaam 4 baje theek hai<br><span style="font-size: 15px; font-weight: 400; color: #596469">AI, finished</span></button>
+</div>
+<section aria-label="Chat with Sana" style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; background: #eceeed">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: #8a4f42; color: #ffffff">
+<div style="font-size: 18px; font-weight: 600">{{ banner }}</div>
+<button onClick="{{ toggle }}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: #ffffff; color: #8a4f42; font-weight: 600; cursor: pointer">{{ action }}</button>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px 20px; min-height: 330px; box-sizing: border-box">
+<div style="align-self: flex-start; max-width: min(440px, 88%); box-sizing: border-box; padding: 11px 15px; border-radius: 16px 16px 16px 3px; background: #ffffff; color: #2b3337; font-size: 17px">AC se jalne ki boo aa rahi hai</div>
+<div style="align-self: flex-end; max-width: min(440px, 88%); box-sizing: border-box; padding: 11px 15px; border-radius: 16px 16px 3px 16px; background: #456469; color: #ffffff; font-size: 17px">AC foran band karein aur us ka breaker off kar dein. AC ko haath na lagayein. Hamari team ko abhi bata diya hai.</div>
+<div style="align-self: flex-end; font-size: 15px; color: #596469">Safety message sent by the AI at 1:06 pm</div>
+<div style="align-self: flex-start; max-width: min(440px, 88%); box-sizing: border-box; padding: 11px 15px; border-radius: 16px 16px 16px 3px; background: #ffffff; color: #2b3337; font-size: 17px">Breaker band kar diya hai</div>
+</div>
+<form onSubmit="{{ stop }}" style="display: flex; gap: 10px; padding: 14px 20px; background: #ffffff; border-top: 1px solid #d5d9d8">
+<input aria-label="Reply to Sana" placeholder="Reply to Sana" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1.5px solid #7f8b90; border-radius: 8px; color: #2b3337">
+<button type="submit" style="min-height: 44px; padding: 0 16px; border: 0; background: #456469; color: #ffffff; border-radius: 8px; font-weight: 600; white-space: nowrap; cursor: pointer">Send</button>
+</form>
+</section>
+<aside style="flex: 1 1 250px; min-width: 0; padding: 18px 20px; border-left: 1px solid #d5d9d8">
+<div style="padding-bottom: 12px"><h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600">Sana</h2>
+</div>
+<div style="padding: 10px 0; border-top: 1px solid #d5d9d8"><div style="font-size: 15px; color: #596469">Phone</div>0300 0000000</div>
+<div style="padding: 10px 0; border-top: 1px solid #d5d9d8"><div style="font-size: 15px; color: #596469">Address</div>Hayatabad Phase 6</div>
+<div style="padding: 10px 0; border-top: 1px solid #d5d9d8"><div style="font-size: 15px; color: #596469">Why the AI stopped</div>Burning smell</div>
+<div style="padding: 10px 0; border-top: 1px solid #d5d9d8"><div style="font-size: 15px; color: #596469">Past requests</div>1 AC service, 12 May</div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":730}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mine: false };
+  }
+  renderVals() {
+    const on = this.state.mine; return { banner: on ? 'You are replying. AI is paused.' : 'Possible danger. AI is paused.', action: on ? 'Give back to AI' : 'Take over', toggle: () => this.setState({ mine: !on }), stop: (e) => e.preventDefault() };
+  }
+}
+</script>
+</body>
+</html>
