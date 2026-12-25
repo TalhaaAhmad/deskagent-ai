@@ -1,13 +1,13 @@
 import OwnerNav from "@/components/owner/OwnerNav";
 import SignedInOnly from "@/components/owner/SignedInOnly";
 
-// The menu is beside the page on a laptop and above it on a phone.
+// The bar at the bottom of a phone covers the page, so the page leaves room for it.
 export default function OwnerLayout({ children }) {
   return (
     <SignedInOnly>
-      <div className="flex min-h-dvh flex-wrap content-start sm:content-stretch">
+      <div className="flex min-h-dvh text-base md:text-[15px]">
         <OwnerNav />
-        <main className="min-w-0 flex-[999_1_560px]">{children}</main>
+        <main className="min-w-0 flex-1 pb-20 md:pb-0">{children}</main>
       </div>
     </SignedInOnly>
   );
