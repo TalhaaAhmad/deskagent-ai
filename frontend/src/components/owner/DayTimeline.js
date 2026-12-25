@@ -1,124 +1,121 @@
 import Link from "next/link";
-import Avatar from "@/components/owner/Avatar";
-import Icon from "@/components/ui/Icon";
-import { KINDS } from "@/components/ui/KindBadge";
+import { hoursAround, lines, standing } from "@/lib/day";
 import { time } from "@/lib/format";
 
-const HOUR = 60 * 60 * 1000;
-const VISIT_HEIGHT = 82;
+const ROW = 66;
+const LOOKS = {
+  done: "bg-bubble text-grey",
+  now: "bg-ink text-white",
+  next: "bg-white text-ink ring-1 ring-frame ring-inset",
+  open: "border-[1.5px] border-dashed border-danger/60 bg-white text-danger",
+};
+const DOTS = { done: "border-idle bg-idle", now: "border-ink bg-ink", next: "border-ink bg-white", open: "border-danger bg-danger" };
 
-const words = (skills) =>
-  skills.map((skill) => (skill === "ac" ? "AC" : skill)).join(", ").replace(/^./, (first) => first.toUpperCase());
+const linkTo = (visit) => `/owner/requests?id=${visit.id}`;
 
-/** Puts visits that overlap below each other. Returns a list of lines. */
-function lines(visits) {
-  const found = [];
-  for (const visit of visits) {
-    const line = found.find((other) => new Date(other.at(-1).end_at) <= new Date(visit.start_at));
-    if (line) line.push(visit);
-    else found.push([visit]);
-  }
-  return found;
+/** One day: a row for each technician and one for visits nobody has. A list on a phone. now is in milliseconds. */
+export default function DayTimeline({ day, now }) {
+  return (
+    <>
+      <ol className="md:hidden">
+        {day.visits.map((visit) => {
+          const where = standing(visit, now);
+          return (
+            <li key={visit.id} className="border-t border-line">
+              <Link href={linkTo(visit)} className={`flex items-start gap-3 py-3 leading-[1.4] ${where === "open" ? "text-danger" : where === "done" ? "text-faint" : ""}`}>
+                <span className={`mt-[7px] size-2.5 flex-none rounded-full border-[1.5px] ${DOTS[where]}`} />
+                <span className="w-[74px] flex-none tabular-nums">{time(visit.start_at)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={where === "now" ? "font-medium" : ""}>{visit.summary}</span>
+                  <span className={`block text-[15px] ${where === "open" ? "" : "text-grey"}`}>
+                    {visit.area}, {visit.technician?.name ?? "no technician"}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <Grid day={day} now={now} />
+    </>
+  );
 }
 
-/** One day: a row for each technician, and one for visits nobody has. now is a moment in milliseconds. */
-export default function DayTimeline({ day, now }) {
-  const { technicians, visits, opens_at: opens, closes_at: closes, is_today: isToday } = day;
-  const moments = [opens, closes, ...visits.flatMap((visit) => [visit.start_at, visit.end_at])].filter(Boolean).map(Date.parse);
-  if (!moments.length) return null;
-  const from = Math.floor(Math.min(...moments) / HOUR) * HOUR;
-  const to = Math.ceil(Math.max(...moments) / HOUR) * HOUR;
-  const place = (moment) => `${((moment - from) / (to - from)) * 100}%`;
-  const hours = Array.from({ length: (to - from) / HOUR }, (_, n) => from + n * HOUR);
+function Grid({ day: { technicians, visits, opens_at: opens, closes_at: closes, is_today: isToday }, now }) {
+  const span = hoursAround([opens, closes, ...visits.flatMap((visit) => [visit.start_at, visit.end_at])]);
+  if (!span) return null;
+  const { from, to, hours } = span;
+  const place = (moment) => ((moment - from) / (to - from)) * 100;
 
   // Someone who left still has a row while they have a visit.
   const people = [...technicians];
   for (const { technician } of visits) {
-    if (technician && !people.some((person) => person.id === technician.id)) people.push({ ...technician, skills: [] });
+    if (technician && !people.some((person) => person.id === technician.id)) people.push(technician);
   }
-  const unassigned = visits.filter((visit) => !visit.technician);
-
+  const nobody = visits.filter((visit) => !visit.technician && visit.status !== "completed");
   return (
-    <section aria-label="Visits" className="overflow-x-auto overflow-y-hidden rounded-[18px] border border-line bg-white">
-      <div className="relative min-w-[1040px]">
-        <div aria-hidden="true" className="absolute inset-y-0 right-0 left-[168px]">
+    <div className="relative hidden overflow-x-auto md:block">
+      <div className="relative min-w-[760px]">
+        <div aria-hidden="true" className="relative ml-[92px] h-[30px] text-sm text-grey tabular-nums">
           {hours.map((hour) => (
-            <div
-              key={hour}
-              style={{ left: place(hour) }}
-              className="absolute inset-y-0 border-l border-grid px-2 py-3 text-sm whitespace-nowrap text-grey"
-            >
+            <span key={hour} style={{ left: `${place(hour)}%` }} className="absolute px-0.5 whitespace-nowrap">
               {time(hour).replace(":00", "")}
-            </div>
+            </span>
           ))}
         </div>
-        <div className="h-11" />
         {people.map((person) => (
-          <Row key={person.id} visits={visits.filter((visit) => visit.technician?.id === person.id)} place={place}>
-            <Avatar id={person.id} name={person.name} className="size-10" />
-            <span className="min-w-0 leading-tight">
-              <strong>{person.name}</strong>
-              <span className="block text-sm text-grey">{person.off ? "Day off" : words(person.skills)}</span>
-            </span>
-          </Row>
+          <Row
+            key={person.id}
+            name={person.name}
+            note={person.off ? "Off" : null}
+            visits={visits.filter((visit) => visit.technician?.id === person.id)}
+            place={place}
+            now={now}
+          />
         ))}
-        <Row visits={unassigned} place={place}>
-          {unassigned.length ? (
-            <strong className="text-danger">No technician</strong>
-          ) : (
-            <span className="font-semibold whitespace-nowrap text-good-ink">
-              {visits.length ? "Every visit has a technician" : "No visits"}
-            </span>
-          )}
-        </Row>
+        {nobody.length > 0 && <Row name="Nobody yet" tone="text-danger" visits={nobody} place={place} now={now} />}
         {isToday && now > from && now < to && (
-          <div aria-hidden="true" className="pointer-events-none absolute top-11 right-0 bottom-0 left-[168px]">
-            <div style={{ left: place(now) }} className="absolute inset-y-0 w-0.5 bg-danger" />
+          <div aria-hidden="true" className="pointer-events-none absolute top-7 right-0 bottom-0 left-[92px]">
+            <span style={{ left: `${place(now)}%` }} className="absolute inset-y-0 w-px bg-danger" />
           </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Row({ visits, place, children }) {
-  const found = lines(visits);
-  return (
-    <div className="relative flex border-t border-grid" style={{ height: Math.max(1, found.length) * VISIT_HEIGHT }}>
-      <div className="flex w-[168px] flex-none items-center gap-2.5 pl-4">{children}</div>
-      <div className="relative flex-1">
-        {found.map((line, n) =>
-          line.map((visit) => <Visit key={visit.id} visit={visit} top={n * VISIT_HEIGHT} place={place} />),
         )}
       </div>
     </div>
   );
 }
 
-function Visit({ visit, top, place }) {
-  const { start_at: start, end_at: end, skill, summary, area, technician, status, customer_name: customer } = visit;
-  const [icon, colours] = KINDS[skill] ?? ["home", "bg-soft text-brand"];
-  const done = status === "completed";
-  const left = place(Date.parse(start));
+function Row({ name, note, tone = "", visits, place, now }) {
+  const found = lines(visits);
   return (
-    <Link
-      href={`/owner/requests?id=${visit.id}`}
-      aria-label={`${summary} for ${customer}, ${time(start)} to ${time(end)}, ${area}, ${done ? "completed" : (technician?.name ?? "no technician")}`}
-      title={`${customer}, ${time(start)} to ${time(end)}`}
-      style={{ left, width: `calc(${place(Date.parse(end))} - ${left})`, top, height: VISIT_HEIGHT }}
-      className="absolute px-[3px] py-[9px]"
-    >
-      <span
-        className={`flex h-full gap-1.5 overflow-hidden rounded-xl px-2 py-[9px] text-[15px] leading-tight ${
-          technician || done ? colours : "border-2 border-dashed border-danger bg-white text-danger"
-        } ${done ? "opacity-75" : ""}`}
-      >
-        <Icon name={done ? "check" : icon} size={18} />
-        <span className="min-w-0">
-          <strong className="block truncate">{summary}</strong>
-          {area}
-        </span>
+    <div className="flex border-t border-line" style={{ height: Math.max(1, found.length) * ROW }}>
+      <span className={`flex w-[92px] flex-none flex-col justify-center leading-tight ${tone}`}>
+        <span className="truncate pr-2">{name}</span>
+        {note && <span className="text-sm text-grey">{note}</span>}
       </span>
-    </Link>
+      <div className="relative flex-1">
+        {found.map((line, n) =>
+          line.map((visit) => {
+            const left = place(Date.parse(visit.start_at));
+            const where = standing(visit, now);
+            const about = `${visit.summary} for ${visit.customer_name}, ${time(visit.start_at)} to ${time(visit.end_at)}, ${visit.area}, ${where === "done" ? "finished" : (visit.technician?.name ?? "no technician")}`;
+            return (
+              <Link
+                key={visit.id}
+                href={linkTo(visit)}
+                aria-label={about}
+                title={about}
+                style={{ left: `${left}%`, width: `${place(Date.parse(visit.end_at)) - left}%`, top: n * ROW, height: ROW }}
+                className="absolute z-[1] px-0.5 py-1.5"
+              >
+                <span className={`block h-full overflow-hidden rounded-[10px] px-[11px] py-[9px] text-sm leading-[1.35] whitespace-nowrap ${LOOKS[where]}`}>
+                  <strong className="block truncate">{visit.summary}</strong>
+                  {visit.area}
+                </span>
+              </Link>
+            );
+          }),
+        )}
+      </div>
+    </div>
   );
 }
