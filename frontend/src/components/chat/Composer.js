@@ -3,7 +3,7 @@ import Icon from "@/components/ui/Icon";
 const MAX_LENGTH = 1000;
 
 /** The message box. onSend gets the text without spaces around it. */
-export default function Composer({ text, placeholder, busy, autoFocus, onChange, onSend }) {
+export default function Composer({ text, placeholder, busy, onChange, onSend }) {
   const words = text.trim();
   return (
     <form
@@ -17,7 +17,6 @@ export default function Composer({ text, placeholder, busy, autoFocus, onChange,
         aria-label="Message"
         placeholder={placeholder}
         autoComplete="off"
-        autoFocus={autoFocus}
         maxLength={MAX_LENGTH}
         value={text}
         onChange={(event) => onChange(event.target.value)}

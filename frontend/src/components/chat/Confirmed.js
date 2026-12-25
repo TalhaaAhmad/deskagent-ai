@@ -5,8 +5,8 @@ import { longDay, rupees, time } from "@/lib/format";
 
 const ENDED = { cancelled: "Ye request cancel ho chuki hai", completed: "Ye kaam mukammal ho chuka hai" };
 
-/** The confirmed request. onAskTeam gets the words to send with the chat when a person must help. */
-export default function Confirmed({ request, busy, onAskTeam }) {
+/** The confirmed request. onAsk gets the words to send to the AI, which can move or cancel it. */
+export default function Confirmed({ request, busy, onAsk }) {
   const { booking, order_items: items, reference, status, total } = request;
   const what = booking ? "booking" : "order";
   const names = [booking?.service_name, ...items.map((item) => item.product_name)].filter(Boolean);
@@ -42,12 +42,12 @@ export default function Confirmed({ request, busy, onAskTeam }) {
           </Card>
           <div className={`grid gap-3 ${booking ? "grid-cols-2" : ""}`}>
             {booking && (
-              <Button disabled={busy} onClick={() => onAskTeam(`Booking ${reference} ka waqt badalna hai`)}>
+              <Button disabled={busy} onClick={() => onAsk(`Booking ${reference} ka waqt badalna hai`)}>
                 <Icon name="calendar" size={20} />
                 Waqt badlein
               </Button>
             )}
-            <Button disabled={busy} onClick={() => onAskTeam(`${booking ? "Booking" : "Order"} ${reference} cancel karna hai`)}>
+            <Button disabled={busy} onClick={() => onAsk(`${booking ? "Booking" : "Order"} ${reference} cancel karna hai`)}>
               <Icon name="close" size={20} />
               Cancel
             </Button>
