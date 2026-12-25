@@ -8,6 +8,7 @@ set -euo pipefail
 export HOME=${HOME:-/root} # Systems Manager can leave it out, and Docker needs it
 HOME_DIR=${HOME_DIR:-/opt/viano-shield}
 ACME_EMAIL=${ACME_EMAIL:-}
+HTTP_PORT=${HTTP_PORT:-80} HTTPS_PORT=${HTTPS_PORT:-443} # only deploy/test.sh changes them
 CADDY=caddy:2.11.9-alpine
 NEW=viano-shield-$(date +%s)
 SETTINGS=$HOME_DIR/env.$NEW # each version keeps its own, so a wrong setting can't break the version that runs
@@ -87,8 +88,12 @@ if [ "$(docker inspect -f '{{.Config.Image}} {{.State.Running}}' caddy 2> /dev/n
   docker exec caddy caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1 || fail "Caddy refused its settings."
 else
   docker rm -f caddy > /dev/null 2>&1 || true
-  docker run -d --name caddy --network viano-shield --restart unless-stopped -p 80:80 -p 443:443 \
-    -v "$HOME_DIR/caddy:/etc/caddy:ro" -v caddy_data:/data --log-opt max-size=10m --log-opt max-file=3 "$CADDY" > /dev/null
+  docker run -d --name caddy --network viano-shield --restart unless-stopped -p "$HTTP_PORT:80" -p "$HTTPS_PORT:443" \
+    -v "$HOME_DIR/caddy:/etc/caddy:ro" -v caddy_data:/data --log-opt max-size=10m --log-opt max-file=3 "$CADDY" > /dev/null || {
+    echo "Who uses port $HTTP_PORT or $HTTPS_PORT:" >&2
+    ss -tanp "sport = :$HTTP_PORT or sport = :$HTTPS_PORT" >&2 || true
+    fail "Caddy didn't start."
+  }
 fi
 sleep 3
 

@@ -108,7 +108,7 @@ The chat is public now, and every message costs a little. In the [Claude Console
 
 ## What happens in a deployment
 
-1. **Check** runs the backend and frontend tests, and `deploy/test.sh` tries the server script. If one fails, the backend isn't deployed.
+1. **Check** runs the backend and frontend tests, and `deploy/test.sh` tries the server script, on two free ports instead of 80 and 443. If one fails, the backend isn't deployed.
 2. GitHub builds `backend/Dockerfile` and stores the image in AWS (ECR).
 3. `deploy/server.sh` updates the database, and starts the new version **beside** the old one.
 4. Once the new version is healthy, it takes over, and the old one finishes the answers it is writing. If it never gets healthy, the old one stays.
@@ -126,6 +126,7 @@ Vercel starts at the same moment and doesn't wait for the tests, but a website t
 | `Can't read /viano-shield/env` | Check the name, and that Parameter Store is in the Mumbai region |
 | `SESSION_SECRET ... is too short` | The value in step 4 isn't your real `backend/.env` |
 | `the server runs, but https://... doesn't answer` | The DuckDNS name doesn't have `ServerAddress`. Correct it and run it again |
+| `Caddy didn't start` | The lines above it show which program uses the port. If it happened in **Check**, press **Re-run failed jobs**. On the server, stop that program and run it again |
 | Vercel: `Set BACKEND_URL` | Add it as in step 6, then redeploy |
 | The website opens, but says there is no connection | Open the backend's `/api/health`. If that works, `BACKEND_URL` is wrong. It needs `https://` and no `/` at the end |
 | Everything fails after some quiet weeks | Supabase pauses unused free projects. Open the project there and restore it |
