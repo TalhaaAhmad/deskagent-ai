@@ -898,9 +898,9 @@ The full tables are in `backend/app/db/models.py`.
 |---|---|
 | Customer chat | Catalogue, conversations, messages, handover, draft confirm, change confirm |
 | Requests | Request list and detail, technicians, assign, edit, status, pack |
-| Catalogue | Services, products, add and edit |
+| Catalogue | Services, products, FAQs, add and edit |
 | Sign in | Login, logout, me |
 | Home | Today, assistant, and the endpoints of their buttons |
 | Chats | Owner conversations and actions |
-| Schedule | Technicians, availability, FAQs |
+| Schedule | Technicians, availability |
 | Booking without the AI (`/form`) | The same as the customer chat, with taps alone |
