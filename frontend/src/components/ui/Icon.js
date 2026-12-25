@@ -3,6 +3,12 @@ const SHAPES = {
   home: <path d="M4 11l8-7 8 7v9H4z" />,
   list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   chat: <path d="M4 5h16v11H10l-5 4v-4H4z" />,
+  assistant: (
+    <>
+      <path d="M13 5H4v11h1v4l5-4h10v-5" />
+      <path d="M18 2.5l1.1 2.9L22 6.5l-2.9 1.1L18 10.5l-1.1-2.9L14 6.5l2.9-1.1z" />
+    </>
+  ),
   tag: <path d="M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01" />,
   calendar: (
     <>
