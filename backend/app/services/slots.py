@@ -1,0 +1,213 @@
+"""Free times, and the technicians who can take them. The rule is in docs/API.md, section 10."""
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import any_, func, select
+from sqlalchemy.orm import Session
+
+from app import times
+from app.db.models import Availability, Booking, Customer, Request, Service, Technician
+from app.errors import ApiError
+
+LOOK_AHEAD_DAYS = 14
+DAYS_SHOWN = 4
+
+
+@dataclass
+class Visit:
+    request_id: int
+    technician_id: int | None
+    start_at: datetime
+    end_at: datetime
+
+
+@dataclass
+class Diary:
+    """What the technicians for one service and area are doing over a few days."""
+
+    names: dict[int, str]
+    hours: list[Availability]
+    visits: list[Visit]
+
+    def free(self, start: datetime, end: datetime) -> list[int]:
+        """Technicians who work for the whole visit and have no other visit then."""
+        working = {h.technician_id for h in self.hours if not h.blocked and h.start_at <= start and end <= h.end_at}
+        off = {h.technician_id for h in self.hours if h.blocked and h.start_at < end and start < h.end_at}
+        busy = {v.technician_id for v in self.visits if v.start_at < end and start < v.end_at}
+        return sorted(working - off - busy)
+
+    def has_room(self, start: datetime, end: datetime) -> bool:
+        """Visits without a technician yet will each need one, so leave enough for them."""
+        waiting = [v for v in self.visits if v.technician_id is None and v.start_at < end and start < v.end_at]
+        return start > times.now() and len(self.free(start, end)) > len(waiting)
+
+    def is_working_day(self, day: date) -> bool:
+        begins, ends = times.day_range(day)
+        return any(not h.blocked and begins <= h.start_at < ends for h in self.hours)
+
+    def free_times(self, day: date, length: timedelta) -> list[dict]:
+        """Starts one visit apart, from opening time. The last visit ends by closing time."""
+        begins, ends = times.day_range(day)
+        today = [h for h in self.hours if not h.blocked and begins <= h.start_at < ends]
+        found = []
+        if today:
+            start, closing = min(h.start_at for h in today), max(h.end_at for h in today)
+            while start + length <= closing:
+                if self.has_room(start, start + length):
+                    found.append({"start_at": times.to_api(start), "end_at": times.to_api(start + length)})
+                start += length
+        return found
+
+
+def match_area(areas: list[str], words: str | None) -> str | None:
+    """ "hayatabad phase 3" -> "Hayatabad". None when we don't go there."""
+    wanted = " ".join((words or "").lower().split())
+    return next((area for area in areas if area.lower() in wanted), None)
+
+
+def known_areas(db: Session) -> list[str]:
+    return sorted(set(db.scalars(select(func.unnest(Technician.areas)).where(Technician.active))))
+
+
+def find_service(db: Session, service_id: int, area: str | None) -> tuple[Service, str | None]:
+    """The service, and the area's proper name. Raises invalid_input when we don't offer them."""
+    each = select(func.unnest(Technician.areas).label("area")).where(Technician.active).distinct().subquery()
+    areas = select(func.array_agg(each.c.area)).scalar_subquery()
+    row = db.execute(select(Service, areas).where(Service.id == service_id, Service.active)).one_or_none()
+    if row is None:
+        raise ApiError("invalid_input", "Ye service nahi mili.", {"service_id": "Choose a service from the list."})
+    service, areas = row
+    if not area:
+        return service, None
+    known = match_area(sorted(areas), area)
+    if known is None:
+        names = ", ".join(sorted(areas))
+        raise ApiError("invalid_input", f"Hum sirf in areas mein aate hain: {names}.", {"area": f"Choose from {names}."})
+    return service, known
+
+
+def _visits(db: Session, begins: datetime, ends: datetime) -> list[Visit]:
+    """Visits that overlap this time. A completed one still counts: its technician was there."""
+    rows = db.execute(
+        select(Request.id, Booking.technician_id, Booking.start_at, Booking.end_at)
+        .join(Booking, Booking.request_id == Request.id)
+        .where(Request.status.in_(["confirmed", "completed"]), Booking.start_at < ends, Booking.end_at > begins)
+    )
+    return [Visit(*row) for row in rows]
+
+
+def _diary(db: Session, skill: str, area: str, first: date, days: int) -> Diary:
+    begins, ends = times.day_range(first, days)
+    rows = db.execute(
+        select(Technician.id, Technician.name, Availability)
+        .join(Availability, Availability.technician_id == Technician.id)
+        .where(Technician.active, skill == any_(Technician.skills), area == any_(Technician.areas))
+        .where(Availability.start_at < ends, Availability.end_at > begins)
+    ).all()
+    return Diary({row.id: row.name for row in rows}, [row.Availability for row in rows], _visits(db, begins, ends))
+
+
+def free_slots(db: Session, service_id: int, area: str, day: date) -> list[dict]:
+    """Free times on this day only."""
+    service, area = find_service(db, service_id, area)
+    return _diary(db, service.skill, area, day, 1).free_times(day, timedelta(minutes=service.duration_min))
+
+
+def next_free_days(db: Session, service_id: int, area: str, day: date | None = None) -> list[dict]:
+    """The first day with free times, from this day on, and the working days after it.
+
+    A later day can have no free times left. Its slots are then empty.
+    """
+    service, area = find_service(db, service_id, area)
+    first = max(day or times.now().date(), times.now().date())
+    diary = _diary(db, service.skill, area, first, LOOK_AHEAD_DAYS)
+    found = []
+    for n in range(LOOK_AHEAD_DAYS):
+        current = first + timedelta(days=n)
+        slots = diary.free_times(current, timedelta(minutes=service.duration_min))
+        if slots or (found and diary.is_working_day(current)):
+            found.append({"date": current.isoformat(), "slots": slots})
+        if len(found) == DAYS_SHOWN:
+            break
+    return found
+
+
+def next_free_slots(db: Session, service_id: int, area: str, day: date | None = None) -> list[dict]:
+    """Free times on this day, or on the first day after it that has any."""
+    days = next_free_days(db, service_id, area, day)
+    return days[0]["slots"] if days else []
+
+
+def check_free(db: Session, skill: str, area: str, start: datetime, end: datetime) -> None:
+    """Raises slot_taken when the visit doesn't fit."""
+    first = start.astimezone(times.now().tzinfo).date()
+    if not _diary(db, skill, area, first, 1).has_room(start, end):
+        raise ApiError("slot_taken", "Ye waqt ab available nahi hai. Dusra waqt chun lein.")
+
+
+@dataclass
+class Wanted:
+    """A visit that someone could take."""
+
+    request_id: int
+    skill: str
+    area: str
+    start_at: datetime
+    end_at: datetime
+
+
+def free_for(db: Session, wanted: list[Wanted]) -> dict[int, list[dict]]:
+    """Who can take each of these visits, by request id. Two queries, however many visits there are."""
+    if not wanted:
+        return {}
+    begins, ends = min(w.start_at for w in wanted), max(w.end_at for w in wanted)
+    people = db.execute(
+        select(Technician, Availability)
+        .join(Availability, Availability.technician_id == Technician.id)
+        .where(Technician.active, Availability.start_at < ends, Availability.end_at > begins)
+    ).all()
+    visits = _visits(db, begins, ends)
+    found = {}
+    for visit in wanted:
+        able = [p for p in people if visit.skill in p.Technician.skills and visit.area in p.Technician.areas]
+        diary = Diary(
+            {p.Technician.id: p.Technician.name for p in able},
+            [p.Availability for p in able],
+            [v for v in visits if v.request_id != visit.request_id],
+        )
+        free = diary.free(visit.start_at, visit.end_at)
+        found[visit.request_id] = [{"id": id, "name": diary.names[id]} for id in free]
+    return found
+
+
+def free_technicians(db: Session, request_id: int) -> list[dict]:
+    """Who can take this visit. Includes the technician who already has it."""
+    row = db.execute(
+        select(Request.id, Service.skill, Customer.area, Booking.start_at, Booking.end_at)
+        .join(Booking, Booking.request_id == Request.id)
+        .join(Service, Service.id == Booking.service_id)
+        .join(Customer, Customer.id == Request.customer_id)
+        .where(Request.id == request_id, Request.status != "draft")
+    ).one_or_none()
+    return free_for(db, [Wanted(*row)])[request_id] if row else []
+
+
+def working_on(db: Session, day: date) -> list[tuple[Technician, list[Availability]]]:
+    """Every active technician, with their hours and time off on this day."""
+    begins, ends = times.day_range(day)
+    rows = db.execute(
+        select(Technician, Availability)
+        .outerjoin(
+            Availability,
+            (Availability.technician_id == Technician.id)
+            & (Availability.start_at < ends)
+            & (Availability.end_at > begins),
+        )
+        .where(Technician.active)
+        .order_by(Technician.id)
+    )
+    found: dict[int, tuple[Technician, list[Availability]]] = {}
+    for technician, hours in rows:
+        found.setdefault(technician.id, (technician, []))[1].extend([hours] if hours else [])
+    return list(found.values())
