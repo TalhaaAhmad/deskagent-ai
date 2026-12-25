@@ -179,7 +179,7 @@ With OIDC. GitHub proves which repository and branch it is, and AWS gives it acc
 Through AWS Systems Manager. Port 22 is closed, so nobody can guess a password there.
 
 **What if the AI is down?**
-The chat then offers a link to a booking form, https://deskagent-ai.vercel.app/form. It is the same chat with taps alone, and it uses the same rules for prices, times and stock. The rest of the dashboard keeps working too.
+The same chat goes on with taps alone, so customers can still book, with the same rules for prices, times and stock. To show it at any time, open https://deskagent-ai.vercel.app/form. The dashboard keeps working too, except for its own AI.
 
 **Can the AI give a wrong price or a false discount?**
 Our code works out every price and total. The AI only passes it on, and its answer is checked first.
