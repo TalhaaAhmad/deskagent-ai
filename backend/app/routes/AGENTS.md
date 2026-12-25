@@ -26,7 +26,8 @@ All need the `X-Chat-Token` header, except health, starting a chat, the catalogu
 | POST `/api/conversations/{id}/messages` | `client_message_id`, `text`, `action` | `ChatReply` | Yes |
 | POST `/api/conversations/{id}/handover` | | `message`, `state` | Yes |
 | POST `/api/drafts/{id}/confirm` | `version` | `message`, `state`, `request` | Yes |
-| POST `/api/changes/{id}/confirm` | | Same as draft confirm | |
+| POST `/api/conversations/{id}/messages/live` | The same | Lines: `step`, then `reply` or `error` | Yes |
+| POST `/api/changes/{id}/confirm` | | Same as draft confirm | Yes |
 | GET `/api/catalogue` | | `services`, `products`, `areas` | Yes |
 | GET `/api/slots?service_id=&area=&date=` | | `slots` | |
 | POST `/api/conversations/{id}/drafts` | `customer`, `booking`, `order_items` | `Draft` | |

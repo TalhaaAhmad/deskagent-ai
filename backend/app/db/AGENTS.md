@@ -54,6 +54,7 @@ with transaction(db, lock=True):  # confirm, assign, move or cancel a request
 ## Rules
 
 - **Use `lock=True` to confirm, assign, move or cancel a request.** Only one of these runs at a time, so two customers can't get the same slot or the last item. Read slots, stock and prices **after** the lock.
+- Reading outside a transaction takes one trip to the database, because the engine uses autocommit. So never save outside `transaction(db)`. One single `INSERT` or `UPDATE` is the only exception.
 - Never call the AI or any slow service inside a transaction, and never put one transaction inside another.
 - `bookings_no_overlap` stops one technician having two visits at once. If it fails, raise `technician_busy`.
 - **Set `technician_id` to `None` when a visit is cancelled.** Otherwise it still blocks that time.

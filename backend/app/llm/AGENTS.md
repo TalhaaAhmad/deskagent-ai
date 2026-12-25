@@ -25,4 +25,4 @@ One interface with two versions, so the whole project runs without a key.
 - Mock replies start with `[Mock AI]`, so nobody mistakes them for real ones.
 - `arguments` is always a dictionary.
 - Send `LLMReply.raw` back unchanged during a turn. It holds Claude's thinking, which Claude needs while it uses tools.
-- Keep the rules in `system[0]` the same in every chat. They are cached, which makes replies faster and cheaper.
+- Every part of `system` except the last must be the same in every chat: the rules, then the catalogue. They are cached, which makes replies faster and cheaper.
