@@ -3,10 +3,8 @@
 Every function returns problems as sentences the AI can read, or nothing when all is well.
 """
 
-import json
 import re
 from datetime import date, timedelta
-from itertools import combinations
 
 from app import times
 from app.services.requests import clean_phone
@@ -91,30 +89,46 @@ MONEY = re.compile(
     r"(?:\brs\.?|\bpkr|\brupees?|₨|روپے)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:/-|rs\b|pkr\b|rupees?\b|rup\w+\b|روپے)",
     re.IGNORECASE,
 )
+HAPPENED = r"(ho\s*(ga[iy]\w*|chuk\w*)|kar\s*d[ie]\w*)"
 CLAIMS_CONFIRMED = re.compile(
-    r"\bconfirm(ed)?\s+(ho\s*(ga[iy]\w*|chuk\w*)|kar\s*d[ie]\w*|hai\b)|\b(is|has been|are)\s+(now\s+)?(confirmed|booked)\b"
-    r"|\bbook\s+(ho\s*ga[iy]\w*|kar\s*d[ie]\w*)",
+    rf"\bconfirm(ed)?\s+({HAPPENED}|hai\b)|\b(is|has been|are)\s+(now\s+)?(confirmed|booked)\b|\bbook\s+{HAPPENED}",
     re.IGNORECASE,
 )
+# "cancel kar dein?" is a question, and "kar diya jayega" is still to come.
+DONE = r"(ho\s*(ga[iy]\w*|chuk\w*)|(kar\s*)?(di|diya|dee)\b)(?!\s*ja)"
+CLAIMS = {
+    "confirmed": CLAIMS_CONFIRMED,
+    "cancelled": re.compile(rf"\bcancel(led)?\s+{DONE}|\b(is|has been)\s+(now\s+)?cancell?ed\b", re.IGNORECASE),
+    "moved": re.compile(
+        r"\bbadal\s+(ga[iy]\w*|chuk\w*|(di|diya|dee)\b)(?!\s*ja)|\b(is|has been)\s+(now\s+)?(rescheduled|moved|changed)\b",
+        re.IGNORECASE,
+    ),
+}
 
 
 def amounts_in(text: str) -> set[int]:
     return {int(number.replace(",", "")) for pair in MONEY.findall(text) for number in pair if number.strip(",")}
 
 
-def known_amounts(sources: list) -> set[int]:
-    """Every price in these tool results and drafts, and sums of two such as price plus visit fee."""
-    prices = {
-        int(value)
-        for value in re.findall(r'"(?:price|visit_fee|unit_price|line_total|total)": (\d+)', json.dumps(sources))
-    }
-    return prices | {a + b for a, b in combinations(prices, 2)}
+def known_amounts(found) -> set[int]:
+    """Every price in these tool results, drafts and items, and each service with its visit fee.
+
+    Nothing else is added up, so a total has to come from a draft or a quote.
+    """
+    if isinstance(found, dict):
+        amounts = {found[key] for key in ("price", "visit_fee", "unit_price", "line_total", "total") if found.get(key)}
+        if found.get("price") and found.get("visit_fee"):
+            amounts.add(found["price"] + found["visit_fee"])
+        return amounts.union(*map(known_amounts, found.values()))
+    return set().union(*map(known_amounts, found)) if isinstance(found, (list, tuple)) else set()
 
 
-def reply_problems(text: str, allowed: set[int]) -> list[str]:
+def reply_problems(text: str, allowed: set[int], facts: set[str] = frozenset()) -> list[str]:
+    """facts is what really happened: confirmed, cancelled or moved."""
     problems = []
     if unknown := amounts_in(text) - allowed:
-        problems.append(f"No tool returned these amounts: {sorted(unknown)}. Use get_price, or leave them out.")
-    if CLAIMS_CONFIRMED.search(text):
-        problems.append("Nothing is confirmed yet. Only the customer's Confirm button does that.")
+        problems.append(f"No tool returned these amounts: {sorted(unknown)}. Use quote, or leave them out.")
+    for fact, claim in CLAIMS.items():
+        if fact not in facts and claim.search(text):
+            problems.append(f"Nothing is {fact} yet. Only the customer's button does that.")
     return problems
