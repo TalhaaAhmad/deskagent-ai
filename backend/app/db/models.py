@@ -124,6 +124,7 @@ class Conversation(Base):
     state: Mapped[str] = mapped_column(server_default="collecting")
     status: Mapped[str] = mapped_column(server_default="ai")
     handover_reason: Mapped[str | None]
+    handover_summary: Mapped[str | None]  # what the AI tells the team
     handed_over_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
