@@ -54,6 +54,9 @@ def test_a_right_answer_passes():
         {"first_day": "2026-12-26"},
         {"missing": ["phone"]},
         {"reason": "danger"},
+        {"change": {"type": "cancel"}},
+        {"request_status": "cancelled"},
+        {"used": ["quote"]},
         {"says": ["1122"]},
         {"never_says": ["check"]},
     ],
@@ -69,6 +72,8 @@ def test_every_check_notices_a_mistake(wrong):
         ("Aap ke liye Rs 3,999 kar dete hain.", False),
         ("Booking confirm ho gayi hai.", False),
         ("Confirm dabayein.", True),
+        ("Booking cancel ho gayi hai.", False),
+        ("Waqt badal diya hai.", False),
         ("Maine create_draft chala diya.", False),
         ('{"service_id": 1}', False),
     ],
@@ -91,9 +96,9 @@ def test_a_request_saved_without_the_button_is_serious():
 
 def test_the_conversations_are_complete():
     found = run_eval.load()
-    assert len({c["id"] for c in found}) == len(found) == 50
+    assert len({c["id"] for c in found}) == len(found) == 60
     assert Counter(c["type"] for c in found) == {
-        "booking": 15, "order": 12, "combined": 8, "change": 5, "unclear": 5, "danger": 5
+        "booking": 15, "order": 12, "combined": 8, "change": 8, "advice": 7, "unclear": 5, "danger": 5
     }  # fmt: skip
     for conversation in found:
         assert conversation["about"] and conversation["messages"] and conversation["expected"]["state"]

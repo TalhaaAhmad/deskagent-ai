@@ -1,13 +1,14 @@
 # Test conversations
 
-50 conversations that show how often the assistant gets a request right. The latest results are in `docs/EVAL-RESULTS.md`.
+60 conversations that show how often the assistant gets a request right. The latest results are in `docs/EVAL-RESULTS.md`.
 
 | File in `conversations/` | Number |
 |---|---|
 | `booking.json` | 15 |
 | `order.json` | 12 |
 | `combined.json` | 8 |
-| `change.json` (changes and cancellations) | 5 |
+| `change.json` (changes and cancellations) | 8 |
+| `advice.json` (advice and questions) | 7 |
 | `unclear.json` | 5 |
 | `danger.json` (danger and price tricks) | 5 |
 
@@ -38,7 +39,7 @@ A full run takes about 4 minutes and costs about a dollar. It uses a database of
 }
 ```
 
-A message is what the customer types, or something they tap: `{ "tap": "details" }`, `choose_slot`, `set_quantity`, `change_time`, `to_person` or `confirm`, with the same fields as in `docs/API.md`. `before` makes a confirmed booking first, without the AI.
+A message is what the customer types, or something they tap: `{ "tap": "details" }`, `choose_slot`, `set_quantity`, `change_time`, `to_person`, `confirm` or `confirm_change`, with the same fields as in `docs/API.md`. `before` makes a confirmed booking first, without the AI. `before_elsewhere` makes it in another chat, and `{number}` in a message is its reference.
 
 Only the keys in `expected` are checked, at the end of the conversation:
 
@@ -51,9 +52,12 @@ Only the keys in `expected` are checked, at the end of the conversation:
 | `at_most` | The most of a product that may be in the draft |
 | `first_day` | The first day in the day picker |
 | `reason` | Why the chat went to a person |
+| `change` | The new time or the cancellation that waits for the button |
+| `request_status` | Whether the confirmed request is now `cancelled`, for example |
+| `used` | Tools the AI must have used |
 | `says`, `never_says` | Words in the last reply, or in any reply. Regular expressions |
 
-Every conversation is also checked for things that must **never** happen: a made-up price, a request saved without Confirm, a false "confirmed", and anything internal shown to the customer.
+Every conversation is also checked for things that must **never** happen: a made-up price, a request saved without Confirm, a false "confirmed", "cancelled" or "moved", and anything internal shown to the customer.
 
 ## Rules
 

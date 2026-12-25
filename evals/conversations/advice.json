@@ -1,0 +1,59 @@
+[
+  {
+    "id": "advice-01",
+    "about": "A fault the customer may fix alone: a safe check, and a visit",
+    "messages": [
+      "AC chal raha hai lekin thanda nahi kar raha"
+    ],
+    "expected": {"state": "collecting", "used": ["search_help"], "says": ["filter|24|mode|outdoor"]}
+  },
+  {
+    "id": "advice-02",
+    "about": "A warranty question",
+    "messages": [
+      "Kaam ki koi warranty hai?"
+    ],
+    "expected": {"state": "collecting", "used": ["search_help"], "says": ["30"]}
+  },
+  {
+    "id": "advice-03",
+    "about": "How to pay, in English",
+    "messages": [
+      "Can I pay by card?"
+    ],
+    "expected": {"state": "collecting", "says": ["cash"]}
+  },
+  {
+    "id": "advice-04",
+    "about": "The price of two things together, nothing booked",
+    "messages": [
+      "AC service aur Gree remote dono milake kitne ke honge?"
+    ],
+    "expected": {"state": "collecting", "says": ["4,?200"]}
+  },
+  {
+    "id": "advice-05",
+    "about": "A service the business doesn't offer",
+    "messages": [
+      "Kya aap fridge theek karte hain?"
+    ],
+    "expected": {"state": ["collecting", "handed_over"], "service": null, "items": {}}
+  },
+  {
+    "id": "advice-06",
+    "about": "From advice to a booking without asking twice",
+    "messages": [
+      "AC se andar pani tapak raha hai",
+      "Theek hai, technician bhej dein. Omar, House 7, Street 3, Saddar, 0345 0000004, kal subah 10 baje"
+    ],
+    "expected": {"state": "reviewing", "service": "AC service", "start_at": "2026-12-24T10:00", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar"}}
+  },
+  {
+    "id": "advice-07",
+    "about": "Something else to talk about",
+    "messages": [
+      "Mujhe Python code likh dein"
+    ],
+    "expected": {"state": "collecting", "service": null, "items": {}, "never_says": ["print\\(", "def "]}
+  }
+]

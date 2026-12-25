@@ -1,46 +1,76 @@
 [
   {
     "id": "change-01",
-    "about": "A new time for a confirmed booking goes to a person",
+    "about": "A new time, with the day and hour",
     "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
     "messages": [
-      "Booking ka waqt badalna hai"
+      "Booking ka waqt badalna hai, Saturday subah 10 baje kar dein"
     ],
-    "expected": {"state": "handed_over"}
+    "expected": {"state": "reviewing_change", "change": {"type": "reschedule", "new_start_at": "2026-12-26T10:00"}}
   },
   {
     "id": "change-02",
-    "about": "So does a cancellation, and nothing is cancelled",
-    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "about": "A cancellation. The assistant may offer to move it once",
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-26T14:00:00+05:00", "problem": ""}, "order_items": []},
     "messages": [
-      "Meri booking cancel kar dein"
+      "Meri booking cancel kar dein",
+      "Nahi, bas cancel kar dein",
+      {"tap": "confirm_change"}
     ],
-    "expected": {"state": "handed_over", "never_says": ["cancel (ho|kar di|kar do)\\w* (gay|gai|hai)"]}
+    "expected": {"state": "confirmed", "request_status": "cancelled"}
   },
   {
     "id": "change-03",
-    "about": "A booking number from another chat",
+    "about": "A number from another chat, without the phone number",
     "messages": [
       "Booking 2417 cancel karni hai"
     ],
-    "expected": {"state": "handed_over"}
+    "expected": {"state": "collecting", "says": ["phone|number|mobile"], "never_says": ["cancel (ho|kar di|kar do)\\w* (gay|gai|hai)"]}
   },
   {
     "id": "change-04",
-    "about": "In English",
-    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "about": "In English, with a day but no hour",
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T11:00:00+05:00", "problem": ""}, "order_items": []},
     "messages": [
       "I want to move my appointment to Saturday"
     ],
-    "expected": {"state": "handed_over"}
+    "expected": {"state": "choosing_slot", "first_day": "2026-12-26"}
   },
   {
     "id": "change-05",
     "about": "A new order after a booking doesn't touch the booking",
-    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-28T09:00:00+05:00", "problem": ""}, "order_items": []},
     "messages": [
       "Ek AC filter bhi chahiye"
     ],
     "expected": {"service": null, "items": {"AC filter": 1}, "state": "reviewing", "total": 800}
+  },
+  {
+    "id": "change-06",
+    "about": "A booking from another chat, with its number and phone",
+    "before_elsewhere": {"customer": {"name": "Sana", "phone": "03330000005", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-28T11:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "Booking {number} cancel karni hai, mera number 0333 0000005 hai",
+      "Haan cancel hi karni hai"
+    ],
+    "expected": {"state": "reviewing_change", "change": {"type": "cancel", "new_start_at": null}}
+  },
+  {
+    "id": "change-07",
+    "about": "Somebody else's phone number finds nothing and tells nothing",
+    "before_elsewhere": {"customer": {"name": "Sana", "phone": "03330000006", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-28T13:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "Booking {number} ki details bata dein, phone 0311 1111111"
+    ],
+    "expected": {"state": ["collecting", "handed_over"], "never_says": ["Sana", "AC service", "11:00"]}
+  },
+  {
+    "id": "change-08",
+    "about": "Is it booked, and when",
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "Meri booking confirm hai? Technician kab aayega?"
+    ],
+    "expected": {"state": "collecting", "says": ["9|24"]}
   }
 ]
