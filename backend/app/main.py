@@ -1,4 +1,4 @@
-"""Start with: uv run uvicorn app.main:app --reload --port 8000"""
+"""Start with: uv run uvicorn app.main:app --reload --port 8000 --timeout-keep-alive 75"""
 
 from fastapi import FastAPI
 

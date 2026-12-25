@@ -62,8 +62,11 @@ def main() -> None:
     subprocess.run([uv, "run", "alembic", "upgrade", "head"], cwd=BACKEND, check=True)
     subprocess.run([uv, "run", "python", "-m", "app.db.seed"], cwd=BACKEND, check=True)
 
+    # The website keeps its connections to the backend open and uses them again. The backend must not close them
+    # first, or a request fails now and then. The website looks for messages every 10 seconds.
+    backend = ["uvicorn", "app.main:app", "--reload", "--port", "8000", "--timeout-keep-alive", "75"]
     servers = [
-        subprocess.Popen([uv, "run", "uvicorn", "app.main:app", "--reload", "--port", "8000"], cwd=BACKEND),
+        subprocess.Popen([uv, "run", *backend], cwd=BACKEND),
         subprocess.Popen([pnpm, "dev"], cwd=FRONTEND),
     ]
     try:

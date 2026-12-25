@@ -83,7 +83,7 @@ cd backend
 uv sync
 uv run alembic upgrade head
 uv run python -m app.db.seed
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --port 8000 --timeout-keep-alive 75
 ```
 
 ```bash
@@ -94,7 +94,7 @@ pnpm dev
 
 ### Tests
 
-`evals/` holds 50 test conversations, and [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) shows how many Claude got right.
+`evals/` holds 60 test conversations, and [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) shows how many Claude got right.
 
 Run `uv run pytest` in `backend/`. Run `pnpm lint` and `pnpm test` in `frontend/`.
 
