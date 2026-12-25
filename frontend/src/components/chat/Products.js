@@ -8,13 +8,21 @@ import Drawing from "@/components/ui/Drawing";
 import { rupees } from "@/lib/format";
 
 const MOST = 50;
+const FEW = 4; // a longer list is for looking around
 
 const about = ({ price, in_stock: inStock, left }) =>
   !inStock ? `${rupees(price)}, abhi khatam` : left ? `${rupees(price)}, sirf ${left} baqi` : rupees(price);
 
+/** What is in the draft already. Otherwise one of the first, because the AI puts the best fit there. */
+function startWith(products) {
+  const counts = Object.fromEntries(products.map((product) => [product.id, product.quantity]));
+  const best = products.find((product) => product.in_stock);
+  return best && products.length <= FEW && products.every((product) => !product.quantity) ? { ...counts, [best.id]: 1 } : counts;
+}
+
 /** The products the AI chose, with price and stock from the server. onOrder gets [{ product, quantity }]. */
 export default function Products({ products, busy, onOrder }) {
-  const [counts, setCounts] = useState(() => Object.fromEntries(products.map((product) => [product.id, product.quantity])));
+  const [counts, setCounts] = useState(() => startWith(products));
   const chosen = products.filter((product) => counts[product.id]).map((product) => ({ product, quantity: counts[product.id] }));
   return (
     <Part label="Parts" className="px-[18px] pt-1.5 pb-[18px] sm:px-[22px]">

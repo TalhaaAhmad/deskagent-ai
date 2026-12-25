@@ -31,9 +31,14 @@ test("the booking is shown once, where the chat last spoke of it", () => {
   assert.deepEqual(kinds(threadOf(messages)), ["note", "words", "note", "note"]);
 });
 
+test("the greeting is left out", () => {
+  assert.deepEqual(threadOf([m(1, "ai", "Assalam o alaikum")]), []);
+  assert.deepEqual(kinds(threadOf([m(1, "ai", "Assalam o alaikum"), m(2, "customer", "salam")])), ["words"]);
+});
+
 test("danger and people have their own look", () => {
-  const messages = [m(1, "ai", "Khatarnak", { card: "danger", work: "Team ko bata diya" }), m(2, "person", "Main aa raha hoon")];
-  assert.deepEqual(kinds(threadOf(messages)), ["work", "danger", "person"]);
+  const messages = [m(0, "customer", "jalne ki boo"), m(1, "ai", "Khatarnak", { card: "danger", work: "Team ko bata diya" }), m(2, "person", "Main aa raha hoon")];
+  assert.deepEqual(kinds(threadOf(messages)), ["words", "work", "danger", "person"]);
 });
 
 test("the server's answer decides which part is live", () => {

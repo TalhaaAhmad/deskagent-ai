@@ -20,7 +20,9 @@ export function threadOf(messages, { request = null, canEdit = false } = {}) {
   const shownAt = request && messages.findLast((message) => mentions(message, request.reference))?.id;
   const items = [];
   const newest = {}; // the last line of each kind of tap can be changed
-  for (const { id, sender, text, tap, work, card } of messages) {
+  // The first screen welcomes the customer, so the greeting isn't said again.
+  const first = messages.findIndex((message) => message.sender !== "ai");
+  for (const { id, sender, text, tap, work, card } of first < 0 ? [] : messages.slice(first)) {
     const add = (kind, more) => items.push({ key: `${id}-${kind}`, kind, text, ...more });
     if (sender === "customer") {
       if (SILENT.has(tap)) continue;
