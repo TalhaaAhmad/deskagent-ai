@@ -201,6 +201,12 @@ def to_pack(db: Session, limit: int) -> list[Whole]:
     return _read(db, query.order_by(Booking.start_at.nulls_last(), Request.confirmed_at).limit(limit))
 
 
+def by_ids(db: Session, ids: set[int]) -> dict[int, dict]:
+    """These requests, in the shape of the Today screen. Unknown ones and drafts are left out."""
+    query = _select().where(Request.id.in_(ids), Request.status != "draft")
+    return {whole.request.id: today_row(whole) for whole in _read(db, query)}
+
+
 def of_customer(db: Session, conversation_id: int, phone: str | None) -> list[dict]:
     """The newest requests from this chat, or from earlier chats with the same phone number."""
     same = Request.conversation_id == conversation_id

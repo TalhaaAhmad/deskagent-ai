@@ -1,4 +1,6 @@
-# Agent: the AI's tools and safety checks
+# Agent: the two AIs, their tools and safety checks
+
+The customer's AI is described first. The owner's AI is at the end. Both use `kit.py` and `loop.py`.
 
 This folder turns a customer's message into a reply. The AI leads the conversation: it decides what to ask, which tools to use, and what the customer sees next. Code checks everything it does.
 
@@ -16,6 +18,7 @@ This folder turns a customer's message into a reply. The AI leads the conversati
 | File | Holds |
 |---|---|
 | `chat.py` | `reply(...)`: everything that happens to one customer message |
+| `kit.py` | What an agent is made of: its tools, its way to reply, and the check of that reply |
 | `loop.py` | `answer(...)`: the AI's steps, and the check of its reply. Raises `TooManySteps`, which hands the chat over |
 | `tools.py` | The tools, their descriptions, and what the customer reads while one runs |
 | `prompts.py` | Three parts: the rules, the catalogue, and what is true in this chat now |
@@ -38,6 +41,27 @@ Each returns `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code", "me
 | `reply_to_customer` | `text`, `show`, `suggestions` | Ends the turn. `show` is `nothing`, `times`, `summary`, `details_form` or `change` |
 
 To add a tool, write an `Input` class and a function, add both to `TOOLS`, and add its words to `STEPS`. The class's docstring and fields are all the AI knows about it.
+
+## The owner's AI
+
+`owner.py` holds its rules and one turn, and `owner_tools.py` its tools. It answers questions about the business and prepares work.
+
+| Tool | Input | What the AI gets |
+|---|---|---|
+| `get_day` | `date` | Visits, who is free when, who can take the visits nobody has, orders to pack, waiting chats |
+| `find_requests` | `step`, `search` | Matching requests |
+| `get_request` | `request_id` | Everything about one request, and who is free for it |
+| `list_chats` | | The newest chats, and why one waits |
+| `read_chat` | `conversation_id` | Its last 30 messages, the customer's details and requests |
+| `get_figures` | `first`, `last` | Sales, cancellations, best services and products, chats |
+| `prepare_actions` | Up to ten: `assign`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
+| `reply_to_owner` | `text`, `suggestions` | Ends the turn |
+
+- **It changes nothing.** `prepare_actions` checks each action and returns buttons. A press calls the same endpoint as the dashboard's own button. Never add a tool that saves something.
+- What a button shows comes from the database, so a customer's message can't disguise an action.
+- Today and tomorrow are read before the first step, because most questions are about them.
+- The server doesn't keep the conversation. The page sends it along, with what was pressed.
+- Score it with `evals/run_owner_eval.py` after every change of its rules.
 
 ## Keep it fast
 

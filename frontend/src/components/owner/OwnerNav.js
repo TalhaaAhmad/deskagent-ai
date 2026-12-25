@@ -10,6 +10,7 @@ const COUNT_EVERY = 15000; // so a dangerous chat is noticed on any page
 
 const PAGES = [
   ["/owner", "Today", "home"],
+  ["/owner/assistant", "Assistant", "spark"],
   ["/owner/requests", "Requests", "list"],
   ["/owner/chats", "Chats", "chat"],
   ["/owner/catalogue", "Catalogue", "tag"],

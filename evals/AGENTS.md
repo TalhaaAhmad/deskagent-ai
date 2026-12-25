@@ -22,6 +22,10 @@
 
 A full run takes about 4 minutes and costs about a dollar. It uses a database of its own, `deskagent_eval_test`, where it is always 1 pm on Wednesday 23 December 2026. Every word of a run is in `transcripts/`, which is not in Git.
 
+## The owner's AI
+
+`uv run python ../evals/run_owner_eval.py` asks the owner's AI the 12 questions in `owner.json` about a made-up day, and checks its buttons and words. It costs about 40 cents and prints every answer.
+
 ## Changing the prompt
 
 1. Run it before you change anything, unless the last run in the table has the same prompt.

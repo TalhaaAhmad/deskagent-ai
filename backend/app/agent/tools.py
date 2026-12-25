@@ -5,18 +5,18 @@ There is no tool to confirm, and no tool accepts a price, a discount or a total.
 """
 
 import re
-import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app import times
 from app.agent import checks
-from app.db.models import ToolLog
+from app.agent.kit import Input, Kit
 from app.errors import ApiError
 from app.services import changes, conversations, guide, requests, slots
 
@@ -36,10 +36,6 @@ class Chat:
     handed_over: str | None = None  # the reason
     facts: set[str] = field(default_factory=set)  # what the AI may say has happened: confirmed, cancelled, moved
     wrong_lookups: int = 0  # in this turn
-
-
-class Input(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 class DraftCustomer(Input):
@@ -178,9 +174,19 @@ def _search_help(db: Session, chat: Chat, args: SearchHelp):
     return guide.search(db, args.query)
 
 
+@contextmanager
+def _counting_wrong_lookups(chat: Chat) -> Iterator[None]:
+    try:
+        yield
+    except ApiError as problem:
+        chat.wrong_lookups += problem.code == "not_found"
+        raise
+
+
 def _find_requests(db: Session, chat: Chat, args: FindRequests):
     _same_phone(chat, args.phone)
-    found = changes.find(db, chat.id, args.reference, args.phone, chat.wrong_lookups)
+    with _counting_wrong_lookups(chat):
+        found = changes.find(db, chat.id, args.reference, args.phone, chat.wrong_lookups)
     chat.facts |= {request["status"] for request in found}
     return found
 
@@ -188,9 +194,10 @@ def _find_requests(db: Session, chat: Chat, args: FindRequests):
 def _propose_change(db: Session, chat: Chat, args: ProposeChange):
     _same_phone(chat, args.phone)
     try:
-        chat.change = changes.propose(
-            db, chat.id, args.reference, args.phone, args.type, args.new_start_at, chat.wrong_lookups
-        )
+        with _counting_wrong_lookups(chat):
+            chat.change = changes.propose(
+                db, chat.id, args.reference, args.phone, args.type, args.new_start_at, chat.wrong_lookups
+            )
     except ApiError as problem:
         if problem.code != "slot_taken":
             raise
@@ -229,36 +236,32 @@ STEPS = {
 }
 
 
-def descriptions() -> list[dict]:
-    """What the AI is told about each tool."""
-    models = {**{name: model for name, (_, model) in TOOLS.items()}, REPLY: ReplyToCustomer}
-    return [
-        {"name": name, "description": model.__doc__, "parameters": model.model_json_schema()}
-        for name, model in models.items()
-    ]
+def _cannot_show(chat: Chat, show: str) -> str | None:
+    """Why this can't be shown now, in words the AI can act on."""
+    draft = chat.draft
+    if show == "summary" and (not draft or draft["missing"]):
+        return f"There is no complete draft to show. Missing: {draft['missing'] if draft else 'everything'}."
+    if show == "times" and not chat.days and not (draft and draft["booking"] and draft["customer"]["area"]):
+        return "There are no times to show. Call check_slots first."
+    if show == "details_form" and not draft:
+        return "There is no draft yet. Call create_draft first."
+    if show == "change" and not chat.change:
+        return "There is no change to show. Call propose_change first."
+    return None
 
 
-def fail(code: str, message: str) -> dict:
-    return {"ok": False, "error": {"code": code, "message": message}}
+def _check(chat: Chat, reply: ReplyToCustomer, allowed: set[int]) -> list[str]:
+    facts = chat.facts - {"confirmed"} if chat.draft else chat.facts  # there is something new to confirm
+    problems = [*checks.reply_problems(reply.text, allowed, facts), _cannot_show(chat, reply.show)]
+    return [problem for problem in problems if problem]
 
 
-def explain(problem: ValidationError) -> str:
-    return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in problem.errors())
-
-
-def run(db: Session, chat: Chat, name: str, args: dict) -> tuple[dict, ToolLog]:
-    """Run one tool. A mistake by the AI is an error it can read, not a crash. The caller saves the log."""
-    started = time.perf_counter()
-    try:
-        if name not in TOOLS:
-            result = fail("not_found", f"There is no tool called {name}.")
-        else:
-            function, model = TOOLS[name]
-            result = {"ok": True, "data": function(db, chat, model.model_validate(args))}
-    except ValidationError as problem:
-        result = fail("invalid_input", explain(problem))
-    except ApiError as problem:
-        result = fail(problem.code, problem.message) | ({"data": problem.extra} if problem.extra else {})
-        chat.wrong_lookups += problem.code == "not_found" and name in changes.LOOKUPS
-    duration_ms = round((time.perf_counter() - started) * 1000)
-    return result, ToolLog(conversation_id=chat.id, tool=name, input=args, result=result, duration_ms=duration_ms)
+KIT = Kit(
+    tools=TOOLS,
+    steps=STEPS,
+    reply_name=REPLY,
+    reply=ReplyToCustomer,
+    with_reply=("create_draft", "hand_to_person"),  # they save something, so the reply saves the customer a wait
+    check=_check,
+    sorry="Maazrat, main samajh nahi saka. Kya aap dobara bata sakte hain?",
+)

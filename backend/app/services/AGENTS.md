@@ -76,6 +76,7 @@ If any step fails, nothing is saved.
 |---|---|
 | `changes.py` | Finding a request by reference **and** phone, then moving or cancelling it. Limits failed lookups. Built |
 | `reference.py` | The catalogue, areas and help guide, kept in memory for the AI. Saving never trusts it. Built |
+| `figures.py` | Sales and other numbers over some days, for the owner's AI. Built |
 | `guide.py` | Searching the help guide, which is the `faqs` table. Built |
 | `conversations.py` | The customer's side of a chat: messages, the screen's state, handover. Built |
 | `accounts.py` | Passwords, signing in and the session token. Built |
