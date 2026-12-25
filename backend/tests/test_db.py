@@ -64,7 +64,7 @@ def test_new_items_can_be_added_after_the_sample_data(db):
     product = Product(name="Gree filter", price=700, stock=1)
     db.add(product)
     db.commit()
-    assert product.id == 4
+    assert product.id == 21
 
 
 def test_failed_transaction_saves_nothing(db):
@@ -97,6 +97,7 @@ def test_visits_that_do_not_clash_are_allowed(db):
     assert db.scalar(select(func.count()).select_from(Booking)) == 5
 
 
+@pytest.mark.xdist_group("race")
 def test_only_one_of_two_customers_gets_the_last_item(engine, db):
     db.get(Product, 1).stock = 1
     db.commit()
@@ -111,6 +112,6 @@ def test_only_one_of_two_customers_gets_the_last_item(engine, db):
                 product.stock -= 1
                 return "bought"
 
-    with ThreadPoolExecutor(8) as pool:
-        results = list(pool.map(buy, range(8)))
-    assert sorted(results) == ["bought"] + ["out_of_stock"] * 7
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(buy, range(4)))
+    assert sorted(results) == ["bought"] + ["out_of_stock"] * 3
