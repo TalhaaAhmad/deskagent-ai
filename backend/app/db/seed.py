@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db.connection import engine, transaction
-from app.db.models import Availability, Base, Faq, Product, Service, Technician
+from app.db.models import Availability, Base, Faq, Product, Service, Technician, User
 
 SAMPLE = Path(__file__).with_name("sample_data.json")
 
@@ -71,4 +71,7 @@ def seed(db: Session, today: date | None = None) -> None:
 if __name__ == "__main__":
     with Session(engine) as session:
         seed(session)
+        has_owner = session.scalar(select(User.id).limit(1)) is not None
     print("The sample data is ready.")
+    if not has_owner:
+        print("Nobody can sign in yet. In backend/, run: uv run python -m app.db.add_owner")
