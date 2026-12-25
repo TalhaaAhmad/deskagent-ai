@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 import Avatar, { colours } from "@/components/owner/Avatar";
 import PageHeader from "@/components/owner/PageHeader";
-import { AnswerForm, TechnicianForm, TimeForm } from "@/components/owner/ScheduleForms";
+import { TechnicianForm, TimeForm } from "@/components/owner/ScheduleForms";
 import Button from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
 import Icon from "@/components/ui/Icon";
 import IconButton from "@/components/ui/IconButton";
 import { owner } from "@/lib/api";
@@ -19,22 +18,18 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kar
 export default function SchedulePage() {
   const [monday, setMonday] = useState(null); // of the week on screen. null is this week
   const [team, setTeam] = useState(null);
-  const [answers, setAnswers] = useState(null);
   const [week, setWeek] = useState(null); // { monday, entries }
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null); // why something couldn't be removed
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
-  const [form, setForm] = useState(null); // { kind: "time", "technician" or "answer", ... }
+  const [form, setForm] = useState(null); // { kind: "time" or "technician", ... }
 
   useEffect(() => {
     let current = true;
-    Promise.all([owner.technicians(), owner.faqs()])
-      .then(([people, faqs]) => {
-        if (!current) return;
-        setTeam(people.items);
-        setAnswers(faqs.items);
-      })
+    owner
+      .technicians()
+      .then(({ items }) => current && setTeam(items))
       .catch((problem) => current && setError(problem.message));
     return () => {
       current = false;
@@ -91,10 +86,6 @@ export default function SchedulePage() {
     };
     return <TechnicianForm person={form.person} areas={areas} onSaved={saved} onClose={close} />;
   }
-  if (form?.kind === "answer") {
-    return <AnswerForm answer={form.answer} onSaved={close} onClose={close} />;
-  }
-
   const openTime = (start) => setForm({ kind: "time", start: { date: today(), blocked: true, ...start } });
 
   return (
@@ -123,7 +114,7 @@ export default function SchedulePage() {
           {notice}
         </p>
       )}
-      {!(team && week && answers) && !error && <p className="text-grey">Loading the schedule</p>}
+      {!(team && week) && !error && <p className="text-grey">Loading the schedule</p>}
 
       {team && week && (
         <Week
@@ -137,13 +128,6 @@ export default function SchedulePage() {
       )}
       <div className="flex flex-wrap items-start gap-5 pt-5">
         {team && week && <TimeOff entries={week.entries} team={team} busy={busy} onRemove={remove} />}
-        {answers && (
-          <Answers
-            answers={answers}
-            onAdd={() => setForm({ kind: "answer", answer: null })}
-            onOpen={(answer) => setForm({ kind: "answer", answer })}
-          />
-        )}
       </div>
     </div>
   );
@@ -288,43 +272,6 @@ function TimeOff({ entries, team, busy, onRemove }) {
             </li>
           );
         })}
-      </ul>
-    </Panel>
-  );
-}
-
-function Answers({ answers, onAdd, onOpen }) {
-  return (
-    <Panel
-      title="Answers the AI can give"
-      className="flex-[1.3_1_380px]"
-      action={
-        <Button look="soft" className="min-h-11" onClick={onAdd}>
-          <Icon name="plus" size={20} />
-          Add
-        </Button>
-      }
-    >
-      {!answers.length && <p className="border-t border-line py-3.5 text-grey">No answers yet.</p>}
-      <ul>
-        {answers.map((answer) => (
-          <li key={answer.id} className="border-t border-line">
-            <button
-              type="button"
-              onClick={() => onOpen(answer)}
-              className="flex w-full items-center gap-3 rounded-xl py-3 text-left leading-snug"
-            >
-              <span className="min-w-0 flex-1">
-                <strong className="block">{answer.question}</strong>
-                <span className="line-clamp-2 text-[15px] text-grey">{answer.answer}</span>
-              </span>
-              {!answer.active && <Chip tone="off">Off</Chip>}
-              <span className="text-brand">
-                <Icon name="forward" size={20} />
-              </span>
-            </button>
-          </li>
-        ))}
       </ul>
     </Panel>
   );

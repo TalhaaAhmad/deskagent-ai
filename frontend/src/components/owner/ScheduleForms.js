@@ -94,59 +94,6 @@ export function TechnicianForm({ person, areas, onSaved, onClose }) {
   );
 }
 
-/** answer is null for a new one. */
-export function AnswerForm({ answer, onSaved, onClose }) {
-  async function submit(data) {
-    const values = {
-      question: data.get("question").trim(),
-      answer: data.get("answer").trim(),
-      active: data.has("active"),
-    };
-    if (!answer) return onSaved(await owner.addFaq(values));
-    const changed = changes(answer, values);
-    onSaved(Object.keys(changed).length ? await owner.editFaq(answer.id, changed) : answer);
-  }
-
-  return (
-    <EditForm
-      back="Schedule"
-      title={answer?.question ?? "New answer"}
-      badge={badge("chat", "bg-electrical text-electrical-ink")}
-      onSave={submit}
-      onClose={onClose}
-    >
-      {({ errors }) => (
-        <>
-          <Field
-            label="Customer asks"
-            name="question"
-            required
-            maxLength={200}
-            defaultValue={answer?.question}
-            error={errors.question}
-          />
-          <Field
-            as="textarea"
-            label="The AI answers"
-            name="answer"
-            rows={4}
-            required
-            maxLength={1000}
-            defaultValue={answer?.answer}
-            hint="Write it in English. The AI answers in the customer's language."
-            error={errors.answer}
-          />
-          <CheckGroup label="Status" error={errors.active}>
-            <Check name="active" defaultChecked={answer?.active ?? true}>
-              The AI can use this
-            </Check>
-          </CheckGroup>
-        </>
-      )}
-    </EditForm>
-  );
-}
-
 const at = (date, clock) => `${date}T${clock}:00+05:00`;
 
 /**
