@@ -9,7 +9,7 @@ Every booking and order, with one open beside the list. The owner assigns techni
 
 | When | Function | Send | Get back |
 |---|---|---|---|
-| Opening, filtering, searching | `owner.requests({ type, status, needs, search })` | Only the filters in use | `items`, `total` |
+| Opening, filtering, searching | `owner.requests({ step, search })` | Only the filters in use | `items`, `total`, `counts` |
 | Opening one | `owner.request(id)` | | The full Request |
 | Technician list | `owner.freeTechnicians(id)` | | `items` of `id`, `name` |
 | Assign | `owner.assign(id, technicianId, version)` | `null` removes the technician | The full Request |
@@ -25,35 +25,31 @@ One row of the list:
   "reference": "2417",
   "customer_name": "Ahmed",
   "summary": "AC service, Gree remote",
+  "skill": "ac",
   "type": "both",
   "start_at": "2026-12-24T15:00:00+05:00",
   "technician": null,
   "total": 4200,
   "status": "confirmed",
-  "needs": ["technician", "packing"]
+  "needs": ["technician", "packing"],
+  "next_step": "assign"
 }
 ```
 
 ## What the page shows
 
-| Filter button | Send |
-|---|---|
-| All | Nothing |
-| Visits | `type: "visit"` |
-| Orders | `type: "order"` |
-| To assign | `needs: "technician"` |
+The server works out `next_step`. The list, the filters and the main button all follow it.
 
-| Status column | When |
-|---|---|
-| To assign | `needs` includes `technician` |
-| To pack | `needs` includes only `packing` |
-| Confirmed, Completed, Cancelled | From `status` |
+| `next_step` | Filter | In the list | Main button |
+|---|---|---|---|
+| `assign` | Assign | Assign technician | Assign, with the chosen name |
+| `pack` | Pack | Pack order | Mark packed |
+| `finish` | Going ahead | Who is going | Mark completed |
+| `done` | Finished | Completed or Cancelled | None |
 
-| Button | Show it when |
-|---|---|
-| Technician and Assign | Confirmed, with a `booking` |
-| Mark packed | `needs` includes `packing` |
-| Edit, Mark completed, Cancel request | `status` is `confirmed` |
+**Cancel request** must be pressed twice. After a change, send the `OWNER_CHANGED` event so the menu counts again.
+
+**Still to build:** Edit.
 
 The edit form can change `start_at`, `address`, `phone`, `problem` and `order_items`. `order_items` replaces the whole list. Open the form inside this page, not at a new address.
 

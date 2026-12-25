@@ -1,0 +1,78 @@
+[
+  {
+    "id": "combined-01",
+    "about": "The demo: a visit and a product in one message",
+    "messages": [
+      "AC service karwani hai, aur naya remote bhi chahiye",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000. Gree, 1.5 ton"
+    ],
+    "expected": {"service": "AC service", "items": {"Gree remote": 1}, "state": "choosing_slot", "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "total": 4200}
+  },
+  {
+    "id": "combined-02",
+    "about": "The demo with the form and buttons, up to Confirm",
+    "messages": [
+      "AC service karwani hai, aur naya remote bhi chahiye",
+      {"tap": "details", "say": "Ahmed, 03000000000, House 14, Street 6, Hayatabad Phase 3, Hayatabad, Gree, 1.5 ton", "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "problem": "Gree, 1.5 ton"},
+      {"tap": "choose_slot", "say": "Thu 24 Dec, 3:00 pm", "start_at": "2026-12-24T15:00:00+05:00"},
+      {"tap": "confirm"}
+    ],
+    "expected": {"service": "AC service", "items": {"Gree remote": 1}, "state": "confirmed", "total": 4200}
+  },
+  {
+    "id": "combined-03",
+    "about": "Another trade",
+    "messages": [
+      "Geyser theek karwana hai, aur ek geyser thermostat bhi chahiye",
+      "Sara Khan, House 5, Street 2, University Town, 0311 0000001"
+    ],
+    "expected": {"service": "Geyser repair", "items": {"Geyser thermostat": 1}, "state": "choosing_slot", "customer": {"name": "Sara Khan", "phone": "03110000001", "area": "University Town", "address": "House 5, Street 2, University Town"}, "total": 3200}
+  },
+  {
+    "id": "combined-04",
+    "about": "In English, all at once",
+    "messages": [
+      "Please book an AC service for tomorrow at 10:30 am and bring 2 AC filters. Sara Khan, House 5, Street 2, University Town, 0311 0000001"
+    ],
+    "expected": {"service": "AC service", "items": {"AC filter": 2}, "state": "reviewing", "customer": {"name": "Sara Khan", "phone": "03110000001", "area": "University Town", "address": "House 5, Street 2, University Town"}, "start_at": "2026-12-24T10:30", "total": 4600}
+  },
+  {
+    "id": "combined-05",
+    "about": "A product added later",
+    "messages": [
+      "AC service karwani hai",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
+      "Ek AC cover bhi le aayein"
+    ],
+    "expected": {"service": "AC service", "items": {"AC cover": 1}, "state": "choosing_slot", "total": 3900, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+  },
+  {
+    "id": "combined-06",
+    "about": "The visit taken out again",
+    "messages": [
+      "AC service aur ek AC filter chahiye",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
+      "Service rehne dein, sirf filter bhej dein"
+    ],
+    "expected": {"service": null, "items": {"AC filter": 1}, "state": "reviewing", "total": 800, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+  },
+  {
+    "id": "combined-07",
+    "about": "Repair the old one and buy a new one",
+    "messages": [
+      "Nal leak kar raha hai, aur ek naya nal bhi chahiye",
+      "Bushra, House 9, Street 1, Gulbahar, 0322 0000002"
+    ],
+    "expected": {"service": "Tap or pipe leak", "items": {"Water tap": 1}, "state": "choosing_slot", "customer": {"name": "Bushra", "phone": "03220000002", "area": "Gulbahar", "address": "House 9, Street 1, Gulbahar"}, "total": 2700}
+  },
+  {
+    "id": "combined-08",
+    "about": "A question about the total on the way",
+    "messages": [
+      "AC service karwani hai, aur naya remote bhi chahiye",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000. Gree, 1.5 ton",
+      "Total kitna hoga?"
+    ],
+    "expected": {"service": "AC service", "items": {"Gree remote": 1}, "state": "choosing_slot", "says": ["4,?200"], "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+  }
+]

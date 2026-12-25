@@ -2,7 +2,7 @@
 
 PostgreSQL, with SQLAlchemy models and Alembic migrations.
 
-`DATABASE_URL` in `backend/.env` decides which database the app uses: the team's **Supabase** project, or one on your own computer. The tests always use `TEST_DATABASE_URL`, which must be on your own computer, because they empty it.
+`DATABASE_URL` in `backend/.env` decides which database the app uses: the team's **Supabase** project, or one on your own computer. The tests empty their database, so they always use a separate one. See Tests in `backend/AGENTS.md`.
 
 | File | Holds |
 |---|---|
@@ -19,6 +19,7 @@ PostgreSQL, with SQLAlchemy models and Alembic migrations.
 |---|---|
 | Update your tables | `uv run alembic upgrade head` |
 | Load the sample data | `uv run python -m app.db.seed` |
+| Create an owner account, or change its password | `uv run python -m app.db.add_owner` |
 | Make a migration | `uv run alembic revision --autogenerate --rev-id 0003 -m "add x"` |
 | Undo the last migration | `uv run alembic downgrade -1` |
 | Test the connection | `uv run python -m app.db.check` |
@@ -53,6 +54,7 @@ with transaction(db, lock=True):  # confirm, assign, move or cancel a request
 ## Rules
 
 - **Use `lock=True` to confirm, assign, move or cancel a request.** Only one of these runs at a time, so two customers can't get the same slot or the last item. Read slots, stock and prices **after** the lock.
+- Reading outside a transaction takes one trip to the database, because the engine uses autocommit. So never save outside `transaction(db)`. One single `INSERT` or `UPDATE` is the only exception.
 - Never call the AI or any slow service inside a transaction, and never put one transaction inside another.
 - `bookings_no_overlap` stops one technician having two visits at once. If it fails, raise `technician_busy`.
 - **Set `technician_id` to `None` when a visit is cancelled.** Otherwise it still blocks that time.

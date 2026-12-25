@@ -30,4 +30,16 @@ A route holds no business rules. A service knows nothing about HTTP, except that
 - IDs are whole numbers. JSON field names use `snake_case`.
 - Use SQLAlchemy queries. Never build SQL by joining text.
 - Put changes that belong together inside `with transaction(db):`. Add `lock=True` for bookings and stock.
-- Tests use the `deskagent_test` database, and empty it every time.
+
+## Tests
+
+The tests **empty their database** every time, so they use a separate one and stop if its name doesn't end in `_test`.
+
+| `TEST_DATABASE_URL` in `.env` | The tests use |
+|---|---|
+| Empty | `deskagent_test`, beside the app's database. Create it once with `CREATE DATABASE deskagent_test` |
+| An address | That database, for example one on your own computer |
+
+- `uv run pytest` runs them one by one. `uv run pytest -n 3` runs three at a time, each with a database of its own that it creates itself. Use it for Supabase, where every query travels far.
+- The `client` fixture is signed in as the owner. `visitor` is not.
+- The tests never use the real AI. In them it is always 1 pm on Wednesday 23 December 2026: use `times.now()`, never `datetime.now()`.

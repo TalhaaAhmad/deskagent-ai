@@ -1,8 +1,13 @@
 """PostgreSQL keeps exact moments. The API sends them in the business's local time."""
 
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 
 from app.config import settings
+
+
+def now() -> datetime:
+    """Always use this for the current time, so the tests can choose it."""
+    return datetime.now(settings.timezone)
 
 
 def to_api(value: datetime | None) -> str | None:
@@ -10,3 +15,15 @@ def to_api(value: datetime | None) -> str | None:
     if value is None:
         return None
     return value.astimezone(settings.timezone).isoformat(timespec="seconds")
+
+
+def from_api(value: str) -> datetime:
+    """The opposite of to_api. A time without an offset is local time. Raises ValueError."""
+    parsed = datetime.fromisoformat(value)
+    return parsed.replace(tzinfo=settings.timezone) if parsed.tzinfo is None else parsed.astimezone(settings.timezone)
+
+
+def day_range(first: date, days: int = 1) -> tuple[datetime, datetime]:
+    """The moment the first day starts, and the moment the last one ends."""
+    start = datetime.combine(first, time(), settings.timezone)
+    return start, start + timedelta(days=days)

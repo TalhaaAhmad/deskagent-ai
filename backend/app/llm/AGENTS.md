@@ -5,8 +5,8 @@ One interface with two versions, so the whole project runs without a key.
 | File | Holds |
 |---|---|
 | `base.py` | `LLM.reply(system, messages, tools)`, which returns an `LLMReply`. Read its message format first |
-| `mock.py` | A pretend AI. It searches the catalogue and says what it found |
-| `live.py` | The real provider. **Not connected yet (SET-03)** |
+| `mock.py` | A pretend AI with a fixed script. It can take a booking from start to finish |
+| `live.py` | Claude, through the `anthropic` package. The model is `LLM_MODEL`, or `claude-opus-5-6` |
 | `__init__.py` | `get_llm()`, which picks one using `AI_MODE` |
 
 ## Contract
@@ -23,4 +23,6 @@ One interface with two versions, so the whole project runs without a key.
 - Set a timeout. Turn every provider error into `AIUnavailable`, which the API sends as `ai_unavailable`.
 - Read the key from `settings.llm_api_key`. Never log it or send it to the browser.
 - Mock replies start with `[Mock AI]`, so nobody mistakes them for real ones.
-- `arguments` is always a dictionary. Invalid JSON from the provider is an `AIUnavailable` error.
+- `arguments` is always a dictionary.
+- Send `LLMReply.raw` back unchanged during a turn. It holds Claude's thinking, which Claude needs while it uses tools.
+- Every part of `system` except the last must be the same in every chat: the rules, then the catalogue. They are cached, which makes replies faster and cheaper.

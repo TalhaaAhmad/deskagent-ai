@@ -6,12 +6,12 @@ Next.js with Tailwind CSS, in JavaScript. It runs at `http://127.0.0.1:3000` and
 
 | Address | Page | Folder | Built |
 |---|---|---|---|
-| `/` | Customer chat | `src/app/` | |
+| `/` | Customer chat | `src/app/` | Yes |
 | `/form` | Backup form, for when the AI is down | `src/app/form/` | |
-| `/login` | Owner sign-in | `src/app/login/` | |
-| `/owner` | Today | `src/app/owner/` | |
-| `/owner/requests` | Requests | `src/app/owner/requests/` | |
-| `/owner/chats` | Chats | `src/app/owner/chats/` | |
+| `/login` | Owner sign-in | `src/app/login/` | Yes |
+| `/owner` | Today | `src/app/owner/` | Yes |
+| `/owner/requests` | Requests | `src/app/owner/requests/` | Yes, except Edit |
+| `/owner/chats` | Chats | `src/app/owner/chats/` | Yes |
 | `/owner/catalogue` | Catalogue | `src/app/owner/catalogue/` | View only |
 | `/owner/schedule` | Schedule | `src/app/owner/schedule/` | |
 
@@ -23,7 +23,7 @@ Each folder has an `AGENTS.md` with what the page does and its API contract. An 
 2. Copy how `src/app/owner/catalogue/page.js` works.
 3. Get data only through `src/lib/api.js`. Never call `fetch` in a page.
 4. Show money and times with `src/lib/format.js`.
-5. Use `src/components/ui/` for buttons, fields and status dots.
+5. Use `src/components/ui/` for buttons, fields, chips and icons.
 6. If the backend endpoint isn't ready, use sample data in the exact shape of `docs/API.md`, and remove it afterwards.
 
 ## Every page must handle
@@ -40,6 +40,7 @@ Each folder has an `AGENTS.md` with what the page does and its API contract. An 
 - Show customer text as plain text. Never use `dangerouslySetInnerHTML`.
 - Use the colour names in `src/app/globals.css`, such as `bg-brand`. Don't write hex colours in a page.
 - Every input has a label, and everything works with a keyboard.
+- A page with a list and one open row keeps the row in the address, with `src/lib/useOpenId.js`. Link to it with `?id=`.
 - Next.js keeps recent pages alive in the background. Load data in `useEffect` and stop timers in its cleanup, so a page refreshes when it is opened again.
 - Don't upgrade Next.js or other packages before Sunday, even if a reminder suggests it.
 

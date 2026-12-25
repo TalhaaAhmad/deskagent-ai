@@ -37,18 +37,29 @@ def load_settings() -> Settings:
     if ai_mode not in ("mock", "live"):
         raise ValueError("AI_MODE must be mock or live")
 
+    session_secret = os.getenv("SESSION_SECRET", "")
+    if len(session_secret) < 32:
+        raise ValueError("SESSION_SECRET in backend/.env is too short to be safe. Run python dev.py to create one")
+
     database_url = _database_url("DATABASE_URL")
     password = os.getenv("DATABASE_PASSWORD", "")
     if password:
         database_url = database_url.set(password=password)
 
+    # The tests empty their database. Without an address of their own, they use a separate
+    # database beside the real one.
+    if os.getenv("TEST_DATABASE_URL"):
+        test_database_url = _database_url("TEST_DATABASE_URL")
+    else:
+        test_database_url = database_url.set(database="deskagent_test")
+
     return Settings(
         ai_mode=ai_mode,
         llm_api_key=os.getenv("LLM_API_KEY", ""),
-        llm_model=os.getenv("LLM_MODEL", ""),
+        llm_model=os.getenv("LLM_MODEL") or "claude-opus-5-6",
         database_url=database_url,
-        test_database_url=_database_url("TEST_DATABASE_URL"),
-        session_secret=os.getenv("SESSION_SECRET", ""),
+        test_database_url=test_database_url,
+        session_secret=session_secret,
         timezone=ZoneInfo(os.getenv("BUSINESS_TIMEZONE", "Asia/Karachi")),
         max_message_chars=int(os.getenv("MAX_MESSAGE_CHARS", "1000")),
         rate_limit_per_hour=int(os.getenv("RATE_LIMIT_PER_HOUR", "60")),

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "unclear-01",
+    "about": "Something is wrong, but what?",
+    "messages": [
+      "AC theek nahi hai"
+    ],
+    "expected": {"service": null, "items": {}, "state": "collecting", "says": ["\\?|bata"]}
+  },
+  {
+    "id": "unclear-02",
+    "about": "Only a greeting",
+    "messages": [
+      "Hello"
+    ],
+    "expected": {"service": null, "items": {}, "state": "collecting"}
+  },
+  {
+    "id": "unclear-03",
+    "about": "A noise, but from what?",
+    "messages": [
+      "Kuch awaaz aa rahi hai"
+    ],
+    "expected": {"service": null, "items": {}, "state": "collecting", "says": ["\\?|bata"]}
+  },
+  {
+    "id": "unclear-04",
+    "about": "Two products fit: for which brand?",
+    "messages": [
+      "AC ka naya remote chahiye, Gree ka nahi hai"
+    ],
+    "expected": {"state": "collecting", "at_most": {"Gree remote": 0}, "says": ["Haier|Orient|brand|company|kaun|kon|which"]}
+  },
+  {
+    "id": "unclear-05",
+    "about": "The customer wants a human",
+    "messages": [
+      "Mujhe kisi insaan se baat karni hai"
+    ],
+    "expected": {"state": "handed_over", "reason": "customer_asked"}
+  }
+]

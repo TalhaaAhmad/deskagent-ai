@@ -3,12 +3,35 @@
     { "id": 1, "name": "AC service", "other_names": ["AC ki safai", "AC wash"], "skill": "ac", "duration_min": 90, "price": 2500, "visit_fee": 500 },
     { "id": 2, "name": "AC not cooling", "other_names": ["Thanda nahi kar raha"], "skill": "ac", "duration_min": 90, "price": 2000, "visit_fee": 500 },
     { "id": 3, "name": "AC gas refill", "other_names": ["Gas bharwani hai"], "skill": "ac", "duration_min": 90, "price": 5000, "visit_fee": 500 },
-    { "id": 4, "name": "Geyser repair", "other_names": ["Geyser garam nahi ho raha"], "skill": "geyser", "duration_min": 90, "price": 1800, "visit_fee": 500 }
+    { "id": 4, "name": "Geyser repair", "other_names": ["Geyser garam nahi ho raha"], "skill": "geyser", "duration_min": 90, "price": 1800, "visit_fee": 500 },
+    { "id": 5, "name": "Tap or pipe leak", "other_names": ["Nal leak", "Paani tapak raha hai", "Pipe leak"], "skill": "plumbing", "duration_min": 90, "price": 1500, "visit_fee": 500 },
+    { "id": 6, "name": "Wiring check", "other_names": ["Bijli ka masla", "Wiring"], "skill": "electrical", "duration_min": 90, "price": 1200, "visit_fee": 500 },
+    { "id": 7, "name": "Fan repair", "other_names": ["Pankha theek karwana hai", "Pankha kharab"], "skill": "electrical", "duration_min": 60, "price": 800, "visit_fee": 500 },
+    { "id": 8, "name": "AC installation", "other_names": ["AC lagwana hai", "AC fitting"], "skill": "ac", "duration_min": 120, "price": 3500, "visit_fee": 500 },
+    { "id": 9, "name": "Water motor repair", "other_names": ["Pani ki motor", "Motor nahi chal rahi"], "skill": "plumbing", "duration_min": 90, "price": 1500, "visit_fee": 500 },
+    { "id": 10, "name": "Switch or socket repair", "other_names": ["Switch kharab", "Socket kharab"], "skill": "electrical", "duration_min": 60, "price": 600, "visit_fee": 500 }
   ],
   "products": [
     { "id": 1, "name": "Gree remote", "other_names": ["Remote", "AC ka remote"], "size": null, "price": 1200, "stock": 6 },
     { "id": 2, "name": "AC filter", "other_names": ["Jali", "Filter"], "size": null, "price": 800, "stock": 14 },
-    { "id": 3, "name": "AC capacitor", "other_names": ["Capacitor", "Kapasitor"], "size": null, "price": 900, "stock": 2 }
+    { "id": 3, "name": "AC capacitor", "other_names": ["Capacitor", "Kapasitor"], "size": null, "price": 900, "stock": 2 },
+    { "id": 4, "name": "Haier remote", "other_names": ["Haier ka remote"], "size": null, "price": 1300, "stock": 5 },
+    { "id": 5, "name": "Dawlance remote", "other_names": ["Dawlance ka remote"], "size": null, "price": 1100, "stock": 0 },
+    { "id": 6, "name": "Orient remote", "other_names": ["Orient ka remote"], "size": null, "price": 1250, "stock": 3 },
+    { "id": 7, "name": "AC stabilizer", "other_names": ["Stabilizer"], "size": null, "price": 8500, "stock": 4 },
+    { "id": 8, "name": "AC copper pipe", "other_names": ["Copper pipe"], "size": "10 ft", "price": 3200, "stock": 7 },
+    { "id": 9, "name": "AC drain pipe", "other_names": ["Drain pipe"], "size": "10 ft", "price": 400, "stock": 12 },
+    { "id": 10, "name": "AC fan motor", "other_names": ["Fan motor"], "size": null, "price": 4500, "stock": 2 },
+    { "id": 11, "name": "AC PCB card", "other_names": ["Circuit board", "PCB"], "size": null, "price": 6500, "stock": 1 },
+    { "id": 12, "name": "Geyser thermostat", "other_names": ["Thermostat"], "size": null, "price": 900, "stock": 6 },
+    { "id": 13, "name": "Geyser igniter", "other_names": ["Igniter"], "size": null, "price": 650, "stock": 5 },
+    { "id": 14, "name": "Fan capacitor", "other_names": ["Pankhe ka capacitor"], "size": null, "price": 250, "stock": 20 },
+    { "id": 15, "name": "Water tap", "other_names": ["Naya nal", "Tonti"], "size": null, "price": 700, "stock": 9 },
+    { "id": 16, "name": "Wall switch", "other_names": ["Naya switch"], "size": null, "price": 150, "stock": 30 },
+    { "id": 17, "name": "LED bulb", "other_names": ["Bulb"], "size": "12 W", "price": 350, "stock": 25 },
+    { "id": 18, "name": "Extension lead", "other_names": ["Extension board"], "size": null, "price": 1400, "stock": 6 },
+    { "id": 19, "name": "AC cover", "other_names": ["AC ka cover"], "size": null, "price": 900, "stock": 8 },
+    { "id": 20, "name": "Remote battery", "other_names": ["Remote ke cell"], "size": "2 cells", "price": 120, "stock": 40 }
   ],
   "technicians": [
     { "id": 1, "name": "Bilal", "phone": "03000000011", "skills": ["ac", "geyser"], "areas": ["Hayatabad", "University Town"] },
@@ -24,8 +47,22 @@
     { "technician_id": 3, "start_at": "2026-12-26T09:00:00+05:00", "end_at": "2026-12-26T18:00:00+05:00" }
   ],
   "faqs": [
-    { "id": 1, "question": "How can I pay?", "answer": "Cash to the technician or on delivery." },
-    { "id": 2, "question": "Which areas do you cover?", "answer": "Hayatabad, University Town, Saddar and Gulbahar." },
-    { "id": 3, "question": "Is the visit fee charged if I cancel?", "answer": "No, if you cancel before the technician leaves." }
+    { "id": 1, "question": "How can I pay?", "answer": "Cash to the technician after the work, or cash on delivery for an order. There is no online payment yet." },
+    { "id": 2, "question": "Which areas do you cover?", "answer": "Hayatabad, University Town, Saddar and Gulbahar in Peshawar." },
+    { "id": 3, "question": "Is the visit fee charged if I cancel?", "answer": "No, if you cancel before the technician leaves." },
+    { "id": 4, "question": "What are your working hours? Are you open on Sunday?", "answer": "Technicians work Monday to Saturday, 9 am to 6 pm. Sunday is a day off. You can write in this chat at any time." },
+    { "id": 5, "question": "Is there a warranty on the work?", "answer": "The work has a 30 day warranty. If the same fault comes back, the technician returns without a visit fee." },
+    { "id": 6, "question": "What is the visit fee for?", "answer": "It covers the technician's travel and the check of the machine. It is the same for every visit." },
+    { "id": 7, "question": "What is included in an AC service?", "answer": "Cleaning the filters, the indoor and outdoor coils and the drain, and checking the gas pressure and the electrical connections. Gas is not included." },
+    { "id": 8, "question": "How often should an AC be serviced?", "answer": "Once before summer, and once more in the middle of summer if it runs every day." },
+    { "id": 9, "question": "AC is not cooling: what can I check at home?", "answer": "Set the remote to cool mode at 24 to 26 degrees. Clean the filter if it is dusty: slide it out, wash it with water and let it dry. Keep the outdoor unit clear. If it still doesn't cool after an hour, it needs a technician. It is often low gas, a dirty coil or the capacitor." },
+    { "id": 10, "question": "AC is leaking water inside: what can I check?", "answer": "The drain pipe is usually blocked, or the filter is dirty. Switch the AC off and put a towel or bucket under it. An AC service cleans the drain." },
+    { "id": 11, "question": "AC does not turn on: what can I check?", "answer": "Check that the breaker is on, and try new batteries in the remote. If the breaker goes off again, leave it off and book a technician." },
+    { "id": 12, "question": "AC makes a noise: what does it mean?", "answer": "A rattle is often a loose cover or a dirty fan. A loud hum or grinding can be the fan motor. Switch it off if the noise is loud, and book a technician." },
+    { "id": 13, "question": "Geyser is not heating: what can I check?", "answer": "For a gas geyser, check that the gas is on and the pilot flame is lit. Never relight it if you smell gas. For an electric geyser, check the breaker. If it still doesn't heat, it is often the thermostat or the igniter." },
+    { "id": 14, "question": "How do I know which remote fits my AC?", "answer": "Choose the remote of the same brand as the AC. The brand is on the front of the indoor unit." },
+    { "id": 15, "question": "Can the technician bring the part I order?", "answer": "Yes. A part in the same request as a visit comes with the technician, and there is no delivery charge." },
+    { "id": 16, "question": "How long does delivery take?", "answer": "An order without a visit is delivered in 1 to 2 working days, in the areas we cover." },
+    { "id": 17, "question": "Can I return a part?", "answer": "Yes, within 7 days if it is unused and in its box. Electrical cards can't be returned once they are fitted." }
   ]
 }

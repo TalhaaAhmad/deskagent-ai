@@ -5,6 +5,8 @@ Press Ctrl+C to stop. It needs uv, Node.js, pnpm and a running PostgreSQL.
 """
 
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -20,6 +22,18 @@ def find(tool: str, help_url: str) -> str:
     if not path:
         sys.exit(f"{tool} is not installed. See {help_url}")
     return path
+
+
+def create_secret() -> None:
+    """Put a random SESSION_SECRET in backend/.env, unless it already has a good one."""
+    path = BACKEND / ".env"
+    text = path.read_bytes().decode("utf-8")
+    line = re.search(r"^SESSION_SECRET=([^\r\n]*)", text, re.MULTILINE)
+    if line and len(line[1]) >= 32:
+        return
+    new = f"SESSION_SECRET={secrets.token_hex(32)}"
+    text = text[: line.start()] + new + text[line.end() :] if line else f"{text.rstrip()}\n{new}\n"
+    path.write_bytes(text.encode("utf-8"))
 
 
 def stop(process: subprocess.Popen) -> None:
@@ -39,6 +53,7 @@ def main() -> None:
     for folder, name in ((BACKEND, ".env"), (FRONTEND, ".env.local")):
         if not (folder / name).exists():
             shutil.copy(folder / ".env.example", folder / name)
+    create_secret()
 
     subprocess.run([uv, "sync"], cwd=BACKEND, check=True)
     subprocess.run([pnpm, "install"], cwd=FRONTEND, check=True)
@@ -47,8 +62,11 @@ def main() -> None:
     subprocess.run([uv, "run", "alembic", "upgrade", "head"], cwd=BACKEND, check=True)
     subprocess.run([uv, "run", "python", "-m", "app.db.seed"], cwd=BACKEND, check=True)
 
+    # The website keeps its connections to the backend open and uses them again. The backend must not close them
+    # first, or a request fails now and then. The website looks for messages every 10 seconds.
+    backend = ["uvicorn", "app.main:app", "--reload", "--port", "8000", "--timeout-keep-alive", "75"]
     servers = [
-        subprocess.Popen([uv, "run", "uvicorn", "app.main:app", "--reload", "--port", "8000"], cwd=BACKEND),
+        subprocess.Popen([uv, "run", *backend], cwd=BACKEND),
         subprocess.Popen([pnpm, "dev"], cwd=FRONTEND),
     ]
     try:

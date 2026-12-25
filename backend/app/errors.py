@@ -43,9 +43,12 @@ class ApiError(Exception):
         self.extra = extra or {}
 
 
+def body_of(error: ApiError) -> dict:
+    return {"error": {"code": error.code, "message": error.message, "fields": error.fields}, **error.extra}
+
+
 def _response(error: ApiError) -> JSONResponse:
-    body = {"error": {"code": error.code, "message": error.message, "fields": error.fields}}
-    return JSONResponse({**body, **error.extra}, status_code=error.status)
+    return JSONResponse(body_of(error), status_code=error.status)
 
 
 def add_error_handlers(app: FastAPI) -> None:

@@ -6,7 +6,7 @@ def test_health(client):
 
 def test_services_match_the_contract(client):
     body = client.get("/api/owner/services").json()
-    assert body["total"] == 4
+    assert body["total"] == 10
     service = body["items"][0]
     assert service.pop("updated_at").endswith("+05:00")
     assert service == {
@@ -23,7 +23,7 @@ def test_services_match_the_contract(client):
 
 def test_products_can_be_paged(client):
     body = client.get("/api/owner/products?limit=1&offset=1").json()
-    assert body["total"] == 3
+    assert body["total"] == 20
     assert [item["name"] for item in body["items"]] == ["AC filter"]
 
 

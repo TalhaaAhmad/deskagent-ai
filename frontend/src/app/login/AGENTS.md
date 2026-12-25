@@ -15,7 +15,7 @@ The server sets a `session` cookie. JavaScript can't read it, and the browser se
 
 ## What the page does
 
-1. After a successful sign-in, go to `/owner`.
+1. After a successful sign-in, go to the page in `?next=`, but only if it is under `/owner`. Otherwise go to Today.
 2. For `wrong_login`, show the message above the button and keep the email.
 3. For `too_many_requests`, show the message. It is five tries in 15 minutes.
 
@@ -27,5 +27,5 @@ The server sets a `session` cookie. JavaScript can't read it, and the browser se
 
 ## Done when
 
-- [ ] Enter submits the form
-- [ ] A signed-out visitor to any `/owner` page lands here
+- [x] Enter submits the form
+- [x] A signed-out visitor to any `/owner` page lands here

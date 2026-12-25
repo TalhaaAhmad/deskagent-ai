@@ -1,4 +1,4 @@
-"""Services and products: listing them, and finding them from a customer's words."""
+"""Services and products."""
 
 import re
 from difflib import SequenceMatcher
@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import Product, Service
+from app.services import reference
 from app.times import to_api
 
 CLOSE_ENOUGH = 0.85
@@ -32,28 +33,25 @@ def list_products(db: Session, limit: int = 50, offset: int = 0) -> dict:
     return _page(db, Product, limit, offset)
 
 
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-def _mentions(query: list[str], name: list[str]) -> bool:
-    """True if the name, or a close spelling of it, appears in the customer's words."""
-    size, wanted = len(name), " ".join(name)
-    for i in range(len(query) - size + 1):
-        if SequenceMatcher(None, " ".join(query[i : i + size]), wanted).ratio() >= CLOSE_ENOUGH:
-            return True
-    return False
-
-
-def search(db: Session, query: str, kind: str = "any") -> list[dict]:
-    """Active items whose name or local name the customer mentioned."""
-    words = _words(query)
+def named(items: list[dict], text: str) -> list[dict]:
+    """The items whose name, other name or a close spelling of one is in this text. Only the mock AI needs this."""
+    query = re.findall(r"[a-z0-9]+", text.lower())
     found = []
-    for model, item_kind in ((Service, "service"), (Product, "product")):
-        if kind not in ("any", item_kind):
-            continue
-        for row in db.scalars(select(model).where(model.active).order_by(model.id)):
-            if any(_mentions(words, _words(name)) for name in (row.name, *row.other_names)):
-                size = row.size if item_kind == "product" else None
-                found.append({"id": row.id, "name": row.name, "kind": item_kind, "size": size})
+    for item in items:
+        for name in (item["name"], *item["also"]):
+            wanted = re.findall(r"[a-z0-9]+", name.lower())
+            parts = (" ".join(query[i : i + len(wanted)]) for i in range(len(query) - len(wanted) + 1))
+            if any(SequenceMatcher(None, part, " ".join(wanted)).ratio() >= CLOSE_ENOUGH for part in parts):
+                found.append(item)
+                break
     return found
+
+
+def for_customers(db: Session) -> dict:
+    """What a customer may choose from. Never the exact stock."""
+    known = reference.get(db)
+    return {
+        "services": [{**service, "duration_min": service["minutes"]} for service in known.services],
+        "products": [{**product, "in_stock": product["stock"] > 0} for product in known.products],
+        "areas": known.areas,
+    }

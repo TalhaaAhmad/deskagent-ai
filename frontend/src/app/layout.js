@@ -1,7 +1,7 @@
-import { Anek_Latin } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const anek = Anek_Latin({ subsets: ["latin"], variable: "--font-anek" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
 export const metadata = {
   title: "DeskAgent",
@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={anek.variable}>
+    <html lang="en" className={figtree.variable}>
       <body className="font-sans">{children}</body>
     </html>
   );

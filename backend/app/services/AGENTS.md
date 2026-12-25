@@ -1,10 +1,10 @@
 # Services: the business rules
 
-Owner: Isam. Talha writes the routes and AI tools that call these functions. Talha also writes `faqs.py` and the owner's part of `conversations.py`: the chat list, take-over, give-back and replies.
+Owner: Isam. Talha writes the routes and AI tools that call these functions.
 
 Bookings, orders, prices and stock are decided here and nowhere else. Routes and AI tools both call these functions, so the rules are the same for both.
 
-Every function takes `db`, a SQLAlchemy session, first and returns plain dictionaries in the shapes of `docs/API.md`. Only `catalogue.py` exists today; the function names below are the plan for the rest. Tell Talha before changing a name, an input or an error, because the routes depend on them.
+Every function takes `db`, a SQLAlchemy session, first and returns plain dictionaries in the shapes of `docs/API.md`. `catalogue.py`, `slots.py`, `stock.py`, `requests.py`, `conversations.py`, `inbox.py`, `accounts.py`, `today.py`, `changes.py`, `reference.py` and `guide.py` exist; functions marked *later* and the other files are still the plan. Tell Talha before changing a name, an input or an error, because the routes depend on them.
 
 ## `catalogue.py`: services and products
 
@@ -12,18 +12,17 @@ Every function takes `db`, a SQLAlchemy session, first and returns plain diction
 |---|---|---|---|
 | `list_services(db, limit, offset)` | `items`, `total` | GET `/api/owner/services` | Yes |
 | `list_products(db, limit, offset)` | `items`, `total` | GET `/api/owner/products` | Yes |
-| `search(db, query, kind)` | `id`, `name`, `kind`, `size` | The `search_catalog` tool | Yes |
-| `get_price(db, kind, id)` | `price`, `visit_fee` | The `get_price` tool | |
+| `for_customers(db)` | `services`, `products`, `areas` | GET `/api/catalogue` | Yes |
 | `add_...`, `edit_...` | The saved item | POST and PATCH | |
 
-Pause an item with `active = 0`. Never delete one, because old requests still use it. Set `updated_at` on every edit.
+Pause an item with `active = 0`. Never delete one, because old requests still use it. Set `updated_at` on every edit, and call `reference.forget()`, because the catalogue is kept in memory.
 
 ## `slots.py`: free times
 
-`free_slots(db, service_id, area, date)` returns a list of `start_at` and `end_at`. A time is free when:
+`free_slots(db, service_id, area, day)` returns a list of `start_at` and `end_at`, one visit apart from opening time. `next_free_days` returns the first day that has any and the working days after it, for the customer's day picker. A customer may also name any whole or half hour, and `check_free` checks it. A time is free when:
 
 1. Take the technicians who are active, have the skill, cover the area and work for the **whole** visit. Time off wins over working hours.
-2. Remove those already assigned to an overlapping confirmed visit.
+2. Remove those already assigned to an overlapping confirmed or completed visit.
 3. Count the overlapping confirmed visits that have no technician yet.
 4. The time is free only if step 2 leaves **more** technicians than step 3 counts.
 
@@ -46,10 +45,11 @@ A draft is a row in `requests` with status `draft`, so `draft.id` becomes `reque
 | Function | Does | Errors |
 |---|---|---|
 | `save_draft(db, conversation_id, draft)` | Creates or replaces the chat's open draft, adds 1 to `version`, works out `total` and `missing` | `invalid_input` |
+| `set_details`, `set_quantity`, `choose_time` | What the customer taps. Each one saves the draft again | `invalid_input`, `out_of_stock`, `slot_taken` |
 | `confirm(db, draft_id, version)` | Makes the draft final | See below |
-| `list_requests(db, filters)`, `get_request(db, id)` | For the owner. Drafts are never listed | `not_found` |
+| `list_requests(db, step, search)`, `get_request(db, id)` | For the owner. Drafts are never listed | `not_found` |
 | `assign(db, id, technician_id, version)` | Sets or removes the technician | `technician_busy`, `request_changed`, `not_allowed_now` |
-| `edit(db, id, version, changes)` | Changes time, address, phone, problem or items | `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now` |
+| `edit(db, id, version, changes)` *(later)* | Changes time, address, phone, problem or items | `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now` |
 | `set_status(db, id, status, version)` | `completed` or `cancelled` | `request_changed`, `not_allowed_now` |
 | `pack(db, id, version)` | Sets `order_status` to `packed` | `request_changed`, `not_allowed_now` |
 
@@ -70,15 +70,18 @@ If any step fails, nothing is saved.
 
 `needs` is worked out, never stored: `technician` when a visit has none, and `packing` when `order_status` is `to_pack`. It is `[]` for completed and cancelled requests.
 
-## Other files to create
+## Other files
 
 | File | Holds |
 |---|---|
-| `changes.py` | Finding a request by reference **and** phone, then rescheduling or cancelling it. Limit failed lookups |
-| `conversations.py` | Chats, messages, handover, take-over. Store only a hash of the chat token |
+| `changes.py` | Finding a request by reference **and** phone, then moving or cancelling it. Limits failed lookups. Built |
+| `reference.py` | The catalogue, areas and help guide, kept in memory for the AI. Saving never trusts it. Built |
+| `guide.py` | Searching the help guide, which is the `faqs` table. Built |
+| `conversations.py` | The customer's side of a chat: messages, the screen's state, handover. Built |
+| `accounts.py` | Passwords, signing in and the session token. Built |
+| `inbox.py` | The owner's side: the list, take-over, give-back and replies. Built |
 | `schedule.py` | Technicians, working hours and time off. Refuse time off that overlaps an assigned visit |
-| `faqs.py` | Approved answers |
-| `today.py` | Counts and lists for the Today screen |
+| `today.py` | Everything on the Today screen. Built |
 
 ## Tests every rule needs
 

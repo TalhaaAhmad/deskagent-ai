@@ -18,7 +18,7 @@ try {
   // error.code     "technician_busy": decide what to do
   // error.message  safe to show
   // error.fields   { phone: "Enter 11 digits, starting with 03." }
-  // error.data     the whole response, with state, slots and draft after a failed confirm
+  // error.data     the whole response, with state, days and draft after a failed confirm
 }
 ```
 
