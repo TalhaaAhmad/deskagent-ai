@@ -1,0 +1,64 @@
+# Tests everything. Runs for each pull request, and before each deployment.
+name: Check
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 20
+    defaults:
+      run: { working-directory: backend }
+    env: # made-up values, only for this test database
+      DATABASE_URL: postgresql+psycopg://postgres:test@127.0.0.1:5432/postgres
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:test@127.0.0.1:5432/deskagent_test
+      SESSION_SECRET: only-for-the-tests-on-github-actions
+      AI_MODE: mock
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with: { enable-cache: true, cache-dependency-glob: backend/uv.lock }
+      - run: uv sync --locked
+      - run: PGPASSWORD=test createdb -h 127.0.0.1 -U postgres deskagent_test
+      - run: uv run pytest -n 4
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t deskagent:test backend
+      - run: sudo bash deploy/test.sh
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with: { package_json_file: frontend/package.json }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build

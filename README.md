@@ -110,6 +110,7 @@ Run `uv run pytest` in `backend/`. Run `pnpm lint` and `pnpm test` in `frontend/
 | [SUNDAY-PLAN.md](SUNDAY-PLAN.md) | The current schedule, stack and what to cut first. Read this first |
 | [PLANNER.md](PLANNER.md) | Design, tools, data, risks and limitations |
 | [docs/API.md](docs/API.md) | Every endpoint, data shape and AI tool |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Putting it online on AWS and Vercel, updated by every push to `main` |
 | [docs/design/](docs/design/README.md) | A picture and the source of every screen |
 | [AGENTS.md](AGENTS.md) | Instructions for coding agents. Most folders have their own |
 | [MILESTONES-AND-ISSUES.md](MILESTONES-AND-ISSUES.md) | Every task, its owner and its finish check |

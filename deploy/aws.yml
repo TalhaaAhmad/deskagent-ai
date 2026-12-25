@@ -1,0 +1,167 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  The Viano Shield API backend (the DeskAgent project). One small server, a private place for its images, and permission for
+  GitHub Actions on the main branch to deploy to it. No SSH and no AWS keys. See docs/DEPLOY.md
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small]
+    Description: t3.micro is enough, because GitHub builds the image and not the server.
+  CreateGitHubProvider:
+    Type: String
+    Default: "yes"
+    AllowedValues: ["yes", "no"]
+    Description: Choose no only if this AWS account already trusts token.actions.githubusercontent.com.
+  GitHubSubject:
+    Type: String
+    # The numbers are GitHub's ids of the owner and the repository. A copy of this repository has others:
+    # gh api repos/OWNER/REPO/actions/oidc/customization/sub
+    Default: repo:TalhaaAhmad@121342513/deskagent-ai@1508484077:ref:refs/heads/main
+    Description: The only repository and branch that may deploy.
+  Image:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: The newest Amazon Linux 2023. Leave it as it is.
+
+Conditions:
+  NeedsProvider: !Equals [!Ref CreateGitHubProvider, "yes"]
+
+Resources:
+  # Where the images are kept
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: viano-shield-api-backend
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: >-
+          {"rules": [{"rulePriority": 1, "description": "Keep the newest five",
+          "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 5},
+          "action": {"type": "expire"}}]}
+
+  # The server
+  Web:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: viano-shield-web
+      GroupDescription: Only the website may be reached. There is no SSH.
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: viano-shield-server
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        # Lets AWS Systems Manager run the deploy script, and the server read /viano-shield/env
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: viano-shield-server
+      Roles: [!Ref ServerRole]
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref Image
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref ServerProfile
+      SecurityGroupIds: [!GetAtt Web.GroupId]
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1 # the app inside its container can't use the server's own permissions
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 12, VolumeType: gp3, Encrypted: true }
+      PropagateTagsToVolumeOnCreation: true
+      Tags:
+        - { Key: Name, Value: viano-shield-api-backend }
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          # The address changes once while the server starts, so a download can fail. Try again.
+          until dnf install -y docker; do sleep 5; done
+          systemctl enable --now docker
+          fallocate -l 1G /swap && chmod 600 /swap && mkswap /swap && echo "/swap none swap sw 0 0" >> /etc/fstab && swapon -a
+          mkdir -p /opt/viano-shield
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      InstanceId: !Ref Server
+      Tags:
+        - { Key: Name, Value: viano-shield-api-backend }
+
+  # What GitHub Actions may do
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: NeedsProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: viano-shield-github-deploy
+      Description: GitHub Actions deploys the API backend with this. It works only from the main branch.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - NeedsProvider
+                - !Ref GitHubProvider
+                - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: ecr:GetAuthorizationToken, Resource: "*" }
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CompleteLayerUpload
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                Resource: !GetAtt Images.Arn
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}::document/AWS-RunShellScript
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Server}
+              - { Effect: Allow, Action: ssm:GetCommandInvocation, Resource: "*" }
+
+Outputs:
+  ServerAddress:
+    Description: Give this address to your DuckDNS name.
+    Value: !Ref Address
+  AwsRoleArn:
+    Description: GitHub variable AWS_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn
+  EcrRepository:
+    Description: GitHub variable ECR_REPOSITORY
+    Value: !Ref Images
+  Ec2InstanceId:
+    Description: GitHub variable EC2_INSTANCE_ID
+    Value: !Ref Server
