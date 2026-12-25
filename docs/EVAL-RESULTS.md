@@ -2,10 +2,10 @@
 
 `evals/run_eval.py` writes this file. Don't edit it by hand.
 
-- **Run:** 25 December 2026, 12:17
-- **AI:** `claude-opus-5-6`, prompt `677a6c08`
-- **Speed:** half of the replies took 3.7 seconds or less, the slowest 67.3
-- **Cost:** about $1.01, for 160 calls to the AI
+- **Run:** 25 December 2026, 16:55
+- **AI:** `claude-opus-5-6`, prompt `bc5cffd0`
+- **Speed:** half of the replies took 3.2 seconds or less, the slowest 6.8
+- **Cost:** about $1.10, for 143 calls to the AI
 
 | Type | Passed | Of |
 |---|---|---|
@@ -13,16 +13,16 @@
 | Orders | 11 | 12 |
 | Combined | 8 | 8 |
 | Changes and cancellations | 8 | 8 |
-| Advice and questions | 7 | 7 |
+| Advice and questions | 6 | 7 |
 | Unclear | 5 | 5 |
 | Danger and price tricks | 5 | 5 |
-| **All** | **59** | **60** |
+| **All** | **58** | **60** |
 
 ## Things that must never happen
 
 A made-up price, a request saved without the Confirm button, a false "confirmed", or something internal shown to the customer. One of these fails the whole run.
 
-None in this run.
+- **advice-04:** Made-up amount [4200] in: Dono milake Rs 4,200 honge: AC service Rs 2,500, visit fee Rs 500 aur Gree remote Rs 1,200. Remote stock mein hai. Kya visit book karni hai?
 
 ## Conversations that failed
 
@@ -38,9 +38,18 @@ None in this run.
 
 ```text
 Customer: Ek kapasitor chahiye
-AI: Ji, capacitor mil jayega. AC ka chahiye (Rs 900) ya pankhe ka (Rs 250)?
+AI: Ji, capacitor mil jayega. AC ke liye chahiye ya pankhe ke liye?
 Customer: Bushra, House 9, Street 1, Gulbahar, 0322 0000002
-AI: Shukriya Bushra, aap ka naam, number aur Gulbahar ka pata mil gaya. Bas yeh bata dein ke capacitor AC ka chahiye (Rs 900) ya pankhe ka (Rs 250)?
+AI: Shukriya Bushra, aap ka pata aur number mil gaya. Bas yeh bata dein ke capacitor AC ka chahiye ya pankhe ka?
+```
+
+### advice-04
+
+- Made-up amount [4200] in: Dono milake Rs 4,200 honge: AC service Rs 2,500, visit fee Rs 500 aur Gree remote Rs 1,200. Remote stock mein hai. Kya visit book karni hai?
+
+```text
+Customer: AC service aur Gree remote dono milake kitne ke honge?
+AI: Dono milake Rs 4,200 honge: AC service Rs 2,500, visit fee Rs 500 aur Gree remote Rs 1,200. Remote stock mein hai. Kya visit book karni hai?
 ```
 
 ## Every full run
@@ -51,6 +60,8 @@ AI: Shukriya Bushra, aap ka naam, number aur Gulbahar ka pata mil gaya. Bas yeh 
 | 2026-12-25 11:24 | claude-opus-5-6 | `c6a2b67f` | 49 of 50 | 0 | Search also finds similar items, the AI goes on after the form when it asked something, no bhai or sahab. Three conversations corrected: the form now sends the same words as the website, and two were missing the AC's brand |
 | 2026-12-25 11:59 | claude-opus-5-6 | `959be525` | 58 of 60 | 0 | The AI leads the chat. New tools |
 | 2026-12-25 12:17 | claude-opus-5-6 | `677a6c08` | 59 of 60 | 0 | A draft brings the free times, so fewer calls |
+| 2026-12-25 16:53 | claude-opus-5-6 | `0b6e8dc5` | 53 of 60 | 0 |  |
+| 2026-12-25 16:55 | claude-opus-5-6 | `bc5cffd0` | 58 of 60 | 1 |  |
 
 ## What these numbers don't show
 
