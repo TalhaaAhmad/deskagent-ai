@@ -5,6 +5,8 @@ Press Ctrl+C to stop. It needs uv, Node.js, pnpm and a running PostgreSQL.
 """
 
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -20,6 +22,18 @@ def find(tool: str, help_url: str) -> str:
     if not path:
         sys.exit(f"{tool} is not installed. See {help_url}")
     return path
+
+
+def create_secret() -> None:
+    """Put a random SESSION_SECRET in backend/.env, unless it already has a good one."""
+    path = BACKEND / ".env"
+    text = path.read_bytes().decode("utf-8")
+    line = re.search(r"^SESSION_SECRET=([^\r\n]*)", text, re.MULTILINE)
+    if line and len(line[1]) >= 32:
+        return
+    new = f"SESSION_SECRET={secrets.token_hex(32)}"
+    text = text[: line.start()] + new + text[line.end() :] if line else f"{text.rstrip()}\n{new}\n"
+    path.write_bytes(text.encode("utf-8"))
 
 
 def stop(process: subprocess.Popen) -> None:
@@ -39,6 +53,7 @@ def main() -> None:
     for folder, name in ((BACKEND, ".env"), (FRONTEND, ".env.local")):
         if not (folder / name).exists():
             shutil.copy(folder / ".env.example", folder / name)
+    create_secret()
 
     subprocess.run([uv, "sync"], cwd=BACKEND, check=True)
     subprocess.run([pnpm, "install"], cwd=FRONTEND, check=True)
