@@ -47,6 +47,7 @@ To change anything here, tell the other two people first, then edit this file, t
 | POST | `/api/owner/technicians` | Add a technician | Sun |
 | PATCH | `/api/owner/technicians/{id}` | Edit a technician | Sun |
 | GET | `/api/owner/availability` | Working hours and time off | Sun |
+| PUT | `/api/owner/availability/days` | Set the hours of whole days | Sun |
 | POST | `/api/owner/availability` | Add working hours or time off | Sun |
 | DELETE | `/api/owner/availability/{id}` | Remove an entry | Sun |
 | GET | `/api/owner/faqs` | List approved answers | Sun |
@@ -492,7 +493,7 @@ The first day with free times from `date` on, and the working days after it: up 
 
 | Filter | Values |
 |---|---|
-| `step` | `assign`, `pack`, `finish`, `done`. The same as `next_step` |
+| `step` | `assign`, `pack`, `finish`, `done`, the same as `next_step`. `you` is `assign` and `pack` together |
 | `search` | Name, phone or reference |
 
 Drafts are never listed. Newest first.
@@ -704,6 +705,19 @@ A technician with a visit ahead can't be paused, or lose the skill or area it ne
 - Hours that overlap other hours, or time off that overlaps other time off, return `not_allowed_now`. Remove the old entry first.
 - `GET` takes up to 62 days, with `from` and `to` included.
 
+### PUT `/api/owner/availability/days`
+
+What the Schedule page uses. Each of these technicians gets these hours, and nothing else, on every day from `first` to `last`. `hours: null` is a day off.
+
+```json
+{ "technician_ids": [2], "first": "2026-12-24", "last": "2026-12-24", "hours": { "start": "09:00", "end": "13:00" } }
+```
+
+- Everything is saved, or nothing. A visit outside the new hours returns `technician_busy`.
+- Sundays are left out, unless `first` and `last` are the same day.
+- Time off that lasts longer keeps its other days.
+- Returns `items` and `total` for these days, as `GET` does.
+
 ### Approved answers
 
 ```json
@@ -884,9 +898,9 @@ The full tables are in `backend/app/db/models.py`.
 |---|---|
 | Customer chat | Catalogue, conversations, messages, handover, draft confirm, change confirm |
 | Requests | Request list and detail, technicians, assign, edit, status, pack |
-| Catalogue | Services, products, add and edit |
+| Catalogue | Services, products, FAQs, add and edit |
 | Sign in | Login, logout, me |
 | Home | Today, assistant, and the endpoints of their buttons |
 | Chats | Owner conversations and actions |
-| Schedule | Technicians, availability, FAQs |
+| Schedule | Technicians, availability |
 | Booking without the AI (`/form`) | The same as the customer chat, with taps alone |

@@ -2,7 +2,7 @@
 
 Every booking and order, with one open beside the list. The owner assigns technicians, packs orders, and edits, completes or cancels requests.
 
-- **Design:** `owner-requests`, `owner-request-edit` in `docs/design/`
+- **Design:** `owner-requests.html` and its picture in `docs/design/`
 - **Contract:** `docs/API.md`, sections 3 and 5
 
 ## API
@@ -42,14 +42,16 @@ The server works out `next_step`. The list, the filters and the main button all 
 
 | `next_step` | Filter | In the list | Main button |
 |---|---|---|---|
-| `assign` | Assign | Assign technician | Assign, with the chosen name |
-| `pack` | Pack | Pack order | Mark packed |
-| `finish` | Going ahead | Who is going | Mark completed |
-| `done` | Finished | Completed or Cancelled | None |
+| `assign` | Needs you | No technician | Send, with the chosen name |
+| `pack` | Needs you | To pack | Mark packed |
+| `finish` | Going ahead | Who is going | Mark finished |
+| `done` | Finished | Finished or Cancelled | None |
 
-**Cancel request** must be pressed twice. After a change, send the `OWNER_CHANGED` event so the menu counts again.
+**Needs you** sends `step=you`, which is `assign` and `pack` together. The open request is beside the list on a computer (`Split.js`), and takes its place on a smaller screen.
 
-**Edit** opens `src/components/owner/RequestForm.js`. It can change `start_at`, `address`, `phone`, `problem` and `order_items`. `order_items` replaces the whole list. Only what changed is sent.
+**Cancel request** asks once more in the same card. After a change, send the `OWNER_CHANGED` event so the menu counts again.
+
+**Edit** opens `src/components/owner/RequestForm.js` in the same place. It can change `start_at`, `address`, `phone`, `problem` and `order_items`. `order_items` replaces the whole list. Only what changed is sent.
 
 ## Errors
 

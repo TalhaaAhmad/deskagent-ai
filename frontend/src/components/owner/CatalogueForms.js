@@ -1,12 +1,12 @@
 import EditForm, { Together } from "@/components/owner/EditForm";
-import Check, { CheckGroup } from "@/components/ui/Check";
+import { Check, Choices } from "@/components/ui/Choice";
+import Drawing from "@/components/ui/Drawing";
 import Field from "@/components/ui/Field";
-import KindBadge from "@/components/ui/KindBadge";
 import { owner } from "@/lib/api";
 import { changes, words } from "@/lib/forms";
 import { SKILLS } from "@/lib/skills";
 
-const WORDS_HINT = "Separate with commas. The AI uses these to understand customers.";
+const WORDS_HINT = "The AI matches these too. Separate them with commas.";
 
 /** Saves only what changed. onSaved gets the item as the server keeps it. */
 async function save(item, values, add, edit) {
@@ -52,9 +52,8 @@ export function ServiceForm({ service, onSaved, onClose }) {
 
   return (
     <EditForm
-      back="Catalogue"
       title={service?.name ?? "New service"}
-      badge={<KindBadge kind={service?.skill ?? "ac"} className="size-[52px]" />}
+      picture={<Drawing skill={service?.skill ?? "ac"} name={service?.name} size={52} />}
       onSave={submit}
       onClose={onClose}
     >
@@ -83,11 +82,11 @@ export function ServiceForm({ service, onSaved, onClose }) {
               error={errors.duration_min}
             />
           </Together>
-          <CheckGroup label="Availability" error={errors.active}>
+          <Choices label="Availability" error={errors.active}>
             <Check name="active" defaultChecked={service?.active ?? true}>
               Customers can book this
             </Check>
-          </CheckGroup>
+          </Choices>
         </>
       )}
     </EditForm>
@@ -110,9 +109,8 @@ export function ProductForm({ product, onSaved, onClose }) {
 
   return (
     <EditForm
-      back="Catalogue"
       title={product?.name ?? "New product"}
-      badge={<KindBadge name={product?.name} className="size-[52px]" />}
+      picture={<Drawing name={product?.name} size={52} />}
       onSave={submit}
       onClose={onClose}
     >
@@ -124,11 +122,60 @@ export function ProductForm({ product, onSaved, onClose }) {
             <NumberField label="In stock" name="stock" defaultValue={product?.stock} error={errors.stock} />
             <Field label="Size, if any" name="size" maxLength={40} defaultValue={product?.size ?? ""} error={errors.size} />
           </Together>
-          <CheckGroup label="Availability" error={errors.active}>
+          <Choices label="Availability" error={errors.active}>
             <Check name="active" defaultChecked={product?.active ?? true}>
               Customers can order this
             </Check>
-          </CheckGroup>
+          </Choices>
+        </>
+      )}
+    </EditForm>
+  );
+}
+
+/** answer is null for a new one. */
+export function AnswerForm({ answer, onSaved, onClose }) {
+  async function submit(data) {
+    const values = {
+      question: data.get("question").trim(),
+      answer: data.get("answer").trim(),
+      active: data.has("active"),
+    };
+    onSaved(await save(answer, values, owner.addFaq, owner.editFaq));
+  }
+
+  return (
+    <EditForm
+      title={answer?.question ?? "New answer"}
+      onSave={submit}
+      onClose={onClose}
+    >
+      {({ errors }) => (
+        <>
+          <Field
+            label="Customer asks"
+            name="question"
+            required
+            maxLength={200}
+            defaultValue={answer?.question}
+            error={errors.question}
+          />
+          <Field
+            as="textarea"
+            label="The AI answers"
+            name="answer"
+            rows={4}
+            required
+            maxLength={1000}
+            defaultValue={answer?.answer}
+            hint="Write it in English. The AI answers in the customer's language."
+            error={errors.answer}
+          />
+          <Choices label="Status" error={errors.active}>
+            <Check name="active" defaultChecked={answer?.active ?? true}>
+              The AI can use this
+            </Check>
+          </Choices>
         </>
       )}
     </EditForm>
