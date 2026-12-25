@@ -24,6 +24,31 @@ const Assistant = createContext(null);
 /** { ask(words), prepared, review(item) } for the pages: ask in the chat, and look at what is ready for a waiting chat. */
 export const useAssistant = () => useContext(Assistant);
 
+/** The same button inside a page, where the one in the corner would cover something. That one goes away meanwhile. */
+export function AssistantButton() {
+  const { show, prepared, dock } = useAssistant();
+  useEffect(() => {
+    dock(true);
+    return () => dock(false);
+  }, [dock]);
+  return (
+    <Button title="Ask the assistant" aria-label="Ask the assistant" onClick={show} className="relative w-[46px] flex-none !px-0">
+      <Icon name="assistant" />
+      <Waiting count={prepared.length} />
+    </Button>
+  );
+}
+
+function Waiting({ count }) {
+  if (!count) return null;
+  return (
+    <span className="absolute -top-2 -right-2 min-w-[22px] rounded-full border-2 border-white bg-danger px-1 text-center text-xs leading-[18px] font-medium text-white tabular-nums">
+      {count}
+      <span className="sr-only"> prepared for you</span>
+    </span>
+  );
+}
+
 /** Call reload after the AI changed something, on a page that doesn't look by itself. */
 export function useAfterAssistant(reload) {
   const newest = useRef(reload);
@@ -41,6 +66,7 @@ export function useAfterAssistant(reload) {
 export default function AssistantProvider({ children }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [docked, dock] = useState(false); // the page has the button itself
   const [entries, setEntries] = useState([]); // { sender, text, card, plan, result: null, "done" or "no" }
   const [suggestions, setSuggestions] = useState([]);
   const [busy, setBusy] = useState(null); // "asking" or "doing"
@@ -106,7 +132,8 @@ export default function AssistantProvider({ children }) {
     try {
       const { done, shown } = await owner.approve(plan);
       const now = { ...all[index], plan: { ...plan, shown }, result: done ? "done" : null };
-      keep(all.map((entry, n) => (n === index ? now : entry)));
+      const typed = done && all.at(-1).sender === "owner" ? [{ sender: "ai", text: "Done." }] : [];
+      keep([...all.map((entry, n) => (n === index ? now : entry)), ...typed]);
       if (done) {
         window.dispatchEvent(new Event(OWNER_CHANGED));
         window.dispatchEvent(new Event(DID));
@@ -152,7 +179,7 @@ export default function AssistantProvider({ children }) {
   }
 
   return (
-    <Assistant.Provider value={{ ask, prepared, review }}>
+    <Assistant.Provider value={{ ask, prepared, review, dock, show: () => setOpen(true) }}>
       {children}
       {open ? (
         <Window
@@ -167,30 +194,24 @@ export default function AssistantProvider({ children }) {
           onClose={() => setOpen(false)}
         />
       ) : (
-        <Opener waiting={prepared.length} raised={pathname === "/owner/chats"} onOpen={() => setOpen(true)} />
+        !docked && <Opener waiting={prepared.length} onOpen={() => setOpen(true)} />
       )}
     </Assistant.Provider>
   );
 }
 
-/** In the corner of every page. In Chats it stands higher, because the box to write in is there. */
-function Opener({ waiting, raised, onOpen }) {
-  const place = raised ? "bottom-[calc(12.5rem+env(safe-area-inset-bottom))] md:bottom-40" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-6";
+/** In the corner of every page. On a phone it stands above the menu. */
+function Opener({ waiting, onOpen }) {
   return (
     <button
       type="button"
       title="Ask the assistant"
       onClick={onOpen}
-      className={`fixed right-4 z-20 grid size-14 place-items-center rounded-full bg-ink text-white shadow-window md:right-6 ${place}`}
+      className="fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 grid size-14 place-items-center rounded-full bg-ink text-white shadow-window md:right-6 md:bottom-6"
     >
       <Icon name="assistant" size={26} />
       <span className="sr-only">Ask the assistant</span>
-      {waiting > 0 && (
-        <span className="absolute -top-1 -right-1 min-w-[22px] rounded-full border-2 border-white bg-danger px-1 text-center text-xs leading-[18px] font-medium tabular-nums">
-          {waiting}
-          <span className="sr-only"> prepared for you</span>
-        </span>
-      )}
+      <Waiting count={waiting} />
     </button>
   );
 }
@@ -274,7 +295,7 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, p
       </div>
 
       <footer className="flex flex-col gap-2.5 border-t border-line px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {ready.length > 0 && !busy && (
+        {ready.length > 0 && waiting < 0 && !busy && (
           <ul aria-label="Prepared for you">
             {ready.map((item) => (
               <li key={item.conversation_id} className="flex items-center gap-3 border-b border-line py-2 first:pt-0 last:border-b-0">
