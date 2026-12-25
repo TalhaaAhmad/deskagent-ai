@@ -5,12 +5,12 @@
 set -euo pipefail
 
 [ "${SUDO_USER:-}" = runner ] || { echo "Only for GitHub Actions"; exit 1; }
-export HOME_DIR=/tmp/deskagent IMAGE=deskagent:test DOMAIN=localhost SKIP_AWS=yes
+export HOME_DIR=/tmp/viano-shield IMAGE=deskagent:test DOMAIN=localhost SKIP_AWS=yes
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$HOME_DIR"
 step() { echo; echo "=== $1"; }
 ask() { curl -kfsS -m 20 "$@"; } # -k: for localhost, Caddy signs the certificate itself
-running() { docker ps -q --filter label=app=deskagent; }
+running() { docker ps -q --filter label=app=viano-shield; }
 
 cat > "$HOME_DIR/env.test" << 'ENV'
 AI_MODE=mock

@@ -10,7 +10,7 @@ set -euo pipefail
 script=$(base64 -w0 "$(dirname "$0")/server.sh")
 command="echo $script | base64 -d > /tmp/deploy.sh && IMAGE='$IMAGE' DOMAIN='$DOMAIN' ACME_EMAIL='${ACME_EMAIL:-}' bash /tmp/deploy.sh"
 id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
-  --comment "Deploy DeskAgent" --parameters "$(jq -n --arg c "$command" '{commands: [$c], executionTimeout: ["900"]}')" \
+  --comment "Deploy the Viano Shield API backend" --parameters "$(jq -n --arg c "$command" '{commands: [$c], executionTimeout: ["900"]}')" \
   --query Command.CommandId --output text)
 
 state=Pending

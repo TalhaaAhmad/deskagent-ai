@@ -30,18 +30,18 @@ Plan about 45 minutes. **Your keys and passwords go only into AWS (step 4).** Ne
 1. Sign in to the [AWS console](https://console.aws.amazon.com). At the top right, choose the region **Asia Pacific (Mumbai) ap-south-1**. The database is there too.
 2. Search for **CloudFormation**, then **Create stack**, **With new resources**.
 3. Choose **Upload a template file** and pick `deploy/aws.yml` from this project. **Next**.
-4. Stack name: `deskagent`. Leave every other field as it is. **Next**.
-5. Tick **I acknowledge that AWS CloudFormation might create IAM resources**. **Next**, then **Submit**.
+4. Stack name: `viano-shield`. Leave every other field as it is. **Next**.
+5. Tick **I acknowledge that AWS CloudFormation might create IAM resources with custom names**. **Next**, then **Submit**.
 6. Wait until it says `CREATE_COMPLETE`, about 3 minutes. Open the **Outputs** tab and leave it open.
 
 Also set an alarm for costs: search for **Budgets**, **Create budget**, and use the monthly template with $15.
 
 ### 2. Give the server a name
 
-1. Sign in to [DuckDNS](https://www.duckdns.org) and add a name, such as `deskagent-peshawar`.
+1. Sign in to [DuckDNS](https://www.duckdns.org) and add a name, such as `viano-shield`.
 2. In **current ip**, enter `ServerAddress` from the Outputs tab, and press **update ip**.
 
-Your backend is now `deskagent-peshawar.duckdns.org`. The steps below call it `YOUR-NAME.duckdns.org`.
+Your backend is now `viano-shield.duckdns.org`. The steps below call it `YOUR-NAME.duckdns.org`.
 
 ### 3. Tell GitHub where to deploy
 
@@ -58,7 +58,7 @@ On GitHub, open the repository, then **Settings**, **Secrets and variables**, **
 ### 4. Save the settings in AWS
 
 1. In the AWS console, still in Mumbai, search for **Parameter Store**, then **Create parameter**.
-2. Name: `/deskagent/env`, exactly like that. Tier: **Standard**. Type: **SecureString**. Leave the key as it is.
+2. Name: `/viano-shield/env`, exactly like that. Tier: **Standard**. Type: **SecureString**. Leave the key as it is.
 3. Value: paste everything from your own `backend/.env`. Check two lines first:
    - `AI_MODE=live`
    - `DATABASE_URL` is the Supabase address, not `127.0.0.1`
@@ -101,10 +101,10 @@ The chat is public now, and every message costs a little. In the [Claude Console
 | You want to | Do this |
 |---|---|
 | Release something | Merge a green pull request into `main` |
-| Change a key or setting | Edit `/deskagent/env` in Parameter Store, then **Run workflow** as in step 5 |
+| Change a key or setting | Edit `/viano-shield/env` in Parameter Store, then **Run workflow** as in step 5 |
 | Change `BACKEND_URL` | Change it on Vercel, then **Redeploy**. It is built into the website |
 | Go back | On GitHub, open the merged pull request, press **Revert**, and merge that. Both parts follow. Changes to the database stay |
-| Read the backend's log | AWS console, **EC2**, **Instances**, `deskagent`, **Connect**, **Session Manager**. Then: `sudo docker logs --tail 100 -f $(sudo docker ps -qf label=app=deskagent)` |
+| Read the backend's log | AWS console, **EC2**, **Instances**, `viano-shield-api-backend`, **Connect**, **Session Manager**. Then: `sudo docker logs --tail 100 -f $(sudo docker ps -qf label=app=viano-shield)` |
 
 ## What happens in a deployment
 
@@ -123,7 +123,7 @@ Vercel starts at the same moment and doesn't wait for the tests, but a website t
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The repository was renamed or copied. Run `gh api repos/OWNER/REPO/actions/oidc/customization/sub`, and update the stack's `GitHubSubject` with that prefix and `:ref:refs/heads/main` |
 | The stack fails at `GitHubProvider`, "already exists" | Delete the stack, and create it again with `CreateGitHubProvider` set to `no` |
 | `InvalidInstanceId` | The server is still starting. Wait 5 minutes and run it again |
-| `Can't read /deskagent/env` | Check the name, and that Parameter Store is in the Mumbai region |
+| `Can't read /viano-shield/env` | Check the name, and that Parameter Store is in the Mumbai region |
 | `SESSION_SECRET ... is too short` | The value in step 4 isn't your real `backend/.env` |
 | `the server runs, but https://... doesn't answer` | The DuckDNS name doesn't have `ServerAddress`. Correct it and run it again |
 | Vercel: `Set BACKEND_URL` | Add it as in step 6, then redeploy |
@@ -139,6 +139,6 @@ Vercel starts at the same moment and doesn't wait for the tests, but a website t
 
 ## Remove everything
 
-1. AWS: **CloudFormation**, `deskagent`, **Delete**. Then delete `/deskagent/env` in Parameter Store. This ends the costs.
+1. AWS: **CloudFormation**, `viano-shield`, **Delete**. Then delete `/viano-shield/env` in Parameter Store. This ends the costs.
 2. Vercel: the project's **Settings**, **Delete Project**.
 3. Remove the name on DuckDNS.
