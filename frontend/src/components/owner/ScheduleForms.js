@@ -1,28 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Avatar from "@/components/owner/Avatar";
+import { useState } from "react";
 import EditForm, { Together } from "@/components/owner/EditForm";
-import Check, { CheckGroup } from "@/components/ui/Check";
+import Choice, { Check, Choices } from "@/components/ui/Choice";
 import Field from "@/components/ui/Field";
-import Icon from "@/components/ui/Icon";
-import IconButton from "@/components/ui/IconButton";
 import { owner } from "@/lib/api";
-import { day, noon, time } from "@/lib/format";
+import { longDay, moveDate, noon } from "@/lib/format";
 import { changes, words } from "@/lib/forms";
-import { workingDates } from "@/lib/schedule";
+import { clock, hoursWords } from "@/lib/schedule";
 import { SKILLS } from "@/lib/skills";
 
-const EVERYONE = "everyone";
-const MOST_DAYS = 31;
-
-const badge = (icon, colours) => (
-  <span className={`grid size-[52px] flex-none place-items-center rounded-[14px] ${colours}`}>
-    <Icon name={icon} size={24} />
-  </span>
-);
-
-/** person is null for a new one. areas are the ones we visit now. */
+/** person is null for a new one. areas are the ones we visit now. onSaved gets the technician. */
 export function TechnicianForm({ person, areas, onSaved, onClose }) {
   async function submit(data) {
     const values = {
@@ -32,228 +20,122 @@ export function TechnicianForm({ person, areas, onSaved, onClose }) {
       areas: [...data.getAll("areas"), ...words(data.get("more_areas"))],
       active: data.has("active"),
     };
-    if (!person) return onSaved(await owner.addTechnician(values), true);
+    if (!person) return onSaved(await owner.addTechnician(values));
     // The order of the ticks means nothing, so compare them sorted.
     const sorted = (item) => ({ ...item, skills: item.skills.toSorted(), areas: item.areas.toSorted() });
     const changed = changes(sorted(person), sorted(values));
-    onSaved(Object.keys(changed).length ? await owner.editTechnician(person.id, changed) : person, false);
+    onSaved(Object.keys(changed).length ? await owner.editTechnician(person.id, changed) : person);
   }
 
   return (
-    <EditForm
-      back="Schedule"
-      title={person?.name ?? "New technician"}
-      badge={
-        person ? <Avatar id={person.id} name={person.name} className="size-[52px]" /> : badge("person", "bg-ac text-ac-ink")
-      }
-      onSave={submit}
-      onClose={onClose}
-    >
+    <EditForm title={person?.name ?? "New technician"} onSave={submit} onClose={onClose}>
       {({ errors }) => (
         <>
-          <Together>
-            <Field label="Name" name="name" required maxLength={60} defaultValue={person?.name} error={errors.name} />
-            <Field
-              label="Phone"
-              name="phone"
-              type="tel"
-              required
-              maxLength={20}
-              defaultValue={person?.phone}
-              error={errors.phone}
-            />
-          </Together>
-          <CheckGroup label="Skills" error={errors.skills && "Choose at least one."}>
+          <Field label="Name" name="name" required maxLength={60} defaultValue={person?.name} error={errors.name} />
+          <Field label="Phone" name="phone" type="tel" required maxLength={20} defaultValue={person?.phone} error={errors.phone} />
+          <Choices label="Can do" error={errors.skills && "Choose at least one."}>
             {Object.entries(SKILLS).map(([skill, name]) => (
               <Check key={skill} name="skills" value={skill} defaultChecked={person?.skills.includes(skill)}>
                 {name}
               </Check>
             ))}
-          </CheckGroup>
-          <CheckGroup label="Areas" error={errors.areas && "Choose at least one."}>
+          </Choices>
+          <Choices label="Goes to" error={errors.areas && "Choose at least one."}>
             {areas.map((area) => (
               <Check key={area} name="areas" value={area} defaultChecked={person?.areas.includes(area)}>
                 {area}
               </Check>
             ))}
-          </CheckGroup>
-          <Field
-            label="A new area, if any"
-            name="more_areas"
-            maxLength={200}
-            hint="Customers can choose it as soon as you save."
-          />
-          <CheckGroup label="Status" error={errors.active}>
+          </Choices>
+          <Field label="A new area, if any" name="more_areas" maxLength={200} hint="Customers can choose it as soon as you save." />
+          <Choices label="Status" error={errors.active}>
             <Check name="active" defaultChecked={person?.active ?? true}>
               Can be given visits
             </Check>
-          </CheckGroup>
+          </Choices>
         </>
       )}
     </EditForm>
   );
 }
 
-const at = (date, clock) => `${date}T${clock}:00+05:00`;
+const HOURS = {
+  day: ["Open 9 to 6", "09:00", "18:00"],
+  morning: ["Morning only, 9 to 1", "09:00", "13:00"],
+  afternoon: ["Afternoon only, 1 to 6", "13:00", "18:00"],
+  off: ["Day off", null, null],
+};
 
-/**
- * Time off, or working hours. start is { who, date, blocked } to begin with.
- * The server takes one entry at a time, so this sends one for each person, and for each day of working hours.
- */
-export function TimeForm({ team, start, onSaved, onClose }) {
-  const [blocked, setBlocked] = useState(start.blocked);
-  const [who, setWho] = useState(String(start.who ?? team[0]?.id ?? ""));
-  const [first, setFirst] = useState(start.date);
-  const [last, setLast] = useState(start.date);
-  const done = useRef(new Set()); // what was saved before another one failed, so it isn't sent again
+/** Which choice these hours are: a key of HOURS, "other", or null when the day has a gap. */
+function choiceOf(spans) {
+  if (!spans.length) return "off";
+  if (spans.length > 1) return null;
+  const [start, end] = [clock(spans[0].start), clock(spans[0].end)];
+  return Object.keys(HOURS).find((key) => HOURS[key][1] === start && HOURS[key][2] === end) ?? "other";
+}
+
+/** The hours of one technician on one day, or of everyone, and also for the days after it. spans are the hours now. */
+export function DayForm({ person, team, date, spans, onSaved, onClose }) {
+  const isNew = person.isNew; // without any hours nobody could book them
+  const [choice, setChoice] = useState(isNew ? "day" : choiceOf(spans));
+  const [everyone, setEveryone] = useState(false);
+  const [last, setLast] = useState(isNew ? moveDate(date, 27) : date);
 
   async function submit(data) {
-    if (last < first) throw problem("Until can't be before From.", "end_at");
-    const people = who === EVERYONE ? team : team.filter((person) => String(person.id) === who);
-    const dates = blocked ? [first] : workingDates(first, last);
-    if (dates.length > MOST_DAYS) throw problem(`Choose up to ${MOST_DAYS} days at a time.`, "end_at");
-    const failed = [];
-    for (const person of people) {
-      for (const date of dates) {
-        const entry = {
-          technician_id: person.id,
-          start_at: at(date, data.get("from")),
-          end_at: at(blocked ? last : date, data.get("until")),
-          blocked,
-        };
-        const key = JSON.stringify(entry);
-        if (done.current.has(key)) continue;
-        try {
-          await owner.addAvailability(entry);
-          done.current.add(key);
-        } catch (found) {
-          // A wrong time is wrong for everybody, and without a connection nothing else will work either.
-          if (found.code === "invalid_input" || !found.status) throw found;
-          failed.push(dates.length > 1 ? `${day(noon(date))}: ${found.message}` : found.message);
-        }
-      }
-    }
-    if (failed.length) {
-      const some = done.current.size ? "The rest is saved. Not saved:\n" : "";
-      throw problem(some + failed.join("\n"));
-    }
+    if (!choice) throw new Error("Choose the hours first.");
+    const [, start, end] = HOURS[choice] ?? [null, data.get("start"), data.get("end")];
+    await owner.setDays({
+      technician_ids: everyone ? team.map((other) => other.id) : [person.id],
+      first: date,
+      last,
+      hours: start ? { start, end } : null,
+    });
     onSaved();
   }
 
+  const [weekday, number] = longDay(noon(date)).split(" ");
   return (
-    <EditForm
-      back="Schedule"
-      title="Hours and time off"
-      badge={badge("calendar", "bg-ac text-ac-ink")}
-      onSave={submit}
-      onClose={onClose}
-    >
-      {({ errors, busy }) => (
+    <EditForm title={`${person.name}, ${weekday} ${number}`} onSave={submit} onClose={onClose}>
+      {({ errors }) => (
         <>
-          <CheckGroup label="Type">
-            <Check type="radio" name="type" checked={blocked} onChange={() => setBlocked(true)}>
-              Time off
-            </Check>
-            <Check type="radio" name="type" checked={!blocked} onChange={() => setBlocked(false)}>
-              Working hours
-            </Check>
-          </CheckGroup>
-          <Field as="select" label="Who" value={who} onChange={(event) => setWho(event.target.value)} error={errors.technician_id}>
-            {team.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
+          <Choices label="Working hours" hint={choice ? null : `Now ${hoursWords(spans)}`} error={errors.start_at ?? errors.end ?? errors.end_at}>
+            {Object.entries(HOURS).map(([key, [name]]) => (
+              <Choice key={key} on={choice === key} onClick={() => setChoice(key)}>
+                {name}
+              </Choice>
             ))}
-            {team.length > 1 && <option value={EVERYONE}>Everyone</option>}
-          </Field>
-          <Together>
-            <Field
-              label="From"
-              type="date"
-              required
-              value={first}
-              onChange={(event) => {
-                setFirst(event.target.value);
-                if (last < event.target.value) setLast(event.target.value);
-              }}
-            />
-            <Field label="Time" name="from" type="time" required defaultValue="09:00" error={errors.start_at} />
-          </Together>
-          <Together>
-            <Field label="Until" type="date" required min={first} value={last} onChange={(event) => setLast(event.target.value)} />
-            <Field label="Time" name="until" type="time" required defaultValue="18:00" error={errors.end_at} />
-          </Together>
-          <p className="text-grey">
-            {blocked
-              ? "Move any visit already planned for this time first."
-              : "These hours count for each day, without Sundays. For a Sunday, choose only that day."}
-          </p>
-          {who !== EVERYONE && first && <Planned key={`${who} ${first}`} technicianId={Number(who)} date={first} busy={busy} />}
+            <Choice on={choice === "other"} onClick={() => setChoice("other")}>
+              Other hours
+            </Choice>
+          </Choices>
+          {choice === "other" && (
+            <Together>
+              <Field label="From" name="start" type="time" step={1800} required defaultValue={spans.length ? clock(spans[0].start) : "09:00"} />
+              <Field label="Until" name="end" type="time" step={1800} required defaultValue={spans.length ? clock(spans.at(-1).end) : "18:00"} />
+            </Together>
+          )}
+          {team.length > 1 && (
+            <Choices label="Change this for">
+              <Choice on={!everyone} onClick={() => setEveryone(false)}>
+                Only {person.name}
+              </Choice>
+              <Choice on={everyone} onClick={() => setEveryone(true)}>
+                Everyone
+              </Choice>
+            </Choices>
+          )}
+          <Field
+            label="Every day until"
+            type="date"
+            required
+            min={date}
+            value={last}
+            onChange={(event) => setLast(event.target.value)}
+            hint={last > date ? "Sundays stay as they are." : "Only this day."}
+            error={errors.last}
+          />
         </>
       )}
     </EditForm>
-  );
-}
-
-function problem(message, field) {
-  return Object.assign(new Error(message), { fields: field ? { [field]: message } : {} });
-}
-
-/** What is already there on the first day. An entry can't be changed, only removed. */
-function Planned({ technicianId, date, busy }) {
-  const [entries, setEntries] = useState([]);
-  const [removing, setRemoving] = useState(false);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let current = true;
-    owner
-      .availability(date, date)
-      .then(({ items }) => current && setEntries(items.filter((entry) => entry.technician_id === technicianId)))
-      .catch((found) => current && setError(found.message));
-    return () => {
-      current = false;
-    };
-  }, [technicianId, date]);
-
-  async function remove(entry) {
-    setRemoving(true);
-    setError(null);
-    try {
-      await owner.removeAvailability(entry.id);
-      setEntries((old) => old.filter((other) => other.id !== entry.id));
-    } catch (found) {
-      setError(found.message);
-    }
-    setRemoving(false);
-  }
-
-  if (!entries.length && !error) return null;
-  return (
-    <section aria-label="Already planned" className="border-t border-line pt-3.5">
-      <h2 className="text-[15px] font-semibold">Already planned on {day(noon(date))}</h2>
-      <ul>
-        {entries.map((entry) => {
-          const what = `${entry.blocked ? "Off" : "Works"}, ${time(entry.start_at)} to ${time(entry.end_at)}`;
-          return (
-            <li key={entry.id} className="flex items-center justify-between gap-3 pt-2">
-              {what}
-              <IconButton
-                icon="close"
-                look="plain"
-                label={`Remove: ${what}`}
-                disabled={busy || removing}
-                onClick={() => remove(entry)}
-              />
-            </li>
-          );
-        })}
-      </ul>
-      {error && (
-        <p role="alert" className="pt-2 text-danger">
-          {error}
-        </p>
-      )}
-    </section>
   );
 }

@@ -51,14 +51,6 @@ const SHAPES = {
   ),
   warning: <path d="M12 4 3 20h18zM12 10v4M12 17h.01" />,
   phone: <path d="M6 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z" />,
-  clock: (
-    <>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 7.5V12l3 2" />
-    </>
-  ),
-  pencil: <path d="M5 19l1-4L16 5l3 3L9 18z" />,
-  spark: <path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 15.5v5M16 18h5" />,
   remote: (
     <>
       <rect x="7" y="3" width="10" height="18" rx="3" />

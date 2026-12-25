@@ -224,6 +224,67 @@ def test_the_same_time_is_never_added_twice(client):
     assert error(client.delete("/api/owner/availability/9999"), 404)["code"] == "not_found"
 
 
+def set_days(client, ids, start=None, end=None, first="2026-12-24", last=None):
+    hours = {"start": start, "end": end} if start else None
+    body = {"technician_ids": ids, "first": first, "last": last or first, "hours": hours}
+    return client.put("/api/owner/availability/days", json=body)
+
+
+def of(response, id):
+    return [
+        (item["start_at"], item["end_at"], item["blocked"])
+        for item in response.json()["items"]
+        if item["technician_id"] == id
+    ]
+
+
+def test_a_day_gets_new_hours_in_one_step(client, db):
+    saved = set_days(client, [2], "13:00", "18:00")  # Imran was off from 1 pm
+    assert of(saved, 2) == [(at(13), at(18), False)] and len(saved.json()["items"]) == 3
+    everyone = set_days(client, [1, 2, 3])
+    assert everyone.json()["items"] == [] and free(db) == []
+    set_days(client, [1], "09:00", "13:00")
+    assert free(db) == [at(9), at(10, 30)]
+
+
+def test_new_hours_skip_sundays_unless_it_is_the_day_that_was_chosen(client, db):
+    saved = set_days(client, [1], "10:00", "13:00", first="2026-12-26", last="2026-12-28")
+    assert [start for start, _, _ in of(saved, 1)] == [at(10, day=26), at(10, day=28)]
+    assert len(of(set_days(client, [1], "10:00", "13:00", first="2026-12-27"), 1)) == 1
+
+
+def test_a_long_time_off_keeps_its_other_days(client):
+    assert add(client, 1, at(0, day=28), at(0, day=31)).status_code == 201
+    assert set_days(client, [1], "09:00", "18:00", first="2026-12-29").status_code == 200
+    body = client.get("/api/owner/availability?from=2026-12-28&to=2026-12-30")
+    off = [(start, end) for start, end, blocked in of(body, 1) if blocked]
+    assert off == [(at(0, day=28), at(0, day=29)), (at(0, day=30), at(0, day=31))]
+
+
+def test_no_day_changes_while_a_visit_needs_the_time(client, db):
+    visit = confirm(db, at(15))
+    requests.assign(db, visit["id"], 1, visit["version"])
+    before = client.get("/api/owner/availability?from=2026-12-24&to=2026-12-24").json()
+    problem = error(set_days(client, [2, 1], "09:00", "13:00"), 409)
+    assert problem["code"] == "technician_busy" and visit["reference"] in problem["message"]
+    assert client.get("/api/owner/availability?from=2026-12-24&to=2026-12-24").json() == before  # Imran's day too
+    assert set_days(client, [1], "15:00", "18:00").status_code == 200  # the visit still fits
+
+
+@pytest.mark.parametrize(
+    "wrong, field",
+    [
+        ({"start": "13:00", "end": "09:00"}, "end"),
+        ({"start": "09:15", "end": "18:00"}, "start_at"),
+        ({"last": "2026-12-23"}, "last"),
+        ({"last": "2027-12-23"}, "last"),
+        ({"ids": []}, "technician_ids"),
+    ],
+)
+def test_wrong_days_are_refused(client, wrong, field):
+    assert field in error(set_days(client, **{"ids": [1], **wrong}))["fields"]
+
+
 # Editing a request
 
 
