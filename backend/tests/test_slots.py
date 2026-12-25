@@ -59,7 +59,7 @@ def test_an_overlapping_time_is_taken_too(db):
 
 
 def test_the_next_day_with_free_times_is_found(db):
-    found = slots.next_free_slots(db, 1, "Hayatabad", date(2026, 12, 25))
+    found = slots.next_free_days(db, 1, "Hayatabad", date(2026, 12, 25))[0]["slots"]
     assert found[0]["start_at"] == at(9, day=26)
 
 

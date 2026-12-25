@@ -12,6 +12,7 @@ from app.errors import ApiError
 
 LOOK_AHEAD_DAYS = 14
 DAYS_SHOWN = 4
+HALF_HOUR = timedelta(minutes=30)
 
 
 @dataclass
@@ -46,8 +47,8 @@ class Diary:
         begins, ends = times.day_range(day)
         return any(not h.blocked and begins <= h.start_at < ends for h in self.hours)
 
-    def free_times(self, day: date, length: timedelta) -> list[dict]:
-        """Starts one visit apart, from opening time. The last visit ends by closing time."""
+    def free_times(self, day: date, length: timedelta, step: timedelta | None = None) -> list[dict]:
+        """From opening time, each start one visit, or one step, after the other. The last visit ends by closing time."""
         begins, ends = times.day_range(day)
         today = [h for h in self.hours if not h.blocked and begins <= h.start_at < ends]
         found = []
@@ -56,7 +57,7 @@ class Diary:
             while start + length <= closing:
                 if self.has_room(start, start + length):
                     found.append({"start_at": times.to_api(start), "end_at": times.to_api(start + length)})
-                start += length
+                start += step or length
         return found
 
 
@@ -114,35 +115,44 @@ def free_slots(db: Session, service_id: int, area: str, day: date) -> list[dict]
     return _diary(db, service.skill, area, day, 1).free_times(day, timedelta(minutes=service.duration_min))
 
 
+def every_start(db: Session, service_id: int, area: str, day: date | None = None) -> list[dict]:
+    """The same days as next_free_days, and in "starts" also every other time a visit may begin, such as "10:00"."""
+    return _free_days(db, service_id, area, day)
+
+
 def next_free_days(db: Session, service_id: int, area: str, day: date | None = None) -> list[dict]:
     """The first day with free times, from this day on, and the working days after it.
 
     A later day can have no free times left. Its slots are then empty.
     """
+    return [{"date": found["date"], "slots": found["slots"]} for found in _free_days(db, service_id, area, day)]
+
+
+def _free_days(db: Session, service_id: int, area: str, day: date | None) -> list[dict]:
     service, area = find_service(db, service_id, area)
     first = max(day or times.now().date(), times.now().date())
     diary = _diary(db, service.skill, area, first, LOOK_AHEAD_DAYS)
     found = []
     for n in range(LOOK_AHEAD_DAYS):
         current = first + timedelta(days=n)
-        slots = diary.free_times(current, timedelta(minutes=service.duration_min))
+        length = timedelta(minutes=service.duration_min)
+        slots = diary.free_times(current, length)
         if slots or (found and diary.is_working_day(current)):
-            found.append({"date": current.isoformat(), "slots": slots})
+            starts = [slot["start_at"][11:16] for slot in diary.free_times(current, length, HALF_HOUR)]
+            found.append({"date": current.isoformat(), "slots": slots, "starts": starts})
         if len(found) == DAYS_SHOWN:
             break
     return found
 
 
-def next_free_slots(db: Session, service_id: int, area: str, day: date | None = None) -> list[dict]:
-    """Free times on this day, or on the first day after it that has any."""
-    days = next_free_days(db, service_id, area, day)
-    return days[0]["slots"] if days else []
-
-
-def check_free(db: Session, skill: str, area: str, start: datetime, end: datetime) -> None:
-    """Raises slot_taken when the visit doesn't fit."""
+def check_free(
+    db: Session, skill: str, area: str, start: datetime, end: datetime, ignore_request: int | None = None
+) -> None:
+    """Raises slot_taken when the visit doesn't fit. ignore_request: the visit that would move."""
     first = start.astimezone(times.now().tzinfo).date()
-    if not _diary(db, skill, area, first, 1).has_room(start, end):
+    diary = _diary(db, skill, area, first, 1)
+    diary.visits = [visit for visit in diary.visits if visit.request_id != ignore_request]
+    if not diary.has_room(start, end):
         raise ApiError("slot_taken", "Ye waqt ab available nahi hai. Dusra waqt chun lein.")
 
 
