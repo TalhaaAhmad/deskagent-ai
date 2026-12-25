@@ -38,12 +38,16 @@ class MockLLM:
             return self._save(system, last["text"])
         if last["role"] == "tool" and last["result"]["ok"]:
             missing = last["result"]["data"]["missing"]
-            return self._say(ASK[missing[0]] if missing else "Parchi check karke Confirm dabayein.", missing)
+            if "start_at" in missing:
+                missing = ["start_at"]
+            return self._say(ASK[missing[0]] if missing else "Ek nazar dekh lein.", missing)
         return self._say(last["result"]["error"]["message"] if last["role"] == "tool" else "Dobara bata dein.")
 
     def _say(self, text: str, missing: list[str] | None = None) -> LLMReply:
         """missing is None when there is no draft to show."""
-        show = "nothing" if missing is None else "times" if missing == ["start_at"] else "nothing" if missing else "summary"
+        show = "nothing" if missing is None else "summary"
+        if missing:
+            show = "times" if missing == ["start_at"] else "details_form"
         arguments = {"text": f"[Mock AI] {text}", "show": show}
         return LLMReply(tool_calls=[ToolCall("mock-2", "reply_to_customer", arguments)])
 

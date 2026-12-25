@@ -9,7 +9,7 @@ from threading import Lock
 from sqlalchemy.orm import Session
 
 from app import times
-from app.agent import danger, loop, prompts, tools
+from app.agent import danger, loop, phrases, prompts, tools
 from app.config import settings
 from app.db.models import ToolLog
 from app.errors import ApiError
@@ -19,7 +19,6 @@ from app.services import changes, conversations, reference, requests, slots
 log = logging.getLogger("deskagent")
 
 HISTORY = 30  # messages the AI sees
-HANDED_OVER = {"state": "handed_over", "days": [], "draft": None, "change": None, "suggestions": [], "form": False}
 SAYS_CONFIRM = re.compile(r"\bconfirm", re.IGNORECASE)  # only the button confirms, so no suggestion may say it
 
 # Chats being answered now. Works while the backend runs as one process.
@@ -67,6 +66,9 @@ def _reply(
     if not turn.is_saved and not dangerous and turn.recent >= settings.rate_limit_per_hour:
         raise ApiError("too_many_requests", "Bohat zyada messages. Thori der baad dobara koshish karein.")
 
+    said = [m["text"] for m in turn.messages if m["sender"] == "customer"]
+    tongue = phrases.language([*said, "" if action else text])
+
     # What was tapped is saved in code. A form with a mistake is refused before its message is saved.
     draft = requests.open_draft(db, conversation_id) if turn.has_draft else None
     tapped = Tapped(draft)
@@ -76,26 +78,42 @@ def _reply(
     if not turn.is_saved:
         turn.messages.append(conversations.save_message(db, conversation_id, client_message_id, text))
 
-    def finish(words: str | None, screen: dict, logs: list[ToolLog] = ()) -> dict:
-        return conversations.finish(db, conversation_id, client_message_id, words, screen, logs)
+    def finish(words: str | None, screen: dict, logs: list[ToolLog] = (), **more) -> dict:
+        more["work"] = more.get("work") or phrases.work_done(tongue, logs)
+        return conversations.finish(
+            db, conversation_id, client_message_id, words, screen, logs, tap=action.get("type"), **more
+        )
+
+    done_word, handed_over = phrases.DONE[tongue], conversations.handed_over_screen()
 
     if dangerous and turn.status != "person":
         conversations.hand_over(db, conversation_id, "danger", f"Possible danger. The customer wrote: {text}"[:500])
-        return finish(danger.MESSAGE, HANDED_OVER)
+        return finish(danger.MESSAGE, handed_over, work=done_word["hand_to_person"], card="danger")
     if turn.status != "ai":
-        return finish(None, HANDED_OVER)
+        return finish(None, handed_over)
     if action.get("type") == "to_person":
         conversations.hand_over(db, conversation_id, "customer_asked", f"The customer asked for the team: {text}"[:500])
-        return finish(conversations.HANDED_OVER, HANDED_OVER)
-    if action.get("type") in ("set_quantity", "change_time") and draft:  # nothing to say, so don't wait for the AI
-        show = "times" if action["type"] == "change_time" else None
-        return finish(None, conversations.screen(db, draft, show))
+        return finish(conversations.HANDED_OVER, handed_over, work=done_word["hand_to_person"])
+
+    # A tap with one clear answer never waits for the AI. If it asked something else, it goes on with that itself.
+    last = conversations.last_answer(db, conversation_id) if action or turn.state in WITH_CHANGE else {}
+    if action.get("type") in SHOW_AGAIN and draft:
+        return finish(None, conversations.screen(db, draft, SHOW_AGAIN[action["type"]], **_in_draft(db, action, draft)))
+    if action.get("type") == "keep" and last.get("change"):
+        kept = phrases.SAY[tongue]["kept"].format(number=last["change"]["reference"])
+        request = requests.latest_request(db, conversation_id)
+        return finish(kept, conversations.screen(db, None, "booking" if request else "nothing", request=request))
+    if tapped.answer and not last.get("open_question") and not tapped.has_words:
+        words, work = tapped.answer
+        screen = conversations.screen(db, draft, days=tapped.days)
+        return finish(phrases.SAY[tongue][words], screen, work=done_word[work])
 
     known = reference.get(db)
     done = requests.of_chat(db, conversation_id) if turn.has_requests else []
-    change = changes.open_change(db, conversation_id) if turn.state == "reviewing_change" else None
+    change = changes.open_change(db, conversation_id) if turn.state in WITH_CHANGE and last.get("change") else None
     said = [m["text"] for m in turn.messages if m["sender"] == "customer"]
     chat = tools.Chat(conversation_id, said, draft, days=tapped.days, change=change)
+    chat.known, chat.has_requests = known, bool(done)
     chat.customer = done[0]["customer"] if done else None
     chat.facts = {request["status"] for request in done}
     if any(m["sender"] == "system" and m["text"].startswith("Waqt badal gaya") for m in turn.messages):
@@ -120,17 +138,59 @@ def _reply(
         log.warning("The AI is unavailable: %s", problem)
         if tapped.saved:  # the tap itself worked, so go on without the AI
             screen = conversations.screen(db, chat.draft)
-            return finish(_without_ai(screen), screen, logs)
+            return finish(phrases.SAY[tongue][_next(chat.draft)[0]], screen, logs)
         raise ApiError("ai_unavailable", "Assistant is waqt jawab nahi de raha. Dobara koshish karein.") from problem
     except loop.TooManySteps:
         conversations.hand_over(db, conversation_id, "unclear", "The assistant couldn't work out what to do.")
-        return finish(conversations.HANDED_OVER, HANDED_OVER, logs)
+        return finish(conversations.HANDED_OVER, handed_over, logs)
 
+    if chat.handed_over == "danger":
+        return finish(danger.MESSAGE, handed_over, logs, card="danger")
     if chat.handed_over:
-        return finish(danger.MESSAGE if chat.handed_over == "danger" else answer.text, HANDED_OVER, logs)
+        return finish(answer.text, handed_over, logs)
     suggestions = [words for words in answer.suggestions if not SAYS_CONFIRM.search(words)][:4]
-    screen = conversations.screen(db, chat.draft, answer.show if chosen else None, chat.days, chat.change, suggestions)
-    return finish(answer.text, screen, logs)
+    offer = _offer(db, conversation_id, answer, known, chat.draft) if chosen else {}
+    show = answer.show if chosen else None
+    screen = conversations.screen(db, chat.draft, show, chat.days, chat.change, suggestions, **offer)
+    return finish(answer.text, screen, logs, open_question=answer.open_question or bool(suggestions))
+
+
+# What a small button shows again, without a word from the AI.
+SHOW_AGAIN = {
+    "set_quantity": None,
+    "change_time": "times",
+    "change_details": "details_form",
+    "change_products": "products",
+}
+WITH_CHANGE = ("reviewing_change", "choosing_slot")
+FEW = 3  # when so many are left, the customer is told
+
+
+def _product(item: dict, quantity: int) -> dict:
+    left = item["stock"] if 0 < item["stock"] <= FEW else None
+    return {**item, "in_stock": item["stock"] > 0, "left": left, "quantity": quantity}
+
+
+def _offer(db: Session, conversation_id: int, answer: tools.ReplyToCustomer, known, draft: dict | None) -> dict:
+    """The AI chose what to show. The names, prices and stock come from here."""
+    if answer.show == "booking":
+        return {"request": requests.latest_request(db, conversation_id)}
+    if answer.show not in ("products", "services"):
+        return {}
+    items = {item["id"]: item for item in getattr(known, answer.show)}
+    chosen = [items[id] for id in dict.fromkeys(answer.ids)]
+    if answer.show == "services":
+        return {"services": [{**item, "duration_min": item["minutes"]} for item in chosen]}
+    wanted = {item["product_id"]: item["quantity"] for item in (draft or {}).get("order_items", [])}
+    return {"products": [_product(item, wanted.get(item["id"], 0)) for item in chosen]}
+
+
+def _in_draft(db: Session, action: dict, draft: dict) -> dict:
+    """For changing the products that were chosen: those in the draft."""
+    if action["type"] != "change_products":
+        return {}
+    wanted = {item["product_id"]: item["quantity"] for item in draft["order_items"]}
+    return {"products": [_product(p, wanted[p["id"]]) for p in reference.get(db).products if p["id"] in wanted]}
 
 
 @dataclass
@@ -141,14 +201,35 @@ class Tapped:
     happened: str = ""  # for the AI
     saved: bool = False
     days: list[dict] | None = None  # free times instead of one that was just taken
+    answer: tuple[str, str] | None = None  # what to say and what was done, see phrases.py. None: only the AI can answer
+    has_words: bool = False  # the customer also wrote something the AI should read
+
+
+def _next(draft: dict) -> tuple[str, str]:
+    """The next question, in the order of the design: the time, the address, and then a last look."""
+    if "start_at" in draft["missing"]:
+        return "time", "free_times"
+    if draft["missing"]:
+        return ("address", "create_draft") if draft["booking"] else ("delivery", "stock")
+    return "check", "total"
 
 
 def _tapped(db: Session, conversation_id: int, action: dict, draft: dict | None) -> Tapped:
     """What happened goes into the AI's instructions, so it never holds words from the customer."""
     kind = action["type"]
     if kind == "details" and draft:
+        had_time = draft["booking"] and draft["booking"]["start_at"]
+        wrote = action["problem"].strip()
         draft = requests.set_details(db, conversation_id, action["customer"], action["problem"])
-        return Tapped(draft, "The customer filled in the details form. It is saved in the draft.", True)
+        lost_time = had_time and not draft["booking"]["start_at"]
+        answer = ("elsewhere", "free_times") if lost_time else _next(draft)
+        happened = "The customer filled in the details form. It is saved in the draft."
+        if lost_time:
+            happened += " The chosen time isn't free in their area. Say so, and show times."
+        return Tapped(draft, happened, True, answer=answer, has_words=bool(wrote))
+    if kind == "choose_products":
+        draft = requests.set_products(db, conversation_id, action["items"])
+        return Tapped(draft, "The customer chose products from the list. They are in the draft.", True, answer=_next(draft))
     if kind == "set_quantity" and draft:
         return Tapped(requests.set_quantity(db, conversation_id, action["product_id"], action["quantity"]), "", True)
     if kind != "choose_slot":
@@ -158,22 +239,12 @@ def _tapped(db: Session, conversation_id: int, action: dict, draft: dict | None)
         return Tapped(draft, f"The customer tapped the free time {start_at}. It isn't saved anywhere yet.")
     try:
         draft = requests.choose_time(db, conversation_id, start_at)
-        return Tapped(draft, f"The customer tapped the time {start_at}. It is saved in the draft.", True)
+        happened = f"The customer tapped the time {start_at}. It is saved in the draft."
+        return Tapped(draft, happened, True, answer=_next(draft))
     except ApiError as problem:
         if problem.code != "slot_taken":
             raise
         booking, area = draft["booking"], draft["customer"]["area"]
         days = slots.next_free_days(db, booking["service_id"], area, times.from_api(start_at).date())
         happened = f"The customer tapped {start_at}, but it was just taken. Say so, and show times: the free ones are ready."
-        return Tapped(draft, happened, days=days)
-
-
-def _without_ai(screen: dict) -> str:
-    """After a tap, while the AI doesn't answer."""
-    draft = screen["draft"]
-    if screen["state"] == "choosing_slot":
-        return f"Shukriya, {draft['customer']['name']}. Technician kis waqt aaye?"
-    if screen["state"] == "reviewing":
-        thing, end = ("booking pakki", "hogi") if draft["booking"] else ("order pakka", "hoga")
-        return f"Sab theek hai? Confirm karne tak {thing} nahi {end}."
-    return "Ye save ho gaya hai. Baqi details bhi bata dein."
+        return Tapped(draft, happened, days=days, answer=("taken", "free_times"))

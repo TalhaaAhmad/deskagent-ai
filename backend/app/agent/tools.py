@@ -18,7 +18,7 @@ from app import times
 from app.agent import checks
 from app.agent.kit import Input, Kit
 from app.errors import ApiError
-from app.services import changes, conversations, guide, requests, slots
+from app.services import changes, conversations, guide, reference, requests, slots
 
 REPLY = "reply_to_customer"
 
@@ -34,6 +34,8 @@ class Chat:
     days: list[dict] | None = None  # free times the AI looked up in this turn
     change: dict | None = None  # a new time or a cancellation proposed in this turn
     handed_over: str | None = None  # the reason
+    known: reference.Reference | None = None  # the catalogue, for the products and services it shows
+    has_requests: bool = False  # something was confirmed in this chat
     facts: set[str] = field(default_factory=set)  # what the AI may say has happened: confirmed, cancelled, moved
     wrong_lookups: int = 0  # in this turn
 
@@ -58,7 +60,7 @@ class DraftItem(Input):
 
 class CreateDraft(Input):
     """Save the whole request so far. Replaces the open draft. Returns it with the total and what is still missing. \
-When only the time is missing, it also returns the next free times. \
+Without a time for the visit, it also returns the next free times. \
 It checks the stock and the time, and it does not confirm anything."""
 
     customer: DraftCustomer = DraftCustomer()
@@ -67,10 +69,10 @@ It checks the stock and the time, and it does not confirm anything."""
 
 
 class CheckSlots(Input):
-    """Every free start time for a service in an area, from a day on: that day if it has any, and the next working days."""
+    """Every free start time for a service, from a day on: that day if it has any, and the next working days."""
 
     service_id: int
-    area: str
+    area: str | None = Field(None, description="Null while you don't know it")
     date: date
 
 
@@ -98,12 +100,13 @@ from this chat. For any other, give the reference and the phone number the custo
 
 class ProposeChange(Input):
     """Prepare a new time or a cancellation for a confirmed request. Nothing changes until the customer presses the \
-button, so show the change afterwards."""
+button. To move a visit without knowing the new time, leave it null: this returns the free times, and you show times. \
+Otherwise show the change."""
 
     reference: str
     phone: str | None = Field(None, description="Needed for a request that isn't from this chat")
     type: Literal["reschedule", "cancel"]
-    new_start_at: str | None = Field(None, description="For reschedule. A free time from check_slots")
+    new_start_at: str | None = Field(None, description="For reschedule: the exact time the customer named, or null")
 
 
 class HandToPerson(Input):
@@ -117,8 +120,14 @@ class ReplyToCustomer(Input):
     """Your message to the customer, and what they see under it. Ends your turn."""
 
     text: str = Field(min_length=1, max_length=1000)
-    show: Literal["nothing", "times", "summary", "details_form", "change"] = "nothing"
+    show: Literal[
+        "nothing", "times", "details_form", "summary", "change", "products", "services", "booking"
+    ] = "nothing"
+    ids: list[int] = Field([], max_length=8, description="For products or services: which ones, the best fit first")
     suggestions: list[str] = Field([], description="Up to four short answers the customer can tap")
+    open_question: bool = Field(
+        False, description="True if you asked something that what you show doesn't answer, such as which brand"
+    )
 
 
 def _same_phone(chat: Chat, phone: str | None) -> None:
@@ -144,9 +153,9 @@ def _create_draft(db: Session, chat: Chat, args: CreateDraft):
         free = _free_times(db, chat, chat.draft["booking"]["service_id"], chat.draft["customer"]["area"], wanted)
         message = "That time isn't free. Everything else is saved."
         raise ApiError("slot_taken", message, extra={"draft": chat.draft, "free_times": free}) from problem
-    if chat.draft["missing"] != ["start_at"]:
+    if "start_at" not in chat.draft["missing"]:
         return chat.draft
-    # The time is the only question left, so save the AI a trip and answer it now.
+    # The time comes first, so save the AI a trip and answer it now.
     booking, area = chat.draft["booking"], chat.draft["customer"]["area"]
     day = date.fromisoformat(chat.days[0]["date"]) if chat.days else None  # keep the day the customer looks at
     return {**chat.draft, "free_times": _free_times(db, chat, booking["service_id"], area, day)}
@@ -156,7 +165,7 @@ def _check_slots(db: Session, chat: Chat, args: CheckSlots):
     return _free_times(db, chat, args.service_id, args.area, args.date)
 
 
-def _free_times(db: Session, chat: Chat, service_id: int, area: str, day: date | None = None) -> list[dict]:
+def _free_times(db: Session, chat: Chat, service_id: int, area: str | None, day: date | None = None) -> list[dict]:
     """For the AI, and remembered for the customer's buttons."""
     found = slots.every_start(db, service_id, area, day)
     chat.days = [{"date": day["date"], "slots": day["slots"]} for day in found]
@@ -205,6 +214,8 @@ def _propose_change(db: Session, chat: Chat, args: ProposeChange):
         wanted = times.from_api(args.new_start_at).date()
         free = _free_times(db, chat, request["service_id"], request["area"], wanted)
         raise ApiError("slot_taken", "That time isn't free.", extra={"free_times": free}) from problem
+    if conversations.is_moving(chat.change):
+        return {**chat.change, "free_times": _free_times(db, chat, chat.change["service_id"], chat.change["area"])}
     return chat.change
 
 
@@ -236,23 +247,31 @@ STEPS = {
 }
 
 
-def _cannot_show(chat: Chat, show: str) -> str | None:
+def _cannot_show(chat: Chat, reply: ReplyToCustomer) -> str | None:
     """Why this can't be shown now, in words the AI can act on."""
-    draft = chat.draft
+    draft, show = chat.draft, reply.show
     if show == "summary" and (not draft or draft["missing"]):
         return f"There is no complete draft to show. Missing: {draft['missing'] if draft else 'everything'}."
-    if show == "times" and not chat.days and not (draft and draft["booking"] and draft["customer"]["area"]):
+    if show == "times" and not chat.days and not (draft and draft["booking"]) and not conversations.is_moving(chat.change):
         return "There are no times to show. Call check_slots first."
     if show == "details_form" and not draft:
         return "There is no draft yet. Call create_draft first."
     if show == "change" and not chat.change:
         return "There is no change to show. Call propose_change first."
+    if show == "change" and conversations.is_moving(chat.change):
+        return "This change has no new time yet. Show times, or propose the exact time."
+    if show == "booking" and not chat.has_requests:
+        return "Nothing was confirmed in this chat, so there is no booking to show."
+    if show in ("products", "services"):
+        ids = {item["id"] for item in getattr(chat.known, show, [])}
+        if not reply.ids or not set(reply.ids) <= ids:
+            return f"Put the ids of the {show} from the catalogue in ids."
     return None
 
 
 def _check(chat: Chat, reply: ReplyToCustomer, allowed: set[int]) -> list[str]:
     facts = chat.facts - {"confirmed"} if chat.draft else chat.facts  # there is something new to confirm
-    problems = [*checks.reply_problems(reply.text, allowed, facts), _cannot_show(chat, reply.show)]
+    problems = [*checks.reply_problems(reply.text, allowed, facts), _cannot_show(chat, reply)]
     return [problem for problem in problems if problem]
 
 
