@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
 import { auth, goToSignIn, owner, OWNER_CHANGED } from "@/lib/api";
+import { forgetEntries } from "@/lib/assistant";
 import { BUSINESS } from "@/lib/brand";
 
 const COUNT_EVERY = 15000; // so a dangerous chat is noticed on any page
@@ -25,6 +26,7 @@ export function SignOut({ className = "", labelClass = "" }) {
   async function signOut() {
     try {
       await auth.logout();
+      forgetEntries();
       goToSignIn({ comeBack: false });
     } catch {
       setFailed(true);

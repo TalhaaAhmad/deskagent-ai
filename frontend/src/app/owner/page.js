@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OrdersCard } from "@/components/owner/AnswerCards";
-import Ask from "@/components/owner/Ask";
+import { useAssistant } from "@/components/owner/Assistant";
 import { nameOf } from "@/components/owner/ChatList";
 import DayTimeline from "@/components/owner/DayTimeline";
 import { SignOut } from "@/components/owner/OwnerNav";
+import AskBox from "@/components/ui/AskBox";
 import Button, { ButtonLink } from "@/components/ui/Button";
 import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
 import IconButton from "@/components/ui/IconButton";
+import Pill from "@/components/ui/Pill";
 import { owner, OWNER_CHANGED } from "@/lib/api";
+import { ideas } from "@/lib/assistant";
+import { BUSINESS } from "@/lib/brand";
 import { inShort } from "@/lib/day";
 import { ago, longDay, moveDate, noon, whenInText } from "@/lib/format";
 
@@ -141,7 +145,7 @@ export default function HomePage() {
               </Button>
             </Item>
             {showOrders && (
-              <div className="pb-4">
+              <div className="@container pb-4">
                 <OrdersCard key={orders.map((order) => order.id).join()} orders={orders} />
               </div>
             )}
@@ -183,7 +187,31 @@ function waited(chat) {
   return time === "now" ? "Just now" : `Waiting ${time}`;
 }
 
+/** Asking here goes on in the assistant's chat. */
+function Ask() {
+  const { ask } = useAssistant();
+  const [text, setText] = useState("");
+  const send = (words) => {
+    setText("");
+    ask(words);
+  };
+  return (
+    <div className="pt-5 md:pt-[26px]">
+      <AskBox label={`Ask or tell ${BUSINESS}`} sendLabel="Send" placeholder="Ask, or say what to do" value={text} onChange={setText} onSend={send} />
+      <div role="group" aria-label="Things to ask" className="no-bar -mx-5 flex gap-2 overflow-x-auto px-5 pt-3 pb-px md:mx-0 md:flex-wrap md:px-0 md:pt-3.5">
+        {ideas({}).ask.map((question) => (
+          <Pill key={question} onClick={() => send(question)}>
+            {question}
+          </Pill>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function WaitingChat({ chat }) {
+  const { prepared, review } = useAssistant();
+  const ready = prepared.find((item) => item.conversation_id === chat.id);
   const name = nameOf(chat);
   const danger = chat.handover_reason === "danger";
   const words = danger ? `“${chat.last_message}”` : (chat.handover_summary ?? chat.last_message);
@@ -193,9 +221,16 @@ function WaitingChat({ chat }) {
       title={danger ? `${name} may be in danger` : `${name} is waiting for you`}
       note={`${words} ${waited(chat)}.${danger ? " The AI has stopped." : ""}`}
     >
-      <ButtonLink as={Link} href={`/owner/chats?id=${chat.id}`} look={danger ? "fill" : "line"}>
-        {danger ? `Reply${chat.customer_name ? ` to ${chat.customer_name}` : ""}` : "Open chat"}
-      </ButtonLink>
+      <span className="flex flex-none flex-wrap gap-2">
+        {ready && (
+          <Button title={ready.text} onClick={() => review(ready)}>
+            Review {danger ? "reply" : "plan"}
+          </Button>
+        )}
+        <ButtonLink as={Link} href={`/owner/chats?id=${chat.id}`} look={danger ? "fill" : "line"}>
+          {danger ? `Reply${chat.customer_name ? ` to ${chat.customer_name}` : ""}` : "Open chat"}
+        </ButtonLink>
+      </span>
     </Item>
   );
 }
