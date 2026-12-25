@@ -1,33 +1,28 @@
-# Today: `/owner`
+# Home: `/owner`
 
-The owner's first screen: today's visits for each technician, chats that need a person, and orders to pack.
+What the owner sees first: the day in one sentence, a box to ask the AI, what needs the owner, and the visits. The owner's AI answers here with live cards. This is the dashboard's generative UI: the AI picks a card, and the server fills it in.
 
-- **Design:** `owner-today` in `docs/design/`
-- **Contract:** `docs/API.md`, section 5, "today"
+- **Design:** `owner-home.html`, `owner-home-phone.html` and their pictures in `docs/design/`
+- **Contract:** `docs/API.md`, sections 5 and 8
+
+| Part | File in `src/components/owner/` |
+|---|---|
+| The box, the questions to tap and the newest answer | `Ask.js` |
+| Cards under an answer: the team's day, orders, stock, requests, sales | `AnswerCards.js` |
+| One prepared action: assign, move, pack, finish, cancel, reply | `ActionCard.js` |
+| The visits: a timeline, and a list on a phone | `DayTimeline.js`, with `src/lib/day.js` and its tests |
 
 ## API
 
-| When | Function | Send | Get back |
-|---|---|---|---|
-| Opening, and every 15 seconds | `owner.today(date)` | The date, or `null` for today | See `docs/API.md` |
-| Assign, and Undo | `owner.assign(id, technicianId, version)` | `null` for Undo | The full Request |
-| Packed | `owner.pack(id, version)` | `version` | The full Request |
+| When | Function | Get back |
+|---|---|---|
+| Opening, every 15 seconds, after a change | `owner.today()`, and `owner.today(date)` for another day of visits | The day |
+| Asking | `owner.ask(messages, onStep)` | `text`, `card`, `actions`, `suggestions` |
+| A button | `owner.assign`, `owner.pack`, `owner.editRequest`, ... | The changed item |
 
-## What the page does
+## Rules
 
-- A danger chat has a red banner of its own. Other waiting chats are under "To do next".
-- `DayTimeline` has a row for each technician and one for visits nobody has. Visits that overlap get lines below each other. A red line shows the time now.
-- "To do next" also has visits on the coming days that need a technician. **Assign** picks the first free one. To choose another, open the request.
-- The arrows show other days. Everything below the timeline stays the same, because it waits for the owner whatever the day.
-
-## `layout.js`, shared by every owner page
-
-It shows the menu, and lets only signed-in people in:
-
-- `SignedInOnly` calls `auth.me()`, and goes to `/login` after `not_signed_in`. `src/lib/api.js` does the same when a session ends
-- **Sign out** calls `auth.logout()` and goes to `/login`
-
-## Done when
-
-- [x] The numbers match the lists
-- [x] A day with no visits says so
+- Nothing the AI prepares happens before its button is pressed. The button calls the same endpoint as the rest of the dashboard.
+- The browser sends the conversation, with what was shown and which buttons were pressed. It is gone when the answer is closed or the page is left.
+- After a change, send the `OWNER_CHANGED` event. Home and the menu then look again.
+- Danger comes first, with the main button.

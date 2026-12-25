@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import ChatList from "@/components/owner/ChatList";
 import ChatThread from "@/components/owner/ChatThread";
-import CustomerCard from "@/components/owner/CustomerCard";
 import PageHeader from "@/components/owner/PageHeader";
 import Button from "@/components/ui/Button";
 import { owner, OWNER_CHANGED } from "@/lib/api";
@@ -13,16 +12,13 @@ const LOOK_EVERY = 3000;
 
 export default function ChatsPage() {
   return (
-    <div className="px-4 pt-7 pb-10 sm:px-9">
-      <PageHeader title="Chats" />
-      <Suspense fallback={<p className="text-grey">Loading the chats</p>}>
-        <Chats />
-      </Suspense>
-    </div>
+    <Suspense>
+      <Chats />
+    </Suspense>
   );
 }
 
-/** ?id=11 opens that chat. Without it, the first chat opens. */
+/** ?id=11 opens that chat. Without it, the first one opens on a computer. A smaller screen shows the list first. */
 function Chats() {
   const [openId, pick] = useOpenId();
   const [list, setList] = useState(null);
@@ -31,7 +27,6 @@ function Chats() {
   const [error, setError] = useState(null); // the page can't load
   const [problem, setProblem] = useState(null); // a button didn't work
   const [attempt, setAttempt] = useState(0);
-  const thread = useRef(null);
 
   // Load now, then look for new messages until the page closes. The next look waits for the last one.
   // It stops while a button works, so an old answer never replaces a new one.
@@ -65,8 +60,6 @@ function Chats() {
   function open(id) {
     pick(id);
     setProblem(null);
-    // On a phone the chat is below the list.
-    requestAnimationFrame(() => thread.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   }
 
   /** Returns true when it worked. */
@@ -87,52 +80,52 @@ function Chats() {
     return worked;
   }
 
-  if (!list) {
-    return error ? <Failed message={error} onRetry={() => setAttempt(attempt + 1)} /> : <p className="text-grey">Loading the chats</p>;
-  }
-  if (!list.items.length && !openId) {
-    return (
-      <p className="rounded-[18px] border border-line bg-white px-5 py-[26px] text-grey">
-        No chats yet. They appear here when a customer writes.
-      </p>
-    );
-  }
+  const retry = error && (
+    <div role="alert" className="flex flex-wrap items-center gap-4 px-3.5 pb-5">
+      <p className="text-danger">{error}</p>
+      <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>
+    </div>
+  );
   const shown = chat?.id === openId ? chat : null;
   return (
-    <>
-      {error && <Failed message={error} onRetry={() => setAttempt(attempt + 1)} />}
-      <div className="flex flex-wrap overflow-hidden rounded-[18px] border border-line bg-white">
-        <div className="max-h-[760px] min-w-0 flex-[1_1_250px] overflow-y-auto px-2.5 py-3.5">
-          <ChatList chats={list.items} openId={openId} onOpen={open} />
+    // The height of the screen. On a phone the bar at the bottom needs its part of it.
+    <div className="lg:flex lg:h-dvh">
+      <div className={`px-1.5 pt-[26px] pb-6 md:px-[26px] md:pt-10 lg:w-80 lg:flex-none lg:overflow-y-auto lg:[scrollbar-width:thin] lg:border-r lg:border-line lg:px-3.5 xl:w-[380px] ${openId ? "max-lg:hidden" : ""}`}>
+        <div className="px-3.5 pb-5">
+          <PageHeader title="Chats" />
         </div>
-        <div ref={thread} className="flex min-w-0 flex-[999_1_690px] flex-wrap">
+        {retry}
+        {!list && !error && <p className="px-3.5 text-grey">Loading the chats</p>}
+        {list && <ChatList chats={list.items} openId={openId} onOpen={open} />}
+      </div>
+      {openId && (
+        <div className="flex h-[calc(100dvh-5rem)] min-w-0 flex-1 md:h-dvh">
           {shown ? (
-            <>
-              <ChatThread
-                key={shown.id}
-                chat={shown}
-                busy={busy}
-                error={problem}
-                onTakeOver={() => run(() => owner.takeOver(shown.id))}
-                onGiveBack={() => run(() => owner.giveBack(shown.id))}
-                onSend={(text) => run(() => owner.reply(shown.id, text))}
-              />
-              <CustomerCard chat={shown} />
-            </>
+            <ChatThread
+              key={shown.id}
+              chat={shown}
+              busy={busy}
+              error={problem ?? error}
+              onBack={() => open(null)}
+              onTakeOver={() => run(() => owner.takeOver(shown.id))}
+              onGiveBack={() => run(() => owner.giveBack(shown.id))}
+              onSend={(text) =>
+                run(async () => {
+                  if (shown.status !== "person") await owner.takeOver(shown.id);
+                  await owner.reply(shown.id, text);
+                })
+              }
+            />
           ) : (
-            <p className="flex-1 bg-thread p-5 text-grey">Loading the chat</p>
+            <div className="p-7">
+              {error ? retry : <p className="text-grey">Loading the chat</p>}
+              <Button className="lg:hidden" onClick={() => open(null)}>
+                All chats
+              </Button>
+            </div>
           )}
         </div>
-      </div>
-    </>
-  );
-}
-
-function Failed({ message, onRetry }) {
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-4 pb-5">
-      <p className="text-danger">{message}</p>
-      <Button onClick={onRetry}>Try again</Button>
+      )}
     </div>
   );
 }

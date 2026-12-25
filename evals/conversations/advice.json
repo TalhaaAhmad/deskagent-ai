@@ -5,7 +5,7 @@
     "messages": [
       "AC chal raha hai lekin thanda nahi kar raha"
     ],
-    "expected": {"state": "collecting", "used": ["search_help"], "says": ["filter|24|mode|outdoor"]}
+    "expected": {"state": ["collecting", "choosing_slot"], "used": ["search_help"], "says": ["filter|24|mode|outdoor"]}
   },
   {
     "id": "advice-02",
@@ -29,7 +29,7 @@
     "messages": [
       "AC service aur Gree remote dono milake kitne ke honge?"
     ],
-    "expected": {"state": "collecting", "says": ["4,?200"]}
+    "expected": {"state": ["collecting", "choosing_slot"], "says": ["4,?200"]}
   },
   {
     "id": "advice-05",

@@ -2,7 +2,7 @@
 
 The owner reads chats, takes over from the AI, replies, and hands the chat back.
 
-- **Design:** `owner-chats` in `docs/design/`
+- **Design:** `owner-chats.html` and its picture in `docs/design/`
 - **Contract:** `docs/API.md`, section 8
 
 ## API
@@ -34,10 +34,10 @@ One row of the list:
 
 | `status` | Label | Button |
 |---|---|---|
-| `waiting` | Needs a person, and how long | Take over |
-| `person` | You are replying. AI is paused | Give back to AI |
-| `ai` | AI is replying | Take over |
-| `finished` | Booking made | Take over |
+| `waiting` | How long, in red, and in the chat when and why the AI stopped | Take over |
+| `person` | You | Give back to AI |
+| `ai` | When the last message came | Take over |
+| `finished` | Booked | Take over |
 
 `handover_reason` is `danger`, `unclear`, `customer_asked`, `unusual_request` or `null`. Show it in plain words. Danger uses the danger colour.
 
@@ -47,7 +47,9 @@ One row of the list:
 
 - After a button works, send the `OWNER_CHANGED` event so the menu counts again.
 
-- The reply box works only after Take over. Otherwise the server answers `not_allowed_now`.
+- The server accepts a reply only after a takeover, otherwise it answers `not_allowed_now`. Writing in the box takes over first, then sends.
+- A request stands in the chat where it was confirmed, and opens in Requests. `src/lib/ownerThread.js` works out the order.
+- On a phone or tablet the list or one chat fills the page.
 - Keep the order the server sends: waiting chats first, danger at the top.
 - Ask for new messages every 3 seconds, and stop when the page closes.
 - The customer's words go on the left. The AI's and a person's go on the right, and it must be clear which is which.

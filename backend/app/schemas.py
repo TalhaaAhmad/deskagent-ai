@@ -9,11 +9,20 @@ NextStep = Literal["assign", "pack", "finish", "done"]
 MissingField = Literal["name", "phone", "area", "address", "start_at"]
 
 
+Card = Literal["times", "details", "summary", "change", "products", "services", "booking", "danger"]
+
+
 class Message(BaseModel):
+    """work is what the AI did for this answer, and card the live part it showed under it.
+    tap is set on a customer's message that was a tap and not words, such as choose_slot."""
+
     id: int
     sender: Literal["customer", "ai", "person", "system"]
     text: str
     created_at: str
+    work: str | None = None
+    card: Card | None = None
+    tap: str | None = None
 
 
 class Slot(BaseModel):
@@ -98,16 +107,45 @@ class Change(BaseModel):
     new_start_at: str | None
 
 
-class ChatReply(BaseModel):
-    """What POST /api/conversations/{id}/messages returns."""
+class ServiceChoice(BaseModel):
+    id: int
+    name: str
+    skill: str
+    duration_min: int
+    price: int
+    visit_fee: int
 
-    message: Message | None
+
+class ProductOffer(BaseModel):
+    """A product in the chat. left is only known when few are left, and quantity is what the draft holds."""
+
+    id: int
+    name: str
+    size: str | None
+    price: int
+    in_stock: bool
+    left: int | None
+    quantity: int
+
+
+class Screen(BaseModel):
+    """What the customer sees under the messages. The AI chooses it, and the server fills it in."""
+
     state: State
     days: list[Day]
     draft: Draft | None
     change: Change | None
     suggestions: list[str] = []
     form: bool = False
+    services: list[ServiceChoice] = []
+    products: list[ProductOffer] = []
+    request: Request | None = None
+
+
+class ChatReply(Screen):
+    """What POST /api/conversations/{id}/messages returns."""
+
+    message: Message | None
 
 
 class User(BaseModel):
@@ -126,16 +164,11 @@ class NewConversation(BaseModel):
     messages: list[Message]
 
 
-class Conversation(BaseModel):
+class Conversation(Screen):
+    """request is the newest one of this chat, whatever is shown now."""
+
     id: int
-    state: State
     messages: list[Message]
-    days: list[Day]
-    draft: Draft | None
-    change: Change | None
-    suggestions: list[str]
-    form: bool
-    request: Request | None
 
 
 class HandedOver(BaseModel):
@@ -247,10 +280,72 @@ class Today(BaseModel):
     waiting_chats: list[ChatRow]
 
 
-class PreparedAction(BaseModel):
-    """A button the owner's AI prepared. It calls the same endpoint as the dashboard's own button."""
+class PartOfDay(BaseModel):
+    """visit is what is booked, or null while the technician is free."""
 
-    type: Literal["assign", "pack", "complete", "cancel", "reply"]
+    start_at: str
+    end_at: str
+    visit: str | None
+
+
+class PersonDay(BaseModel):
+    id: int
+    name: str
+    parts: list[PartOfDay]
+
+
+class TeamDay(BaseModel):
+    date: str
+    opens_at: str | None
+    closes_at: str | None
+    people: list[PersonDay]
+    to_assign: list[VisitToAssign]
+
+
+class Sales(BaseModel):
+    requests: int
+    total: int
+
+
+class BestService(BaseModel):
+    name: str
+    visits: int
+    total: int
+
+
+class BestProduct(BaseModel):
+    name: str
+    sold: int
+    total: int
+
+
+class Figures(BaseModel):
+    first: str
+    last: str
+    sales: Sales
+    completed: Sales
+    cancelled: Sales
+    best_services: list[BestService]
+    best_products: list[BestProduct]
+
+
+class OwnerCard(BaseModel):
+    """What the owner sees and can press under the AI's answer. The AI chooses it, and the server fills it in.
+    Only the field that type names is set."""
+
+    type: Literal["team", "orders", "stock", "requests", "figures"]
+    team: TeamDay | None = None
+    orders: list[TodayRow] = []
+    stock: list["Product"] = []
+    requests: list[RequestRow] = []
+    figures: Figures | None = None
+
+
+class PreparedAction(BaseModel):
+    """A button the owner's AI prepared. It calls the same endpoint as the dashboard's own button.
+    For move, before is who goes now, and technician who still goes at the new time."""
+
+    type: Literal["assign", "move", "pack", "complete", "cancel", "reply"]
     request_id: int | None
     version: int | None
     conversation_id: int | None
@@ -258,11 +353,16 @@ class PreparedAction(BaseModel):
     text: str | None
     title: str
     detail: str
+    skill: str | None = None
+    area: str | None = None
     start_at: str | None
+    new_start_at: str | None = None
+    before: TechnicianName | None = None
 
 
 class AssistantReply(BaseModel):
     text: str
+    card: OwnerCard | None = None
     actions: list[PreparedAction]
     suggestions: list[str]
 
@@ -332,18 +432,9 @@ class AnswerList(BaseModel):
 
 
 class Days(BaseModel):
-    """Free times for the booking form, as in the chat."""
+    """More free times, in the shape of the chat."""
 
     days: list[Day]
-
-
-class ServiceChoice(BaseModel):
-    id: int
-    name: str
-    skill: str
-    duration_min: int
-    price: int
-    visit_fee: int
 
 
 class ProductChoice(BaseModel):
@@ -370,3 +461,6 @@ class ServiceList(BaseModel):
 class ProductList(BaseModel):
     items: list[Product]
     total: int
+
+
+OwnerCard.model_rebuild()  # Product is described after it

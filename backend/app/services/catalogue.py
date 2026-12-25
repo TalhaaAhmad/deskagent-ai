@@ -22,6 +22,12 @@ def list_products(db: Session, limit: int = 50, offset: int = 0) -> dict:
     return rows.page(db, Product, limit, offset)
 
 
+def products_by_id(db: Session, ids: list[int]) -> list[dict]:
+    """In this order. Unknown ones are left out."""
+    found = {row.id: rows.shape(row) for row in db.scalars(select(Product).where(Product.id.in_(ids)))}
+    return [found[id] for id in dict.fromkeys(ids) if id in found]
+
+
 def save_service(db: Session, values: dict, id: int | None = None) -> dict:
     """Add a service, or change one. The next message to the AI already has the new price."""
     return _save(db, Service, values, id)

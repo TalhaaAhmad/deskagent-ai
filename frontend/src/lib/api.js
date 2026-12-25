@@ -86,12 +86,13 @@ export const customer = {
     askLive(`/conversations/${chat.id}/messages/live`, { body: message, token: chat.token }, onStep),
   askForPerson: (chat) => post(`/conversations/${chat.id}/handover`, undefined, { token: chat.token }),
   confirmDraft: (chat, draftId, version) => post(`/drafts/${draftId}/confirm`, { version }, { token: chat.token }),
-  confirmChange: (chat, changeId) => post(`/changes/${changeId}/confirm`, undefined, { token: chat.token }),
+  // startAt: the new time, when the customer chooses it with this same button
+  confirmChange: (chat, changeId, startAt = null) =>
+    post(`/changes/${changeId}/confirm`, { start_at: startAt }, { token: chat.token }),
   catalogue: () => get("/catalogue"),
   slots: (serviceId, area, date) =>
     // free days from this date on, or from today
     get(`/slots${query({ service_id: serviceId, area, date })}`),
-  createDraft: (chat, draft) => post(`/conversations/${chat.id}/drafts`, draft, { token: chat.token }),
 };
 
 export const auth = {
@@ -124,8 +125,7 @@ export const owner = {
   addTechnician: (technician) => post("/owner/technicians", technician),
   editTechnician: (id, changes) => patch(`/owner/technicians/${id}`, changes),
   availability: (from, to) => get(`/owner/availability${query({ from, to })}`),
-  addAvailability: (entry) => post("/owner/availability", entry),
-  removeAvailability: (id) => request("DELETE", `/owner/availability/${id}`),
+  setDays: (days) => request("PUT", "/owner/availability/days", { body: days }),
   faqs: () => get("/owner/faqs?limit=100"),
   addFaq: (faq) => post("/owner/faqs", faq),
   editFaq: (id, changes) => patch(`/owner/faqs/${id}`, changes),

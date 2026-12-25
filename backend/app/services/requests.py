@@ -303,7 +303,9 @@ def list_requests(
     db: Session, step: str | None = None, search: str | None = None, limit: int = 50, offset: int = 0
 ) -> dict:
     where = [Request.status != "draft"]
-    if step:
+    if step == "you":  # everything that waits for the owner
+        where.append(STEP.in_(["assign", "pack"]))
+    elif step:
         where.append(STEP == step)
     if words := (search or "").strip():
         matches = [
@@ -429,7 +431,7 @@ def save_draft(db: Session, conversation_id: int, draft: dict) -> dict:
             customer.area = area
             start = clean_start(booking.get("start_at"))
             end = start and start + timedelta(minutes=service.duration_min)
-            if start and area:
+            if start:
                 slots.check_free(db, service.skill, area, start, end)
             saved = whole.booking or Booking(request_id=request.id)
             saved.service_id, saved.price, saved.visit_fee = service.id, service.price, service.visit_fee
@@ -471,9 +473,29 @@ def set_details(db: Session, conversation_id: int, customer: dict, problem: str)
         return None
     booking = draft["booking"]
     if booking:
-        moved = customer["area"] != draft["customer"]["area"]  # the chosen time may not be free there
-        booking = {**booking, "problem": problem, "start_at": None if moved else booking["start_at"]}
-    return save_draft(db, conversation_id, {**draft, "customer": customer, "booking": booking})
+        booking = {**booking, "problem": problem or booking["problem"]}
+    draft = {**draft, "customer": customer, "booking": booking}
+    try:
+        return save_draft(db, conversation_id, draft)
+    except ApiError as found:
+        if found.code != "slot_taken":
+            raise
+        # The chosen time isn't free in this area. Keep the rest, and ask for the time again.
+        return save_draft(db, conversation_id, {**draft, "booking": {**booking, "start_at": None}})
+
+
+def set_service(db: Session, conversation_id: int, service_id: int) -> dict:
+    """What the customer chose from the list of services. The details and products in the draft stay."""
+    draft = open_draft(db, conversation_id) or {"customer": {}, "order_items": []}
+    booking = {"service_id": service_id, "start_at": None, "problem": ""}
+    return save_draft(db, conversation_id, {**draft, "booking": booking})
+
+
+def set_products(db: Session, conversation_id: int, items: list[dict]) -> dict:
+    """What the customer chose from the list of products. A visit that is already in the draft stays."""
+    draft = open_draft(db, conversation_id) or {"customer": {}, "booking": None, "order_items": []}
+    chosen = {item["product_id"]: item for item in [*draft["order_items"], *items]}
+    return save_draft(db, conversation_id, {**draft, "order_items": list(chosen.values())})
 
 
 def set_quantity(db: Session, conversation_id: int, product_id: int, quantity: int) -> dict | None:

@@ -14,8 +14,8 @@ from tests.helpers import at, confirm, new_chat
 from tests.test_agent import Script
 
 
-def say(text, *suggestions):
-    return {"reply_to_owner": {"text": text, "suggestions": list(suggestions)}}
+def say(text, *suggestions, **more):
+    return {"reply_to_owner": {"text": text, "suggestions": list(suggestions), **more}}
 
 
 def use(db, name, **args):
@@ -147,3 +147,59 @@ def test_only_the_owner_can_ask(visitor):
 def test_no_tool_of_the_owners_ai_changes_anything():
     names = set(owner_tools.TOOLS)
     assert names == {"get_day", "find_requests", "get_request", "list_chats", "read_chat", "get_figures", "prepare_actions"}
+
+
+# What the owner sees under the answer: the AI chooses it, and the server fills it in
+
+
+def shown(client, **show):
+    lines, _ = ask(client, say("Dekhein.", **show))
+    return lines[-1]["reply"]["card"]
+
+
+def test_the_team_card_shows_a_day_and_who_can_take_the_open_visits(client, db):
+    mine = confirm(db, at(9))
+    requests.assign(db, mine["id"], 1, mine["version"])
+    waiting = confirm(db, at(15))
+    team = shown(client, show="team", day="2026-12-24")["team"]
+    people = {person["name"]: person["parts"] for person in team["people"]}
+    assert (team["opens_at"], team["closes_at"]) == (at(9), at(18))
+    assert people["Bilal"] == [
+        {"start_at": at(9), "end_at": at(10, 30), "visit": "AC service"},
+        {"start_at": at(10, 30), "end_at": at(18), "visit": None},
+    ]
+    assert people["Imran"] == [{"start_at": at(9), "end_at": at(13), "visit": None}]
+    [visit] = team["to_assign"]
+    assert visit["id"] == waiting["id"] and [person["name"] for person in visit["free"]] == ["Bilal", "Usman"]
+
+
+def test_the_other_cards_come_from_the_database(client, db):
+    order = confirm(db, service_id=None, items={1: 2})
+    assert [row["id"] for row in shown(client, show="orders")["orders"]] == [order["id"]]
+    assert [p["stock"] for p in shown(client, show="stock", ids=[2, 1])["stock"]] == [14, 4]
+    assert shown(client, show="requests", ids=[order["id"], 999])["requests"][0]["reference"] == order["reference"]
+    figures = shown(client, show="figures", first="2026-12-21", last="2026-12-23")["figures"]
+    assert figures["sales"] == {"requests": 1, "total": 2400} and figures["best_products"][0]["sold"] == 2
+    assert shown(client) is None
+
+
+@pytest.mark.parametrize("wrong", [{"show": "team"}, {"show": "figures"}, {"show": "stock", "ids": [999]}, {"show": "requests"}])
+def test_a_card_that_cannot_be_filled_is_sent_back(client, wrong):
+    lines, script = ask(client, say("Dekhein.", **wrong), say("Theek hai."))
+    assert lines[-1]["reply"]["text"] == "Theek hai." and "Nobody saw this reply" in script.seen[-1]["result"]["error"]["message"]
+
+
+def test_moving_a_visit_is_prepared_and_says_who_still_goes(client, db):
+    visit = confirm(db, at(9))
+    visit = requests.assign(db, visit["id"], 2, visit["version"])  # Imran, who leaves at 1 pm
+    move = {"type": "move", "request_id": visit["id"]}
+    _, desk = prepare(db, {**move, "new_start_at": at(11)})
+    [action] = desk.actions
+    assert (action["start_at"], action["new_start_at"], action["technician"]["name"]) == (at(9), at(11), "Imran")
+    [late] = prepare(db, {**move, "new_start_at": at(15)})[1].actions
+    assert late["technician"] is None and late["before"]["name"] == "Imran"
+    for code, start in (("invalid_input", None), ("not_allowed_now", at(9)), ("slot_taken", at(17))):
+        assert prepare(db, {**move, "new_start_at": start})[0]["error"]["code"] == code
+    changes = {"version": action["version"], "start_at": action["new_start_at"]}
+    moved = client.patch(f"/api/owner/requests/{visit['id']}", json=changes).json()
+    assert moved["booking"]["start_at"] == at(11) and moved["technician"]["name"] == "Imran"

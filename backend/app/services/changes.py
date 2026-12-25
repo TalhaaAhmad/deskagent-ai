@@ -61,9 +61,16 @@ def _shape(change: Change, request: dict) -> dict:
         "summary": request["summary"],
         "skill": request["skill"],
         "type": change.type,
+        "service_id": request["service_id"],  # these two are for the server, to look for free times
+        "area": request["area"],
         "old_start_at": request["start_at"],
         "new_start_at": times.to_api(change.new_start_at),
     }
+
+
+def for_customer(change: dict | None) -> dict | None:
+    """Errors aren't checked against a shape, so leave out here what only the server needs."""
+    return change and {key: value for key, value in change.items() if key not in ("service_id", "area")}
 
 
 def propose(
@@ -75,7 +82,10 @@ def propose(
     new_start_at: str | None,
     wrong: int = 0,
 ) -> dict:
-    """Prepare a new time or a cancellation. Nothing changes until the customer presses Confirm."""
+    """Prepare a new time or a cancellation. Nothing changes until the customer presses Confirm.
+
+    Without a new time, the customer still has to choose one, and that button confirms it.
+    """
     [request] = find(db, conversation_id, reference, phone, wrong)
     if request["status"] != "confirmed":
         raise ApiError("not_allowed_now", f"This request is already {request['status']}.")
@@ -84,9 +94,8 @@ def propose(
         if not request["start_at"]:
             raise ApiError("not_allowed_now", "This order has no visit to move.")
         start = requests.clean_start(new_start_at)
-        if start is None:
-            raise ApiError("invalid_input", "Which time? Use check_slots first.", {"new_start_at": "Choose a time."})
-        requests.check_new_time(db, request["id"], start)
+        if start:
+            requests.check_new_time(db, request["id"], start)
     with transaction(db):
         change = Change(
             request_id=request["id"],
@@ -129,10 +138,10 @@ def _words(change: Change, request: dict) -> str:
     return f"Waqt badal gaya. Booking {number} ab {when:%A} {when.day} {when:%B}, {clock} par hai."
 
 
-def confirm(db: Session, change_id: int) -> tuple[dict, int]:
+def confirm(db: Session, change_id: int, start_at: str | None = None) -> tuple[dict, int]:
     """Do what was proposed, or change nothing. Safe to call twice. Only the customer's button may call this.
 
-    Returns the request, and the id of the message that tells the customer.
+    start_at is only for a change that was prepared without a time. Returns the request, and the id of the message that tells the customer.
     """
     with transaction(db, lock=True):
         change = db.get(Change, change_id, with_for_update=True)
@@ -141,6 +150,9 @@ def confirm(db: Session, change_id: int) -> tuple[dict, int]:
         elif change.type == "cancel":
             request = requests.cancel_inside(db, change.request_id, change.request_version)
         else:
+            change.new_start_at = change.new_start_at or requests.clean_start(start_at)
+            if change.new_start_at is None:
+                raise ApiError("invalid_input", "Pehle naya waqt chunein.", {"start_at": "Choose a time."})
             request = requests.move_inside(db, change.request_id, change.request_version, change.new_start_at)
         same = select(Message.id).where(Message.conversation_id == change.conversation_id, Message.sender == "system")
         text = _words(change, request)

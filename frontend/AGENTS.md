@@ -7,10 +7,9 @@ Next.js with Tailwind CSS, in JavaScript. It runs at `http://127.0.0.1:3000` and
 | Address | Page | Folder | Built |
 |---|---|---|---|
 | `/` | Customer chat | `src/app/` | Yes |
-| `/form` | Backup form, for when the AI is down | `src/app/form/` | Yes |
+| `/form` | The chat without the AI, with taps alone | `src/app/form/` | Yes |
 | `/login` | Owner sign-in | `src/app/login/` | Yes |
-| `/owner` | Today | `src/app/owner/` | Yes |
-| `/owner/assistant` | The owner's AI | `src/app/owner/assistant/` | Yes |
+| `/owner` | Home, with the owner's AI | `src/app/owner/` | Yes |
 | `/owner/requests` | Requests | `src/app/owner/requests/` | Yes |
 | `/owner/chats` | Chats | `src/app/owner/chats/` | Yes |
 | `/owner/catalogue` | Catalogue | `src/app/owner/catalogue/` | Yes |
@@ -24,7 +23,7 @@ Each folder has an `AGENTS.md` with what the page does and its API contract.
 2. Copy how `src/app/owner/catalogue/page.js` works.
 3. Get data only through `src/lib/api.js`. Never call `fetch` in a page.
 4. Show money and times with `src/lib/format.js`.
-5. Use `src/components/ui/` for buttons, fields, chips and icons, and `src/components/owner/EditForm.js` for a form that adds or edits something.
+5. Use `src/components/ui/` for buttons, fields and icons, `src/components/owner/Split.js` for a list with details, and `EditForm.js` for a form that adds or edits something. `src/components/AGENTS.md` lists them.
 6. If the backend endpoint isn't ready, use sample data in the exact shape of `docs/API.md`, and remove it afterwards.
 
 ## Every page must handle
@@ -32,7 +31,7 @@ Each folder has an `AGENTS.md` with what the page does and its API contract.
 - **Loading:** say what is loading.
 - **Nothing to show:** say so in plain words.
 - **An error:** show `error.message` and a way to try again. Show `error.fields` beside the matching inputs.
-- **A phone screen:** tables scroll sideways inside their own box, never the whole page.
+- **A phone, a tablet and a computer:** try 375, 768 and 1280 pixels. The page itself never scrolls sideways.
 - **A slow request:** disable the button while it runs, so nothing is sent twice.
 
 ## Rules
