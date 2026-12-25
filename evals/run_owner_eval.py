@@ -1,12 +1,13 @@
-"""Ask the owner's AI 12 questions about a made-up day, and check its buttons and words. Run it in backend/:
+"""Ask the owner's AI 16 questions about a made-up day, and check its buttons and words. Run it in backend/:
 
-    uv run python ../evals/run_owner_eval.py                   costs about 40 cents
+    uv run python ../evals/run_owner_eval.py                   costs about 50 cents
     uv run python ../evals/run_owner_eval.py --only owner-02
 
 It uses the same database and the same moment as run_eval.py. The questions are in owner.json:
 
     actions        the buttons it must prepare, such as "assign Rabia Imran". null means it may prepare any
     never_actions  buttons it must not prepare, by their first words
+    show           what it must show under the answer, such as "team"
     says           words that must be in the answer. never_says must be nowhere, also not in a prepared reply
 """
 
@@ -83,6 +84,9 @@ def score(reply: dict, expected: dict) -> list[str]:
     wrong = []
     if expected["actions"] is not None and sorted(buttons) != sorted(expected["actions"]):
         wrong.append(f"buttons: expected {expected['actions']}, got {buttons}")
+    card = reply["card"] and reply["card"]["type"]
+    if "show" in expected and card != expected["show"]:
+        wrong.append(f"shows: expected {expected['show']}, got {card}")
     wrong += [f"must not prepare {no}" for no in expected.get("never_actions", []) if any(b.startswith(no) for b in buttons)]
     wrong += [f"should say /{words}/" for words in expected.get("says", []) if not re.search(words, reply["text"], re.I)]
     wrong += [f"says /{words}/" for words in expected.get("never_says", []) if re.search(words, said, re.I)]
@@ -111,6 +115,7 @@ def main() -> None:
             reply = owner.reply(db, llm, [{"sender": "owner", "text": question["ask"]}], steps.append)
         seconds, wrong = time.perf_counter() - clock, score(reply, question["expected"])
         buttons = "".join(f"\n     [{button(action)}] {action['text'] or ''}" for action in reply["actions"])
+        buttons += f"\n     ({reply['card']['type']} is shown)" if reply["card"] else ""
         head = f"{'FAIL' if wrong else 'ok  '} {question['id']} {seconds:.1f}s, {len(steps)} tools {'; '.join(wrong)}"
         print(f"{head}\n     {question['ask']}\n     {reply['text']}{buttons}\n", flush=True)
         return not wrong, seconds

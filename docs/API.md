@@ -47,6 +47,7 @@ To change anything here, tell the other two people first, then edit this file, t
 | POST | `/api/owner/technicians` | Add a technician | Sun |
 | PATCH | `/api/owner/technicians/{id}` | Edit a technician | Sun |
 | GET | `/api/owner/availability` | Working hours and time off | Sun |
+| PUT | `/api/owner/availability/days` | Set the hours of whole days | Sun |
 | POST | `/api/owner/availability` | Add working hours or time off | Sun |
 | DELETE | `/api/owner/availability/{id}` | Remove an entry | Sun |
 | GET | `/api/owner/faqs` | List approved answers | Sun |
@@ -492,7 +493,7 @@ The first day with free times from `date` on, and the working days after it: up 
 
 | Filter | Values |
 |---|---|
-| `step` | `assign`, `pack`, `finish`, `done`. The same as `next_step` |
+| `step` | `assign`, `pack`, `finish`, `done`, the same as `next_step`. `you` is `assign` and `pack` together |
 | `search` | Name, phone or reference |
 
 Drafts are never listed. Newest first.
@@ -704,6 +705,19 @@ A technician with a visit ahead can't be paused, or lose the skill or area it ne
 - Hours that overlap other hours, or time off that overlaps other time off, return `not_allowed_now`. Remove the old entry first.
 - `GET` takes up to 62 days, with `from` and `to` included.
 
+### PUT `/api/owner/availability/days`
+
+What the Schedule page uses. Each of these technicians gets these hours, and nothing else, on every day from `first` to `last`. `hours: null` is a day off.
+
+```json
+{ "technician_ids": [2], "first": "2026-12-24", "last": "2026-12-24", "hours": { "start": "09:00", "end": "13:00" } }
+```
+
+- Everything is saved, or nothing. A visit outside the new hours returns `technician_busy`.
+- Sundays are left out, unless `first` and `last` are the same day.
+- Time off that lasts longer keeps its other days.
+- Returns `items` and `total` for these days, as `GET` does.
+
 ### Approved answers
 
 ```json
@@ -775,6 +789,7 @@ The answer is one JSON object on each line, as in `/messages/live`. The last one
 {
   "reply": {
     "text": "Only Rabia (2405) has nobody. The button assigns Usman, who is free all day.",
+    "card": null,
     "actions": [
       {
         "type": "assign",
@@ -785,7 +800,11 @@ The answer is one JSON object on each line, as in `/messages/live`. The last one
         "text": null,
         "title": "Rabia, Request 2405",
         "detail": "AC gas refill",
-        "start_at": "2026-12-24T13:30:00+05:00"
+        "skill": "ac",
+        "area": "Hayatabad",
+        "start_at": "2026-12-24T13:30:00+05:00",
+        "new_start_at": null,
+        "before": null
       }
     ],
     "suggestions": ["Which orders need packing?"]
@@ -793,7 +812,17 @@ The answer is one JSON object on each line, as in `/messages/live`. The last one
 }
 ```
 
-**An action has done nothing yet.** Show it as a button that calls the usual endpoint: `/technician`, `/pack`, `/status`, or `/take-over` and `/messages` for a `reply`. That endpoint checks everything again.
+**An action has done nothing yet.** Show it as a button that calls the usual endpoint: `/technician`, `/pack`, `/status`, `PATCH /requests/{id}` for a `move`, or `/take-over` and `/messages` for a `reply`. That endpoint checks everything again. For a `move`, `before` is who goes now, and `technician` who still goes at the new time.
+
+**A card** is what the AI chose to show. The server fills it in, and only the field that `type` names is set:
+
+| `type` | Field | Holds |
+|---|---|---|
+| `team` | `team` | One day: `date`, `opens_at`, `closes_at`, `people` with their free and booked `parts`, and `to_assign`: visits nobody has, with who is `free` |
+| `orders` | `orders` | Orders to pack, as in Today |
+| `stock` | `stock` | Products, as in the catalogue |
+| `requests` | `requests` | Requests, as in the list |
+| `figures` | `figures` | `first`, `last`, `sales`, `completed`, `cancelled`, `best_services` and `best_products` |
 
 ## 9. Tools the AI can use
 
@@ -827,8 +856,8 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 | `list_chats` | | The newest chats, and why one waits |
 | `read_chat` | `conversation_id` | Its last 30 messages, the customer's details and requests |
 | `get_figures` | `first`, `last` | Sales, cancellations, best services and products, chats |
-| `prepare_actions` | Up to ten: `assign`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
-| `reply_to_owner` | `text`, `suggestions` | Ends the turn |
+| `prepare_actions` | Up to ten: `assign`, `move`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
+| `reply_to_owner` | `text`, `show` with `day`, `first`, `last` or `ids`, `suggestions` | Ends the turn. `show` is the card: `team`, `orders`, `stock`, `requests`, `figures` or `nothing` |
 
 No tool changes anything. A prepared action holds facts from the database, never the AI's words, except the text of a reply.
 
@@ -869,10 +898,9 @@ The full tables are in `backend/app/db/models.py`.
 |---|---|
 | Customer chat | Catalogue, conversations, messages, handover, draft confirm, change confirm |
 | Requests | Request list and detail, technicians, assign, edit, status, pack |
-| Catalogue | Services, products, add and edit |
+| Catalogue | Services, products, FAQs, add and edit |
 | Sign in | Login, logout, me |
-| Today | Today, pack |
-| Assistant | Assistant, and the endpoints of its buttons |
+| Home | Today, assistant, and the endpoints of their buttons |
 | Chats | Owner conversations and actions |
-| Schedule | Technicians, availability, FAQs |
+| Schedule | Technicians, availability |
 | Booking without the AI (`/form`) | The same as the customer chat, with taps alone |

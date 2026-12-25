@@ -303,7 +303,9 @@ def list_requests(
     db: Session, step: str | None = None, search: str | None = None, limit: int = 50, offset: int = 0
 ) -> dict:
     where = [Request.status != "draft"]
-    if step:
+    if step == "you":  # everything that waits for the owner
+        where.append(STEP.in_(["assign", "pack"]))
+    elif step:
         where.append(STEP == step)
     if words := (search or "").strip():
         matches = [

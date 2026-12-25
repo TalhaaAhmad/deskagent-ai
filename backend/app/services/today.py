@@ -18,6 +18,37 @@ def _is_off(hours: list[Availability]) -> bool:
     return all(any(o.start_at <= h.start_at and h.end_at <= o.end_at for o in off) for h in hours if not h.blocked)
 
 
+def team(db: Session, on: date) -> dict:
+    """One day of every technician, as free and booked parts, and the visits that nobody has yet."""
+    begins, ends = times.day_range(on)
+    visits = [requests.today_row(whole) for whole in requests.visits_between(db, begins, ends)]
+    people = slots.working_on(db, on)
+    working = [hours for _, all_hours in people for hours in all_hours if not hours.blocked]
+    nobody = [visit for visit in visits if visit["next_step"] == "assign"]
+    free = slots.free_for(db, [_wanted(visit) for visit in nobody])
+    rows = []
+    for person, hours in people:
+        mine = [visit for visit in visits if visit["technician"] and visit["technician"]["id"] == person.id]
+        busy = [(times.from_api(visit["start_at"]), times.from_api(visit["end_at"])) for visit in mine]
+        parts = [
+            {"start_at": times.to_api(start), "end_at": times.to_api(end), "visit": None}
+            for start, end in slots.free_spans(hours, busy)
+        ] + [{"start_at": v["start_at"], "end_at": v["end_at"], "visit": v["summary"]} for v in mine]
+        rows.append({"id": person.id, "name": person.name, "parts": sorted(parts, key=lambda part: part["start_at"])})
+    return {
+        "date": on.isoformat(),
+        "opens_at": times.to_api(min((h.start_at for h in working), default=None)),
+        "closes_at": times.to_api(max((h.end_at for h in working), default=None)),
+        "people": rows,
+        "to_assign": [{**visit, "free": free[visit["id"]]} for visit in nobody],
+    }
+
+
+def _wanted(visit: dict) -> slots.Wanted:
+    start, end = times.from_api(visit["start_at"]), times.from_api(visit["end_at"])
+    return slots.Wanted(visit["id"], visit["skill"], visit["area"], start, end)
+
+
 def get(db: Session, day: date | None = None) -> dict:
     today = times.now().date()
     day = day or today

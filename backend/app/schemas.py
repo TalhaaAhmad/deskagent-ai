@@ -280,10 +280,72 @@ class Today(BaseModel):
     waiting_chats: list[ChatRow]
 
 
-class PreparedAction(BaseModel):
-    """A button the owner's AI prepared. It calls the same endpoint as the dashboard's own button."""
+class PartOfDay(BaseModel):
+    """visit is what is booked, or null while the technician is free."""
 
-    type: Literal["assign", "pack", "complete", "cancel", "reply"]
+    start_at: str
+    end_at: str
+    visit: str | None
+
+
+class PersonDay(BaseModel):
+    id: int
+    name: str
+    parts: list[PartOfDay]
+
+
+class TeamDay(BaseModel):
+    date: str
+    opens_at: str | None
+    closes_at: str | None
+    people: list[PersonDay]
+    to_assign: list[VisitToAssign]
+
+
+class Sales(BaseModel):
+    requests: int
+    total: int
+
+
+class BestService(BaseModel):
+    name: str
+    visits: int
+    total: int
+
+
+class BestProduct(BaseModel):
+    name: str
+    sold: int
+    total: int
+
+
+class Figures(BaseModel):
+    first: str
+    last: str
+    sales: Sales
+    completed: Sales
+    cancelled: Sales
+    best_services: list[BestService]
+    best_products: list[BestProduct]
+
+
+class OwnerCard(BaseModel):
+    """What the owner sees and can press under the AI's answer. The AI chooses it, and the server fills it in.
+    Only the field that type names is set."""
+
+    type: Literal["team", "orders", "stock", "requests", "figures"]
+    team: TeamDay | None = None
+    orders: list[TodayRow] = []
+    stock: list["Product"] = []
+    requests: list[RequestRow] = []
+    figures: Figures | None = None
+
+
+class PreparedAction(BaseModel):
+    """A button the owner's AI prepared. It calls the same endpoint as the dashboard's own button.
+    For move, before is who goes now, and technician who still goes at the new time."""
+
+    type: Literal["assign", "move", "pack", "complete", "cancel", "reply"]
     request_id: int | None
     version: int | None
     conversation_id: int | None
@@ -291,11 +353,16 @@ class PreparedAction(BaseModel):
     text: str | None
     title: str
     detail: str
+    skill: str | None = None
+    area: str | None = None
     start_at: str | None
+    new_start_at: str | None = None
+    before: TechnicianName | None = None
 
 
 class AssistantReply(BaseModel):
     text: str
+    card: OwnerCard | None = None
     actions: list[PreparedAction]
     suggestions: list[str]
 
@@ -394,3 +461,6 @@ class ServiceList(BaseModel):
 class ProductList(BaseModel):
     items: list[Product]
     total: int
+
+
+OwnerCard.model_rebuild()  # Product is described after it

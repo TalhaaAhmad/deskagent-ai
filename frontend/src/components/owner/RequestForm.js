@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import EditForm, { Together } from "@/components/owner/EditForm";
+import Drawing from "@/components/ui/Drawing";
 import Field from "@/components/ui/Field";
-import KindBadge from "@/components/ui/KindBadge";
 import { owner } from "@/lib/api";
 import { changes } from "@/lib/forms";
 
@@ -55,9 +55,8 @@ export default function RequestForm({ request, onSaved, onClose }) {
 
   return (
     <EditForm
-      back="Requests"
-      title={`${customer.name}, no. ${request.reference}`}
-      badge={<KindBadge kind={booking?.skill} name={items[0]?.product_name} className="size-[52px]" />}
+      title={`${customer.name}, ${request.reference}`}
+      picture={<Drawing skill={booking?.skill} name={booking?.service_name ?? items[0]?.product_name} size={52} />}
       onSave={submit}
       onClose={onClose}
     >
@@ -78,7 +77,7 @@ export default function RequestForm({ request, onSaved, onClose }) {
                 />
               </Together>
               {request.technician && (
-                <p className="pt-1.5 text-grey">
+                <p className="pt-1.5 text-sm text-grey">
                   If {request.technician.name} is busy then, you will be asked to assign again.
                 </p>
               )}
@@ -118,7 +117,7 @@ export default function RequestForm({ request, onSaved, onClose }) {
                 </Field>
               )}
             </Together>
-            <p className="pt-1.5 text-grey">
+            <p className="pt-1.5 text-sm text-grey">
               {packed
                 ? "The order is packed, so its products can't change."
                 : `${items.length ? "0 takes a product out. " : ""}The total updates when you save.`}
