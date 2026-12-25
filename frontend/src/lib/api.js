@@ -12,6 +12,13 @@ export class ApiError extends Error {
   }
 }
 
+/** To /login, and back here afterwards unless comeBack is false. */
+export function goToSignIn({ comeBack = true } = {}) {
+  const here = encodeURIComponent(window.location.pathname + window.location.search);
+  // Not the router: a completely new page leaves nothing about customers in the browser's memory.
+  window.location.assign(comeBack ? `/login?next=${here}` : "/login");
+}
+
 async function request(method, path, { body, token } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -23,6 +30,7 @@ async function request(method, path, { body, token } = {}) {
   } catch {
     throw new ApiError(0, null);
   }
+  if (response.status === 401 && path.startsWith("/owner")) goToSignIn(); // the session ended
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null) throw new ApiError(response.status, data);
@@ -38,6 +46,9 @@ function query(filters = {}) {
 const get = (path, options) => request("GET", path, options);
 const post = (path, body, options) => request("POST", path, { body, ...options });
 const patch = (path, body) => request("PATCH", path, { body });
+
+/** Sent on window after the owner changes a request or a chat, so the menu can count again. */
+export const OWNER_CHANGED = "deskagent:owner-changed";
 
 // chat is { id, token }, from startChat. Keep it in the browser.
 export const customer = {
@@ -88,7 +99,7 @@ export const owner = {
   addFaq: (faq) => post("/owner/faqs", faq),
   editFaq: (id, changes) => patch(`/owner/faqs/${id}`, changes),
 
-  chats: (status) => get(`/owner/conversations${query({ status })}`),
+  chats: (filters) => get(`/owner/conversations${query(filters)}`),
   chat: (id, after) => get(`/owner/conversations/${id}${query({ after })}`),
   takeOver: (id) => post(`/owner/conversations/${id}/take-over`),
   giveBack: (id) => post(`/owner/conversations/${id}/give-back`),
