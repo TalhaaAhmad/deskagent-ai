@@ -1,7 +1,7 @@
 """The one interface to any AI provider. Nothing outside this folder knows which one is used."""
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Protocol
 
 
 @dataclass
@@ -17,6 +17,8 @@ class LLMReply:
 
     text: str = ""
     tool_calls: list[ToolCall] = field(default_factory=list)
+    tokens: dict[str, int] = field(default_factory=dict)  # input, cache_write, cache_read, output
+    raw: Any = None  # the provider's own version of this reply. Send it back unchanged
 
 
 class AIUnavailable(Exception):
@@ -24,12 +26,13 @@ class AIUnavailable(Exception):
 
 
 class LLM(Protocol):
-    def reply(self, system: str, messages: list[dict], tools: list[dict]) -> LLMReply:
-        """messages is a list of:
+    def reply(self, system: list[str], messages: list[dict], tools: list[dict]) -> LLMReply:
+        """system is our rules first, which never change, then what is true now. messages is a list of:
 
         {"role": "customer", "text": "..."}
-        {"role": "ai", "text": "...", "tool_calls": [ToolCall, ...]}
+        {"role": "ai", "text": "...", "tool_calls": [ToolCall, ...], "raw": ...}
         {"role": "tool", "tool_call_id": "...", "name": "...", "result": {...}}
+        {"role": "note", "text": "..."}   from our own checks, never from the customer
 
         tools is a list of {"name", "description", "parameters"}, where parameters is a JSON schema.
         """

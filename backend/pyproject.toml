@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.25.0",
     "fastapi>=0.168.4",
     "psycopg[binary]>=3.3.10",
     "python-dotenv>=1.2.4",
@@ -16,8 +17,11 @@ dependencies = [
 dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# With -n, tests that open many connections share one worker. Supabase allows few connections.
+addopts = "--dist loadgroup"
