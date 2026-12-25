@@ -14,9 +14,10 @@ To change anything here, tell the other two people first, then edit this file, t
 | POST | `/api/conversations` | Start a chat | Sun |
 | GET | `/api/conversations/{id}` | Reload a chat or get new messages | Sun |
 | POST | `/api/conversations/{id}/messages` | Send a message or choose a time | Sun |
+| POST | `/api/conversations/{id}/messages/live` | The same, and hear what the AI is doing meanwhile | Sun |
 | POST | `/api/conversations/{id}/handover` | Talk to a person | Sun |
 | POST | `/api/drafts/{id}/confirm` | Confirm a booking, an order or both | Sun |
-| POST | `/api/changes/{id}/confirm` | Confirm a new time or a cancellation | Later |
+| POST | `/api/changes/{id}/confirm` | Confirm a new time or a cancellation | Sun |
 | GET | `/api/catalogue` | Active services, products and areas, for the home screen and forms | Sun |
 | GET | `/api/slots` | Free times for the backup form | Later |
 | POST | `/api/conversations/{id}/drafts` | Create a draft from the backup form | Later |
@@ -250,15 +251,15 @@ When the customer taps a time, send the words they tapped and an action:
 }
 ```
 
-Anything the customer taps is an `action`. Code answers it, so it is quick and never asks the AI. `text` is what the chat shows.
+Anything the customer taps is an `action`. Code saves it, and the AI goes on from there. `text` is what the chat shows.
 
 | `action.type` | Other fields | What it does |
 |---|---|---|
-| `choose_slot` | `start_at` | Puts this time in the draft |
+| `choose_slot` | `start_at` | Puts this time in the draft. Without a draft, the AI uses it for the booking that moves |
 | `details` | `customer` (`name`, `phone`, `area`, `address`), `problem` | Saves the details form |
-| `set_quantity` | `product_id`, `quantity` | Changes a quantity. 0 removes the product |
-| `change_time` | | Shows the free times again |
-| `to_person` | | Hands the chat to a person, for example to move or cancel a confirmed booking |
+| `set_quantity` | `product_id`, `quantity` | Changes a quantity. 0 removes the product. `message` is `null`: the AI isn't asked |
+| `change_time` | | Shows the free times again. `message` is `null` too |
+| `to_person` | | Hands the chat to a person, without asking the AI |
 
 After `invalid_input` or `out_of_stock` from `details` or `set_quantity`, nothing is saved, not even the message.
 
@@ -286,9 +287,13 @@ Response `200`
     { "date": "2026-12-25", "slots": [] }
   ],
   "draft": null,
-  "change": null
+  "change": null,
+  "suggestions": [],
+  "form": false
 }
 ```
+
+The AI chooses what to show under its message, and code checks that it can be shown. `suggestions` holds up to four short answers to tap: send the words as an ordinary message. `form` is `true` when the AI offers the details form.
 
 `days` holds up to four working days, starting with the first one that has free times. A day with no `slots` is full or closed. `draft` is the open draft in every state except `confirmed` and `handed_over`, and `null` when there is none.
 
@@ -296,10 +301,10 @@ Response `200`
 
 | `state` | Show |
 |---|---|
-| `collecting` | Reply, and the details form when `draft.missing` has a name, phone, area or address |
+| `collecting` | Reply and its `suggestions`, or the details form when `form` is `true` |
 | `choosing_slot` | Reply, the `days` and their times |
 | `reviewing` | Reply and the `draft` with Confirm and Change |
-| `reviewing_change` | Reply and the `change` with Confirm (Later) |
+| `reviewing_change` | Reply and the `change`, with a button to confirm it |
 | `confirmed` | Reply and the confirmed request |
 | `handed_over` | Reply and "A person will contact you" |
 
@@ -309,6 +314,17 @@ Response `200`
 - After `confirmed`, a new message can start another request in the same chat.
 
 Errors: `invalid_input`, `too_many_requests`, `ai_unavailable`. After `ai_unavailable`, send the same `client_message_id` again to retry.
+
+### POST `/api/conversations/{id}/messages/live`
+
+The same request. The answer is one JSON object on each line, sent as it happens:
+
+```text
+{"step": "Khali waqt dekhe ja rahe hain"}
+{"reply": { ... the response above ... }}
+```
+
+An error is the last line instead: `{"status": 503, "error": { ... }}`. The reply comes whole, because its prices are checked before anyone sees it.
 
 ### GET `/api/conversations/{id}`
 
@@ -322,6 +338,8 @@ Optional: `?after=33` returns only messages with a higher ID. The chat page call
   "days": [],
   "draft": null,
   "change": null,
+  "suggestions": [],
+  "form": false,
   "request": null
 }
 ```
@@ -398,7 +416,7 @@ Errors: `draft_changed`, `draft_incomplete`, `price_changed`, `slot_taken`, `out
 }
 ```
 
-### POST `/api/changes/{id}/confirm` (Later)
+### POST `/api/changes/{id}/confirm`
 
 The AI proposes the change in the chat, in this shape:
 
@@ -407,15 +425,17 @@ The AI proposes the change in the chat, in this shape:
   "id": 4,
   "request_id": 17,
   "reference": "2417",
+  "summary": "AC service, Gree remote",
+  "skill": "ac",
   "type": "reschedule",
   "old_start_at": "2026-12-24T15:00:00+05:00",
   "new_start_at": "2026-12-26T10:00:00+05:00"
 }
 ```
 
-`type` is `reschedule` or `cancel`. For `cancel`, `new_start_at` is `null`. There is no request body. The response matches draft confirm. Cancelling frees the time and returns unpacked stock.
+`type` is `reschedule` or `cancel`. For `cancel`, `new_start_at` is `null`. There is no request body. The response matches draft confirm. The time is checked again inside the locked transaction. The technician stays if they are free at the new time. Cancelling frees the time and returns unpacked stock.
 
-Errors: `slot_taken`, `request_changed`, `not_allowed_now`.
+Errors: `slot_taken`, `request_changed`, `not_allowed_now`. Nothing changed, and `state` is `collecting`.
 
 ### Backup form (Later)
 
@@ -695,6 +715,7 @@ Waiting chats come first, with danger at the top and then whoever has waited lon
       "last_message_at": "2026-12-23T13:06:00+05:00",
       "status": "waiting",
       "handover_reason": "danger",
+      "handover_summary": "Possible danger. The customer wrote: AC se jalne ki boo aa rahi hai",
       "waiting_since": "2026-12-23T13:06:00+05:00"
     }
   ],
@@ -706,6 +727,7 @@ Waiting chats come first, with danger at the top and then whoever has waited lon
 - `customer_name` is `null` until the customer gives it. `last_message` is the customer's own.
 - `status`: `waiting` for a person, `person` (someone took over), `ai`, or `finished` (the AI's chat ended with a booking).
 - `handover_reason`: `danger`, `unclear`, `customer_asked`, `unusual_request`, or `null`.
+- `handover_summary`: what the AI tells the team, in English, or `null`.
 
 ### GET `/api/owner/conversations/{id}`
 
@@ -725,21 +747,22 @@ The list fields above, plus `customer`, `messages` and `requests`: up to five re
 
 These are Python functions, not web addresses. Each returns `{ "ok": true, "data": ... }` or `{ "ok": false, "error": { "code": "...", "message": "..." } }`.
 
-| Tool | Input | `data` | When |
-|---|---|---|---|
-| `search_catalog` | `query`, `kind` (`service`, `product`, `any`) | Matching items with `id`, `name`, `kind`, `size` and `exact`. `exact` is false for items that only share a word with the message | Sun |
-| `get_price` | `kind`, `id` | `price`, `visit_fee` (0 for products) | Sun |
-| `check_slots` | `service_id`, `area`, `date` | List of `start_at`, `end_at` | Sun |
-| `check_stock` | `product_id`, `quantity` | `available` (true or false), `stock` | Sun |
-| `create_draft` | The whole draft: `customer`, `booking`, `order_items` | A Draft, including `missing` | Sun |
-| `hand_to_person` | `reason` | `state` | Sun |
-| `find_request` | `reference`, `phone` | A short request, only if both match | Later |
-| `propose_change` | `request_id`, `type`, `new_start_at` | A change to show the customer | Later |
-| `search_faqs` | `query` | Matching approved answers | Later |
+| Tool | Input | `data` |
+|---|---|---|
+| `create_draft` | The whole draft: `customer`, `booking`, `order_items` | A Draft, including `missing`. Also `free_times` when only the time is missing, or when the time isn't free |
+| `check_slots` | `service_id`, `area`, `date` | Up to four working days with every free start time |
+| `quote` | `service_ids`, `order_items` | Each price, and the exact `total`. Saves nothing |
+| `search_help` | `query` | The closest approved answers: payment, warranty, delivery, and safe checks at home for a fault |
+| `find_requests` | `reference`, `phone`, both optional | The requests of this chat. For any other, the reference **and** the phone must match |
+| `propose_change` | `reference`, `phone`, `type`, `new_start_at` | A Change to show the customer |
+| `hand_to_person` | `reason`, `summary` | `state`. The team reads the summary |
+| `reply_to_customer` | `text`, `show`, `suggestions` | Ends the turn. `show` is `nothing`, `times`, `summary`, `details_form` or `change` |
 
+- The AI doesn't search the catalogue: every service and product, with its price and stock, is in its instructions.
 - `create_draft` always sends the whole draft. The server updates the open draft in that chat instead of making another.
 - No tool accepts a price, a discount or a total.
-- **The AI has no confirm tool.** Only the customer's Confirm button can call the confirm endpoints.
+- **The AI has no confirm tool.** Only the customer's buttons can call the confirm endpoints.
+- After 5 wrong lookups in an hour, for a chat or a phone number, `find_requests` and `propose_change` answer `too_many_requests`. Reference numbers follow each other, so they are easy to guess.
 - The server adds the conversation ID itself. The AI can't choose it.
 
 ## 10. When is a time free?
@@ -766,10 +789,10 @@ PLANNER.md doesn't have these yet:
 | `services` | `skill`, `updated_at` | Sun |
 | `products` | `updated_at` | Sun |
 | `requests` | `version`, `order_status` | Sun |
-| `conversations` | `token_hash`, `state`, `handover_reason` | Sun |
+| `conversations` | `token_hash`, `state`, `handover_reason`, `handover_summary` | Sun |
 | `messages` | `client_message_id` (unique in each chat), `response` (the JSON reply, for a repeated ID) | Sun |
 | `bookings` | `price`, `visit_fee` (as shown to the customer, to notice `price_changed`) | Sun |
-| New table `changes` | `id`, `request_id`, `conversation_id`, `type`, `new_start_at`, `request_version`, `confirmed_at` | Later |
+| New table `changes` | `id`, `request_id`, `conversation_id`, `type`, `new_start_at`, `request_version`, `confirmed_at` | Sun |
 
 The full tables are in `backend/app/db/models.py`.
 

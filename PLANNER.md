@@ -35,15 +35,17 @@ send reference number, notify owner
 
 | Tool | Job | AI can call it? |
 |---|---|---|
-| `search_catalog` | Find services and products, including local names | Yes |
-| `get_price` | Current price and visit fee | Yes |
-| `check_slots` | Free slots for a service, area and date | Yes |
-| `check_stock` | Quantity available | Yes |
-| `create_draft` | Save an unconfirmed request and calculate the total | Yes |
+| `create_draft` | Save an unconfirmed request, calculate the total, and bring the free times | Yes |
+| `check_slots` | Free times for a service, area and date | Yes |
+| `quote` | The exact price of several things together | Yes |
+| `search_help` | Approved answers, and safe checks at home for a fault | Yes |
+| `find_requests` | Find requests of this chat, or by reference and phone number | Yes |
+| `propose_change` | Suggest a new time or a cancellation | Yes, but the customer must press the button |
+| `hand_to_person` | Pause the AI, and give the team a summary | Yes |
+| `reply_to_customer` | Answer, and choose what the customer sees next | Yes |
 | `confirm_request` | Make a confirmed draft final | No. Only the Confirm button does this |
-| `find_request` | Find a request by reference and phone number | Yes |
-| `propose_change` | Suggest a new time or a cancellation | Yes, but the customer must press Confirm |
-| `hand_to_person` | Pause the AI and alert the owner | Yes |
+
+The catalogue, with prices and stock, is part of the AI's instructions, so it needs no tool to search it.
 
 ## 4. Rules in code
 
@@ -110,7 +112,7 @@ deskagent-ai/
     src/components/    shared pieces
     src/lib/           server calls and formatting
   evals/
-    conversations/     the 50 test conversations
+    conversations/     the 60 test conversations
     run_eval.py
   docs/                API.md, design/, EVAL-RESULTS.md, DECISIONS.md
 ```
