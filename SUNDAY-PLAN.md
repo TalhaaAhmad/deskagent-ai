@@ -17,7 +17,7 @@ The last tag that works is what you submit. If a stage breaks near the deadline,
 
 ## Stack: keep it simple
 
-FastAPI, PostgreSQL on Supabase with Alembic, Next.js with Tailwind CSS for the "First design" screens, one LLM API, pytest.
+FastAPI, PostgreSQL on Supabase with Alembic, Next.js with Tailwind CSS for the "New design" screens in `docs/design/`, one LLM API, pytest.
 
 Use uv for backend packages and pnpm for frontend packages.
 

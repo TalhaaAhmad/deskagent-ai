@@ -24,7 +24,8 @@ Read this file, then the `AGENTS.md` in the folder you are changing.
 | Job | Command | Run it in |
 |---|---|---|
 | Set up and start everything | `python dev.py` | the main folder |
-| Test the backend | `uv run pytest` | `backend/` |
+| Score the AI with 50 conversations | `uv run python ../evals/run_eval.py` | `backend/` |
+| Test the backend | `uv run pytest -n 3` | `backend/` |
 | Update the database tables | `uv run alembic upgrade head` | `backend/` |
 | Add a backend package | `uv add <name>` | `backend/` |
 | Check the frontend | `pnpm lint`, `pnpm test`, `pnpm build` | `frontend/` |

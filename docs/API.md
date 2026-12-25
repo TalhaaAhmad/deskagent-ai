@@ -17,7 +17,7 @@ To change anything here, tell the other two people first, then edit this file, t
 | POST | `/api/conversations/{id}/handover` | Talk to a person | Sun |
 | POST | `/api/drafts/{id}/confirm` | Confirm a booking, an order or both | Sun |
 | POST | `/api/changes/{id}/confirm` | Confirm a new time or a cancellation | Later |
-| GET | `/api/catalogue` | Active services and products for the backup form | Later |
+| GET | `/api/catalogue` | Active services, products and areas, for the home screen and forms | Sun |
 | GET | `/api/slots` | Free times for the backup form | Later |
 | POST | `/api/conversations/{id}/drafts` | Create a draft from the backup form | Later |
 
@@ -31,13 +31,13 @@ To change anything here, tell the other two people first, then edit this file, t
 | PUT | `/api/owner/requests/{id}/technician` | Assign a technician | Sun |
 | GET | `/api/owner/services` | List services | Sun |
 | GET | `/api/owner/products` | List products | Sun |
-| POST | `/api/auth/login` | Sign in | Later |
-| POST | `/api/auth/logout` | Sign out | Later |
-| GET | `/api/auth/me` | Who is signed in? | Later |
-| GET | `/api/owner/today` | Visits, orders to pack and waiting chats | Later |
+| POST | `/api/auth/login` | Sign in | Sun |
+| POST | `/api/auth/logout` | Sign out | Sun |
+| GET | `/api/auth/me` | Who is signed in? | Sun |
+| GET | `/api/owner/today` | Visits, orders to pack and waiting chats | Sun |
 | PATCH | `/api/owner/requests/{id}` | Edit time, address or items | Later |
-| POST | `/api/owner/requests/{id}/status` | Complete or cancel | Later |
-| POST | `/api/owner/requests/{id}/pack` | Mark an order packed | Later |
+| POST | `/api/owner/requests/{id}/status` | Complete or cancel | Sun |
+| POST | `/api/owner/requests/{id}/pack` | Mark an order packed | Sun |
 | POST | `/api/owner/services` | Add a service | Later |
 | PATCH | `/api/owner/services/{id}` | Edit or pause a service | Later |
 | POST | `/api/owner/products` | Add a product | Later |
@@ -51,11 +51,11 @@ To change anything here, tell the other two people first, then edit this file, t
 | GET | `/api/owner/faqs` | List approved answers | Later |
 | POST | `/api/owner/faqs` | Add an answer | Later |
 | PATCH | `/api/owner/faqs/{id}` | Edit or pause an answer | Later |
-| GET | `/api/owner/conversations` | List chats | Later |
-| GET | `/api/owner/conversations/{id}` | Read one chat | Later |
-| POST | `/api/owner/conversations/{id}/take-over` | Pause the AI and reply yourself | Later |
-| POST | `/api/owner/conversations/{id}/give-back` | Let the AI reply again | Later |
-| POST | `/api/owner/conversations/{id}/messages` | Reply as a person | Later |
+| GET | `/api/owner/conversations` | List chats | Sun |
+| GET | `/api/owner/conversations/{id}` | Read one chat | Sun |
+| POST | `/api/owner/conversations/{id}/take-over` | Pause the AI and reply yourself | Sun |
+| POST | `/api/owner/conversations/{id}/give-back` | Let the AI reply again | Sun |
+| POST | `/api/owner/conversations/{id}/messages` | Reply as a person | Sun |
 
 ## 2. Rules for every endpoint
 
@@ -72,7 +72,6 @@ To change anything here, tell the other two people first, then edit this file, t
 
 - **Customer:** starting a chat returns a secret `token`. Send it as `X-Chat-Token` on every later customer call. A wrong token gets `404`, so nobody can discover other chats.
 - **Owner:** signing in sets a `session` cookie (`HttpOnly`, `SameSite=Lax`, and `Secure` when online). Without it, `/api/owner/...` returns `401`.
-- **Owner, until login is built in stage 2:** no login. Run it on your own laptop only (`127.0.0.1`).
 
 ### Errors
 
@@ -141,6 +140,7 @@ A draft is a row in `requests` with status `draft`, so `draft.id` and the later 
   "booking": {
     "service_id": 1,
     "service_name": "AC service",
+    "skill": "ac",
     "problem": "1.5 ton Gree",
     "start_at": "2026-12-24T15:00:00+05:00",
     "end_at": "2026-12-24T16:30:00+05:00",
@@ -177,6 +177,7 @@ The same fields as a draft without `missing`, plus these:
   "status": "confirmed",
   "type": "both",
   "needs": ["technician", "packing"],
+  "next_step": "assign",
   "order_status": "to_pack",
   "technician": null,
   "conversation_id": 9,
@@ -189,6 +190,7 @@ The same fields as a draft without `missing`, plus these:
 - `order_status`: `to_pack`, `packed`, or `null` for a visit only
 - `technician`: `null` or `{ "id": 1, "name": "Bilal" }`
 - `needs` is worked out by the server, not stored. It is `[]` for completed and cancelled requests.
+- `next_step` is the one thing the owner should do now: `assign` a technician, `pack` the order, `finish` (going ahead, then mark it completed) or `done`.
 
 ## 4. Customer endpoints
 
@@ -248,6 +250,18 @@ When the customer taps a time, send the words they tapped and an action:
 }
 ```
 
+Anything the customer taps is an `action`. Code answers it, so it is quick and never asks the AI. `text` is what the chat shows.
+
+| `action.type` | Other fields | What it does |
+|---|---|---|
+| `choose_slot` | `start_at` | Puts this time in the draft |
+| `details` | `customer` (`name`, `phone`, `area`, `address`), `problem` | Saves the details form |
+| `set_quantity` | `product_id`, `quantity` | Changes a quantity. 0 removes the product |
+| `change_time` | | Shows the free times again |
+| `to_person` | | Hands the chat to a person, for example to move or cancel a confirmed booking |
+
+After `invalid_input` or `out_of_stock` from `details` or `set_quantity`, nothing is saved, not even the message.
+
 - `text`: 1 to 1,000 characters.
 - `client_message_id`: a new random ID for each message. Sending the same ID again returns the first result, so a retry never repeats a message.
 
@@ -262,21 +276,28 @@ Response `200`
     "created_at": "2026-12-23T13:07:00+05:00"
   },
   "state": "choosing_slot",
-  "slots": [
-    { "start_at": "2026-12-24T10:00:00+05:00", "end_at": "2026-12-24T11:30:00+05:00" },
-    { "start_at": "2026-12-24T15:00:00+05:00", "end_at": "2026-12-24T16:30:00+05:00" }
+  "days": [
+    {
+      "date": "2026-12-24",
+      "slots": [
+        { "start_at": "2026-12-24T10:00:00+05:00", "end_at": "2026-12-24T11:30:00+05:00" }
+      ]
+    },
+    { "date": "2026-12-25", "slots": [] }
   ],
   "draft": null,
   "change": null
 }
 ```
 
+`days` holds up to four working days, starting with the first one that has free times. A day with no `slots` is full or closed. `draft` is the open draft in every state except `confirmed` and `handed_over`, and `null` when there is none.
+
 **The screen follows `state`:**
 
 | `state` | Show |
 |---|---|
-| `collecting` | Reply only |
-| `choosing_slot` | Reply and the `slots` buttons |
+| `collecting` | Reply, and the details form when `draft.missing` has a name, phone, area or address |
+| `choosing_slot` | Reply, the `days` and their times |
 | `reviewing` | Reply and the `draft` with Confirm and Change |
 | `reviewing_change` | Reply and the `change` with Confirm (Later) |
 | `confirmed` | Reply and the confirmed request |
@@ -291,21 +312,21 @@ Errors: `invalid_input`, `too_many_requests`, `ai_unavailable`. After `ai_unavai
 
 ### GET `/api/conversations/{id}`
 
-Optional: `?after=33` returns only messages with a higher ID. The chat page can call this every 3 seconds while a person is replying.
+Optional: `?after=33` returns only messages with a higher ID. The chat page calls this every 3 seconds while a person has the chat, and every 10 seconds otherwise, because a person can take over at any time.
 
 ```json
 {
   "id": 9,
   "state": "reviewing",
   "messages": [],
-  "slots": [],
+  "days": [],
   "draft": null,
   "change": null,
   "request": null
 }
 ```
 
-Fill `draft` when the state is `reviewing`, and `request` when it is `confirmed`.
+`request` is the last request confirmed in this chat, or `null`.
 
 ### POST `/api/conversations/{id}/handover`
 
@@ -356,16 +377,24 @@ Response `200`
 4. Reduce stock, save everything and create the reference.
 5. If any check fails, save nothing.
 
-Errors: `draft_changed`, `draft_incomplete`, `price_changed`, `slot_taken`, `out_of_stock`. These also return the new `state`, `slots` and `draft` beside `error`, so the screen can update. After `slot_taken`, `draft` is `null` until the customer picks another time; the server keeps the other details.
+While a person has the chat, confirming answers `not_allowed_now`.
+
+Errors: `draft_changed`, `draft_incomplete`, `price_changed`, `slot_taken`, `out_of_stock`. These also return the new `state`, `days` and `draft` beside `error`, so the screen can update. After `slot_taken`, the draft has no time until the customer picks another one.
 
 ```json
 {
   "error": { "code": "slot_taken", "message": "Ye waqt abhi book ho gaya hai.", "fields": {} },
   "state": "choosing_slot",
-  "slots": [
-    { "start_at": "2026-12-24T16:30:00+05:00", "end_at": "2026-12-24T18:00:00+05:00" }
+  "days": [
+    {
+      "date": "2026-12-24",
+      "slots": [
+        { "start_at": "2026-12-24T10:00:00+05:00", "end_at": "2026-12-24T11:30:00+05:00" }
+      ]
+    },
+    { "date": "2026-12-25", "slots": [] }
   ],
-  "draft": null
+  "draft": { "id": 17, "missing": ["start_at"] }
 }
 ```
 
@@ -395,11 +424,12 @@ Errors: `slot_taken`, `request_changed`, `not_allowed_now`.
 ```json
 {
   "services": [
-    { "id": 1, "name": "AC service", "duration_min": 90, "price": 2500, "visit_fee": 500 }
+    { "id": 1, "name": "AC service", "skill": "ac", "duration_min": 90, "price": 2500, "visit_fee": 500 }
   ],
   "products": [
     { "id": 1, "name": "Gree remote", "size": null, "price": 1200, "in_stock": true }
-  ]
+  ],
+  "areas": ["Gulbahar", "Hayatabad", "Saddar", "University Town"]
 }
 ```
 
@@ -436,9 +466,7 @@ Send `null` for `booking` or `[]` for `order_items`, but not both.
 
 | Filter | Values |
 |---|---|
-| `type` | `visit`, `order` (both include `both`) |
-| `status` | `confirmed`, `completed`, `cancelled` |
-| `needs` | `technician`, `packing` |
+| `step` | `assign`, `pack`, `finish`, `done`. The same as `next_step` |
 | `search` | Name, phone or reference |
 
 Drafts are never listed. Newest first.
@@ -451,15 +479,18 @@ Drafts are never listed. Newest first.
       "reference": "2417",
       "customer_name": "Ahmed",
       "summary": "AC service, Gree remote",
+      "skill": "ac",
       "type": "both",
       "start_at": "2026-12-24T15:00:00+05:00",
       "technician": null,
       "total": 4200,
       "status": "confirmed",
-      "needs": ["technician", "packing"]
+      "needs": ["technician", "packing"],
+      "next_step": "assign"
     }
   ],
-  "total": 1
+  "total": 1,
+  "counts": { "all": 1, "assign": 1, "pack": 0, "finish": 0, "done": 0 }
 }
 ```
 
@@ -497,15 +528,15 @@ Allowed fields: `start_at`, `address`, `phone`, `problem`, `order_items`. If the
 
 Errors: `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now`.
 
-### POST `/api/owner/requests/{id}/status` (Later)
+### POST `/api/owner/requests/{id}/status`
 
 ```json
 { "status": "completed", "version": 5 }
 ```
 
-`status` is `completed` or `cancelled`. Only a confirmed request can change. Returns the full Request.
+`status` is `completed` or `cancelled`. Only a confirmed request can change, and only one with nothing left to assign or pack can be completed. Cancelling frees the time and returns stock that isn't packed. Returns the full Request.
 
-### POST `/api/owner/requests/{id}/pack` (Later)
+### POST `/api/owner/requests/{id}/pack`
 
 ```json
 { "version": 5 }
@@ -513,19 +544,29 @@ Errors: `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now`.
 
 Changes `order_status` to `packed`. Returns the full Request.
 
-### GET `/api/owner/today?date=2026-12-23` (Later)
+### GET `/api/owner/today?date=2026-12-23`
+
+Without `date`, it is today.
 
 ```json
 {
   "date": "2026-12-23",
+  "is_today": true,
+  "opens_at": "2026-12-23T09:00:00+05:00",
+  "closes_at": "2026-12-23T18:00:00+05:00",
   "counts": { "visits": 8, "unassigned": 1, "orders_to_pack": 3, "waiting_chats": 2 },
+  "technicians": [{ "id": 1, "name": "Bilal", "skills": ["ac", "geyser"], "off": false }],
   "visits": [],
+  "to_assign": [],
   "orders_to_pack": [],
   "waiting_chats": []
 }
 ```
 
-`visits` and `orders_to_pack` use the request list shape. `waiting_chats` uses the chat list shape.
+- `opens_at` and `closes_at` are the first and last working hour of anyone that day, or `null` when nobody works. `off` is true for someone who doesn't work that day.
+- `visits` are that day's, completed ones too, without cancelled ones.
+- `to_assign`, `orders_to_pack` and `waiting_chats` don't depend on `date`. `to_assign` holds up to five visits from today on that nobody has, the soonest first, each with `free`: the technicians who can take it.
+- `waiting_chats` uses the chat list shape. The others use the request list shape, plus `version`, `area`, `end_at` and `parts` (the products in words).
 
 ## 6. Owner: catalogue
 
@@ -576,7 +617,7 @@ Changes `order_status` to `packed`. Returns the full Request.
 - To pause an item, send `{ "active": false }`. Nothing is deleted, because old requests still use it.
 - Prices and stock can't be negative.
 
-## 7. Owner: sign-in, schedule and answers (Later)
+## 7. Owner: sign-in, schedule and answers
 
 ### POST `/api/auth/login`
 
@@ -590,9 +631,9 @@ Response `200`, with the session cookie. `/api/auth/me` returns the same body. `
 { "id": 1, "name": "Owner", "email": "owner@example.com", "role": "owner" }
 ```
 
-After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether the email exists. There is no password reset in this version.
+After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether the email exists. A session lasts 12 hours, and a new password ends every older one. There is no password reset in this version: run `uv run python -m app.db.add_owner` in `backend/` again.
 
-### Technicians
+### Technicians (Later)
 
 ```json
 {
@@ -607,7 +648,7 @@ After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether
 
 `GET` returns `items` and `total`. `POST` and `PATCH` work like the catalogue.
 
-### Availability
+### Availability (Later)
 
 `GET /api/owner/availability?from=2026-12-21&to=2026-12-26` returns `items` and `total`. `POST` takes this shape without `id`:
 
@@ -625,7 +666,7 @@ After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether
 - For a holiday, add one blocked entry for each technician.
 - If time off overlaps an assigned visit, return `technician_busy`. Move the visit first.
 
-### Approved answers
+### Approved answers (Later)
 
 ```json
 {
@@ -638,11 +679,11 @@ After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether
 
 `GET` returns `items` and `total`. `POST` and `PATCH` work like the catalogue.
 
-## 8. Owner: chats (Later)
+## 8. Owner: chats
 
 ### GET `/api/owner/conversations`
 
-Filter with `status`: `ai`, `waiting`, `person`, `finished`. Waiting chats come first, with danger at the top.
+Waiting chats come first, with danger at the top and then whoever has waited longest. The rest are sorted by the newest message. A chat in which the customer never wrote isn't listed. `waiting` counts the chats that need a person.
 
 ```json
 {
@@ -651,27 +692,31 @@ Filter with `status`: `ai`, `waiting`, `person`, `finished`. Waiting chats come 
       "id": 11,
       "customer_name": "Sana",
       "last_message": "AC se jalne ki boo aa rahi hai",
+      "last_message_at": "2026-12-23T13:06:00+05:00",
       "status": "waiting",
       "handover_reason": "danger",
       "waiting_since": "2026-12-23T13:06:00+05:00"
     }
   ],
-  "total": 1
+  "total": 1,
+  "waiting": 1
 }
 ```
 
-`handover_reason`: `danger`, `unclear`, `customer_asked`, `unusual_request`, or `null`.
+- `customer_name` is `null` until the customer gives it. `last_message` is the customer's own.
+- `status`: `waiting` for a person, `person` (someone took over), `ai`, or `finished` (the AI's chat ended with a booking).
+- `handover_reason`: `danger`, `unclear`, `customer_asked`, `unusual_request`, or `null`.
 
 ### GET `/api/owner/conversations/{id}`
 
-The list fields above, plus `customer`, `messages` and `requests` (past requests in the list shape). It also accepts `?after=`.
+The list fields above, plus `customer`, `messages` and `requests`: up to five requests from this chat or the same phone number, in the request list shape. It also accepts `?after=`.
 
 ### Actions
 
 | Path | Body | Result |
 |---|---|---|
-| `/take-over` | None | `status` becomes `person` and the AI stays silent |
-| `/give-back` | None | `status` becomes `ai` |
+| `/take-over` | None | `status` becomes `person` and the AI stays silent. Works at any time |
+| `/give-back` | None | `status` becomes `ai`, and the customer's screen goes on where it was |
 | `/messages` | `{ "text": "..." }` | Returns `201` and the Message. Only works after take-over |
 
 `take-over` and `give-back` return the chat list shape. If another action is needed first, return `not_allowed_now`.
@@ -682,7 +727,7 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 
 | Tool | Input | `data` | When |
 |---|---|---|---|
-| `search_catalog` | `query`, `kind` (`service`, `product`, `any`) | Matching items with `id`, `name`, `kind`, `size` | Sun |
+| `search_catalog` | `query`, `kind` (`service`, `product`, `any`) | Matching items with `id`, `name`, `kind`, `size` and `exact`. `exact` is false for items that only share a word with the message | Sun |
 | `get_price` | `kind`, `id` | `price`, `visit_fee` (0 for products) | Sun |
 | `check_slots` | `service_id`, `area`, `date` | List of `start_at`, `end_at` | Sun |
 | `check_stock` | `product_id`, `quantity` | `available` (true or false), `stock` | Sun |
@@ -708,6 +753,8 @@ New visits start without a technician, so counting only assigned visits would al
 
 The visit must also **end** within working hours. With a 6:00 pm finish, a 90-minute visit can start at 4:30 pm at the latest.
 
+The times offered are one visit apart, from opening time: 9:00, 10:30, 12:00 and so on. A customer may also name any whole or half hour that is free.
+
 Two visits overlap when `start_a < end_b` and `start_b < end_a`. Confirm inside `transaction(db, lock=True)`, so two confirmations can't run together.
 
 ## 11. Columns to add to the database
@@ -730,7 +777,7 @@ The full tables are in `backend/app/db/models.py`.
 
 | Screen | Endpoints |
 |---|---|
-| Customer chat | Conversations, messages, handover, draft confirm, change confirm |
+| Customer chat | Catalogue, conversations, messages, handover, draft confirm, change confirm |
 | Requests | Request list and detail, technicians, assign, edit, status, pack |
 | Catalogue | Services, products, add and edit |
 | Sign in | Login, logout, me |

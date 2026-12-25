@@ -5,19 +5,21 @@ This folder turns a customer's message into a reply. The AI chooses tools and wo
 ## What happens to each message
 
 1. `danger.py` checks the text in code. Danger skips the AI, sends a fixed safety message and hands the chat over.
-2. `loop.py` lets the AI call tools, up to `MAX_STEPS`, until it has a reply.
-3. `checks.py` compares the draft with what the customer wrote. One failure gives the AI one retry. A second failure asks the customer.
-4. The route saves the reply and returns `ChatReply`.
+2. Whatever the customer taps (the details form, a time, + and -) is saved and answered in code. The AI isn't asked at all, except after the form when its last message had a question: the form may answer it.
+3. `loop.py` lets the AI call tools, up to `MAX_STEPS`, until it has a reply.
+4. `checks.py` refuses a draft with details the customer never wrote, and a reply with a made-up price or a false "confirmed". The AI gets one retry.
+5. The state comes from the draft, never from the AI. The reply and the state are saved together.
 
 ## Files
 
 | File | Holds | Built |
 |---|---|---|
-| `loop.py` | `answer(llm, db, conversation_id, messages)`. Raises `TooManySteps`, which must hand the chat over | Yes |
-| `tools.py` | The tools, their descriptions and the log | `search_catalog` only |
-| `prompts.py` | The system prompt | First version |
-| `danger.py` | `is_danger(text)` | |
-| `checks.py` | Checks for quantities, dates, items and phone numbers | |
+| `loop.py` | `answer(llm, db, chat, system, messages, known)`. Raises `TooManySteps`, which must hand the chat over | Yes |
+| `chat.py` | `reply(...)`: everything that happens to one customer message | Yes |
+| `tools.py` | The tools, their descriptions and the log | The six **Sun** tools |
+| `prompts.py` | The rules, which never change, and what is true now: the date, areas and draft | Yes |
+| `danger.py` | `is_danger(text)` and the fixed safety message | Yes |
+| `checks.py` | Compares the draft with what the customer wrote, and the reply's prices with what the tools returned | Yes |
 
 ## Tools
 
@@ -35,7 +37,7 @@ Each returns `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code", "me
 | `propose_change` | `request_id`, `type`, `new_start_at` | A Change | `changes.propose` |
 | `search_faqs` | `query` | Approved answers | `faqs.search` |
 
-To add a tool, write the function and add it to `TOOLS`. Its `description` is all the AI knows about it.
+To add a tool, write an `Input` class and a function, and add both to `TOOLS`. The class's docstring and fields are all the AI knows about it.
 
 ## Rules
 

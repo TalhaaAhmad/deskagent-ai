@@ -35,7 +35,7 @@ This is a course project. The business, customers and prices are sample data.
 | Frontend | Next.js, Tailwind CSS |
 | Backend | Python, FastAPI |
 | Database | PostgreSQL on Supabase, with SQLAlchemy and Alembic |
-| AI | An LLM API with tool calling, behind one interface |
+| AI | Claude, from Anthropic, with tool calling, behind one interface |
 | Tests | pytest and a 50-conversation test set |
 | Hosting | Runs on a laptop for the demo |
 
@@ -43,7 +43,7 @@ This is a course project. The business, customers and prices are sample data.
 
 You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org), [pnpm](https://pnpm.io/installation) and [PostgreSQL](https://www.postgresql.org/download/). uv installs the right Python for you. No AI key is needed.
 
-**1. The first time only,** create the databases on your computer. The tests need them even if you use Supabase. Enter the password you chose when you installed PostgreSQL:
+**1. The first time only,** create the databases on your computer. Skip this step if you use Supabase. Enter the password you chose when you installed PostgreSQL:
 
 ```bash
 psql -U postgres -h 127.0.0.1 -f backend/setup.sql
@@ -51,7 +51,7 @@ psql -U postgres -h 127.0.0.1 -f backend/setup.sql
 
 On Windows, if `psql` isn't found, use its full path, such as `"C:\Program Files\PostgreSQL\18\bin\psql"`.
 
-**2. To use the team's Supabase database,** copy `backend/.env.example` to `backend/.env` and follow the Supabase lines in it. Ask Talha for the address and password, and never send the password in a group chat or put it in Git. Skip this step to use the database on your own computer.
+**2. To use the team's Supabase database,** copy `backend/.env.example` to `backend/.env` and follow the Supabase lines in it. Ask Talha for the address and password, and never send the password in a group chat or put it in Git. Skip this step to use the database on your own computer. The tests empty their database, so they use a separate one called `deskagent_test`; see Tests in `backend/AGENTS.md`.
 
 **3. Every time,** start everything:
 
@@ -60,6 +60,13 @@ python dev.py
 ```
 
 This installs the packages, creates `backend/.venv` and the settings files, updates the database tables, loads the sample data and starts both servers. Press Ctrl+C to stop.
+
+**4. The first time only,** create your owner account. It asks for a password without showing it:
+
+```bash
+cd backend
+uv run python -m app.db.add_owner
+```
 
 | Open | Address |
 |---|---|
@@ -86,6 +93,8 @@ pnpm dev
 ```
 
 ### Tests
+
+`evals/` holds 50 test conversations, and [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) shows how many Claude got right.
 
 Run `uv run pytest` in `backend/`. Run `pnpm lint` and `pnpm test` in `frontend/`.
 
