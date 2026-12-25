@@ -18,10 +18,35 @@ const PAGES = [
   ["/owner/schedule", "Schedule", "calendar"],
 ];
 
+export function SignOut({ className = "", labelClass = "" }) {
+  const [failed, setFailed] = useState(false);
+  const words = failed ? "Sign out failed. Try again" : "Sign out";
+
+  async function signOut() {
+    try {
+      await auth.logout();
+      goToSignIn({ comeBack: false });
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      title={words}
+      onClick={signOut}
+      className={`flex min-h-[42px] items-center gap-[11px] rounded-[10px] text-left text-grey ${className}`}
+    >
+      <Icon name="leave" size={19} />
+      <span className={labelClass}>{words}</span>
+    </button>
+  );
+}
+
 /** Beside the page on a computer, only icons on a tablet, and a bar at the bottom of a phone. */
 export default function OwnerNav() {
   const path = usePathname();
-  const [failed, setFailed] = useState(false); // signing out
   const [waiting, setWaiting] = useState({}); // how many need the owner, for each page
 
   useEffect(() => {
@@ -44,17 +69,7 @@ export default function OwnerNav() {
     };
   }, [path]);
 
-  async function signOut() {
-    try {
-      await auth.logout();
-      goToSignIn({ comeBack: false });
-    } catch {
-      setFailed(true);
-    }
-  }
-
   const counted = PAGES.map(([href, name, icon]) => ({ href, name, icon, here: path === href, waits: waiting[name] ?? 0 }));
-  const signOutWords = failed ? "Sign out failed. Try again" : "Sign out";
   return (
     <>
       <header className="sticky top-0 hidden h-dvh flex-none flex-col gap-0.5 overflow-y-auto border-r border-line bg-side px-3 py-[22px] md:flex lg:w-56 lg:px-3.5">
@@ -84,15 +99,7 @@ export default function OwnerNav() {
             </Link>
           ))}
         </nav>
-        <button
-          type="button"
-          title={signOutWords}
-          onClick={signOut}
-          className="mt-[18px] flex min-h-[42px] items-center justify-center gap-[11px] rounded-[10px] px-3 text-left text-grey lg:justify-start"
-        >
-          <Icon name="leave" size={19} />
-          <span className="sr-only lg:not-sr-only">{signOutWords}</span>
-        </button>
+        <SignOut className="mt-[18px] justify-center px-3 lg:justify-start" labelClass="sr-only lg:not-sr-only" />
       </header>
 
       <nav

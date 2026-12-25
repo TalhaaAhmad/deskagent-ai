@@ -7,10 +7,9 @@ Next.js with Tailwind CSS, in JavaScript. It runs at `http://127.0.0.1:3000` and
 | Address | Page | Folder | Built |
 |---|---|---|---|
 | `/` | Customer chat | `src/app/` | Yes |
-| `/form` | Backup form, for when the AI is down | `src/app/form/` | Yes |
+| `/form` | The chat without the AI, with taps alone | `src/app/form/` | Yes |
 | `/login` | Owner sign-in | `src/app/login/` | Yes |
-| `/owner` | Today | `src/app/owner/` | Yes |
-| `/owner/assistant` | The owner's AI | `src/app/owner/assistant/` | Yes |
+| `/owner` | Home, with the owner's AI | `src/app/owner/` | Yes |
 | `/owner/requests` | Requests | `src/app/owner/requests/` | Yes |
 | `/owner/chats` | Chats | `src/app/owner/chats/` | Yes |
 | `/owner/catalogue` | Catalogue | `src/app/owner/catalogue/` | Yes |

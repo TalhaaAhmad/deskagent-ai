@@ -6,6 +6,7 @@ import { OrdersCard } from "@/components/owner/AnswerCards";
 import Ask from "@/components/owner/Ask";
 import { nameOf } from "@/components/owner/ChatList";
 import DayTimeline from "@/components/owner/DayTimeline";
+import { SignOut } from "@/components/owner/OwnerNav";
 import Button, { ButtonLink } from "@/components/ui/Button";
 import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
@@ -169,6 +170,8 @@ export default function HomePage() {
         {!day.visits.length && <p className="border-t border-line py-3.5 text-grey md:hidden">{inShort(day, now)}</p>}
         <DayTimeline day={day} now={now} />
       </section>
+      {/* The menu of a phone has no room for it. */}
+      <SignOut className="mt-8 md:hidden" />
     </div>
   );
 }

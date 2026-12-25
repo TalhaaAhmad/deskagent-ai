@@ -210,6 +210,7 @@ def _request_action(db: Session, action: Action, rows: dict[int, dict], free: di
         "start_at": row["start_at"],
         "end_at": row["end_at"],
         "new_start_at": new_start,
+        "before": row["technician"] if action.type == "move" else None,
     }
 
 

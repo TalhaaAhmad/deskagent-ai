@@ -196,7 +196,8 @@ def test_moving_a_visit_is_prepared_and_says_who_still_goes(client, db):
     _, desk = prepare(db, {**move, "new_start_at": at(11)})
     [action] = desk.actions
     assert (action["start_at"], action["new_start_at"], action["technician"]["name"]) == (at(9), at(11), "Imran")
-    assert prepare(db, {**move, "new_start_at": at(15)})[1].actions[0]["technician"] is None
+    [late] = prepare(db, {**move, "new_start_at": at(15)})[1].actions
+    assert late["technician"] is None and late["before"]["name"] == "Imran"
     for code, start in (("invalid_input", None), ("not_allowed_now", at(9)), ("slot_taken", at(17))):
         assert prepare(db, {**move, "new_start_at": start})[0]["error"]["code"] == code
     changes = {"version": action["version"], "start_at": action["new_start_at"]}

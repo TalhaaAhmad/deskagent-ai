@@ -54,7 +54,7 @@ function Grid({ day: { technicians, visits, opens_at: opens, closes_at: closes, 
   }
   const nobody = visits.filter((visit) => !visit.technician && visit.status !== "completed");
   return (
-    <div className="relative hidden overflow-x-auto md:block">
+    <div className="relative hidden overflow-x-auto overflow-y-hidden md:block">
       <div className="relative min-w-[760px]">
         <div aria-hidden="true" className="relative ml-[92px] h-[30px] text-sm text-grey tabular-nums">
           {hours.map((hour) => (

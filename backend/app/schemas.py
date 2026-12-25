@@ -343,7 +343,7 @@ class OwnerCard(BaseModel):
 
 class PreparedAction(BaseModel):
     """A button the owner's AI prepared. It calls the same endpoint as the dashboard's own button.
-    For move, technician is who still goes then, or null when somebody must be assigned again."""
+    For move, before is who goes now, and technician who still goes at the new time."""
 
     type: Literal["assign", "move", "pack", "complete", "cancel", "reply"]
     request_id: int | None
@@ -357,6 +357,7 @@ class PreparedAction(BaseModel):
     area: str | None = None
     start_at: str | None
     new_start_at: str | None = None
+    before: TechnicianName | None = None
 
 
 class AssistantReply(BaseModel):

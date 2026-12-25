@@ -105,7 +105,7 @@ export default function ActionCard({ action, result, onResult }) {
 }
 
 /** Now, then the new time, and who goes. */
-function NewTime({ action: { start_at: from, new_start_at: to, technician } }) {
+function NewTime({ action: { start_at: from, new_start_at: to, technician, before } }) {
   const sameDay = day(from) === day(to);
   const words = (at) => (sameDay ? time(at) : `${day(at).split(" ").slice(0, 2).join(" ")}, ${time(at)}`);
   return (
@@ -114,7 +114,11 @@ function NewTime({ action: { start_at: from, new_start_at: to, technician } }) {
       <Icon name="arrow" className="text-grey" />
       <Moment name="New time" words={words(to)} />
       <p className="flex-[1_1_100%] text-grey md:flex-[2_1_200px]">
-        {technician ? `${technician.name} is free then, so it fits.` : "Its technician isn’t free then, so you choose one again."}
+        {technician
+          ? `${technician.name} is free then, so it fits.`
+          : before
+            ? `${before.name} isn’t free then, so you choose somebody again.`
+            : "Nobody is assigned yet."}
       </p>
     </dl>
   );

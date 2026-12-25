@@ -13,11 +13,11 @@ import { BUSINESS } from "@/lib/brand";
 const SENT = 40; // the newest messages the AI gets
 const FIRST = ["Who is free tomorrow?", "What needs packing?", "What is running low?", "How much did we sell this week?"];
 const SHOWN = {
-  team: "The team's day is shown, with buttons to assign the open visits.",
-  orders: "The orders to pack are shown, each with its button.",
-  stock: "These products are shown with their stock.",
-  requests: "These requests are shown.",
-  figures: "The figures are shown.",
+  team: "The team's day was shown as it was then, with buttons to assign the open visits. The owner may have used them.",
+  orders: "The orders to pack were shown, each with its button. The owner may have used them.",
+  stock: "These products were shown with their stock. The owner may have corrected it.",
+  requests: "These requests were shown.",
+  figures: "The figures were shown.",
 };
 
 /** The conversation for the server, with what was shown and what happened to every prepared action. */
