@@ -1,12 +1,13 @@
-"""The functions the AI may call. See docs/API.md, section 9.
+"""What the AI can do. See docs/API.md, section 9.
 
 Every tool returns {"ok": true, "data": ...} or {"ok": false, "error": {"code": ..., "message": ...}}.
 There is no tool to confirm, and no tool accepts a price, a discount or a total.
 """
 
+import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
@@ -17,51 +18,28 @@ from app import times
 from app.agent import checks
 from app.db.models import ToolLog
 from app.errors import ApiError
-from app.services import catalogue, conversations, requests, slots, stock
+from app.services import changes, conversations, guide, requests, slots
+
+REPLY = "reply_to_customer"
 
 
 @dataclass
 class Chat:
-    """What the server knows about this chat. None of it comes from the AI."""
+    """What the server knows about this chat. The tools update it, and none of it comes from the AI."""
 
     id: int
     said: list[str]  # everything the customer wrote
+    draft: dict | None = None
+    customer: dict | None = None  # their details from an earlier request in this chat
+    days: list[dict] | None = None  # free times the AI looked up in this turn
+    change: dict | None = None  # a new time or a cancellation proposed in this turn
+    handed_over: str | None = None  # the reason
+    facts: set[str] = field(default_factory=set)  # what the AI may say has happened: confirmed, cancelled, moved
+    wrong_lookups: int = 0  # in this turn
 
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-
-class SearchCatalog(Input):
-    """Find services and products from the customer's words, including local names and small spelling mistakes. \
-One search with the whole message finds everything in it. exact is false for an item that only shares a word with the \
-message: it may be what the customer means, so ask if you aren't sure."""
-
-    query: str = Field(min_length=1, description="The customer's own words")
-    kind: Literal["service", "product", "any"] = "any"
-
-
-class GetPrice(Input):
-    """The current price of one item, and the visit fee for a service."""
-
-    kind: Literal["service", "product"]
-    id: int
-
-
-class CheckSlots(Input):
-    """Free times on a day. If that day is full, it returns the next day that has free times. \
-The app shows them to the customer as buttons."""
-
-    service_id: int
-    area: str
-    date: date
-
-
-class CheckStock(Input):
-    """Is there enough stock of a product?"""
-
-    product_id: int
-    quantity: int = Field(ge=1)
 
 
 class DraftCustomer(Input):
@@ -84,68 +62,188 @@ class DraftItem(Input):
 
 class CreateDraft(Input):
     """Save the whole request so far. Replaces the open draft. Returns it with the total and what is still missing. \
-It does not confirm anything."""
+When only the time is missing, it also returns the next free times. \
+It checks the stock and the time, and it does not confirm anything."""
 
-    customer: DraftCustomer
+    customer: DraftCustomer = DraftCustomer()
     booking: DraftBooking | None = Field(None, description="Null for an order without a visit")
     order_items: list[DraftItem] = []
 
 
+class CheckSlots(Input):
+    """Every free start time for a service in an area, from a day on: that day if it has any, and the next working days."""
+
+    service_id: int
+    area: str
+    date: date
+
+
+class Quote(Input):
+    """The exact price of several services and products together, with visit fees. Saves nothing."""
+
+    service_ids: list[int] = []
+    order_items: list[DraftItem] = []
+
+
+class SearchHelp(Input):
+    """Search the help guide: payment, areas, hours, warranty, delivery, returns, and safe checks at home for a fault. \
+Returns the closest approved answers, or none."""
+
+    query: str = Field(min_length=2, description="A few English words, such as: AC leaking water")
+
+
+class FindRequests(Input):
+    """Look up confirmed requests, with their time, technician and status. Without a reference, it returns the ones \
+from this chat. For any other, give the reference and the phone number the customer wrote."""
+
+    reference: str | None = None
+    phone: str | None = None
+
+
+class ProposeChange(Input):
+    """Prepare a new time or a cancellation for a confirmed request. Nothing changes until the customer presses the \
+button, so show the change afterwards."""
+
+    reference: str
+    phone: str | None = Field(None, description="Needed for a request that isn't from this chat")
+    type: Literal["reschedule", "cancel"]
+    new_start_at: str | None = Field(None, description="For reschedule. A free time from check_slots")
+
+
 class HandToPerson(Input):
-    """Give the chat to a person. You stop replying after this."""
+    """Give the chat to a person of the team. You stop answering after this turn."""
 
-    reason: Literal["unclear", "customer_asked", "unusual_request"]
-
-
-def _search_catalog(db: Session, chat: Chat, args: SearchCatalog):
-    return catalogue.search(db, args.query, args.kind)
+    reason: Literal["customer_asked", "unclear", "unusual_request", "danger"]
+    summary: str = Field(max_length=500, description="In English, for a colleague: what the customer wants and what is done")
 
 
-def _get_price(db: Session, chat: Chat, args: GetPrice):
-    return catalogue.get_price(db, args.kind, args.id)
+class ReplyToCustomer(Input):
+    """Your message to the customer, and what they see under it. Ends your turn."""
+
+    text: str = Field(min_length=1, max_length=1000)
+    show: Literal["nothing", "times", "summary", "details_form", "change"] = "nothing"
+    suggestions: list[str] = Field([], description="Up to four short answers the customer can tap")
 
 
-def _check_slots(db: Session, chat: Chat, args: CheckSlots):
-    return slots.next_free_slots(db, args.service_id, args.area, args.date)
-
-
-def _check_stock(db: Session, chat: Chat, args: CheckStock):
-    return stock.check(db, args.product_id, args.quantity)
+def _same_phone(chat: Chat, phone: str | None) -> None:
+    """The AI may only use a phone number that the customer wrote."""
+    clean = requests.clean_phone(phone) if phone else None
+    if phone and not any((clean or phone)[-10:] in re.sub(r"\D", "", text) for text in chat.said):
+        raise ApiError("invalid_input", "The customer didn't write this phone number. Ask for it.")
 
 
 def _create_draft(db: Session, chat: Chat, args: CreateDraft):
     draft = args.model_dump()
-    problems = checks.draft_problems(draft, requests.open_draft(db, chat.id), chat.said, times.now().date())
-    if problems:
+    before = chat.draft or {"customer": chat.customer}
+    if problems := checks.draft_problems(draft, before, chat.said, times.now().date()):
         raise ApiError("invalid_input", " ".join([*problems, "Nothing was saved. Correct it, or ask the customer."]))
-    return requests.save_draft(db, chat.id, draft)
+    try:
+        chat.draft = requests.save_draft(db, chat.id, draft)
+    except ApiError as problem:
+        if problem.code != "slot_taken":
+            raise
+        # Save the rest, and answer the next question at once: when is somebody free that day?
+        wanted = times.from_api(draft["booking"]["start_at"]).date()
+        chat.draft = requests.save_draft(db, chat.id, {**draft, "booking": {**draft["booking"], "start_at": None}})
+        free = _free_times(db, chat, chat.draft["booking"]["service_id"], chat.draft["customer"]["area"], wanted)
+        message = "That time isn't free. Everything else is saved."
+        raise ApiError("slot_taken", message, extra={"draft": chat.draft, "free_times": free}) from problem
+    if chat.draft["missing"] != ["start_at"]:
+        return chat.draft
+    # The time is the only question left, so save the AI a trip and answer it now.
+    booking, area = chat.draft["booking"], chat.draft["customer"]["area"]
+    day = date.fromisoformat(chat.days[0]["date"]) if chat.days else None  # keep the day the customer looks at
+    return {**chat.draft, "free_times": _free_times(db, chat, booking["service_id"], area, day)}
+
+
+def _check_slots(db: Session, chat: Chat, args: CheckSlots):
+    return _free_times(db, chat, args.service_id, args.area, args.date)
+
+
+def _free_times(db: Session, chat: Chat, service_id: int, area: str, day: date | None = None) -> list[dict]:
+    """For the AI, and remembered for the customer's buttons."""
+    found = slots.every_start(db, service_id, area, day)
+    chat.days = [{"date": day["date"], "slots": day["slots"]} for day in found]
+    return [
+        {"date": day["date"], "weekday": f"{date.fromisoformat(day['date']):%A}", "free_starts": day["starts"]}
+        for day in found
+    ]
+
+
+def _quote(db: Session, chat: Chat, args: Quote):
+    return requests.quote(db, args.service_ids, [item.model_dump() for item in args.order_items])
+
+
+def _search_help(db: Session, chat: Chat, args: SearchHelp):
+    return guide.search(db, args.query)
+
+
+def _find_requests(db: Session, chat: Chat, args: FindRequests):
+    _same_phone(chat, args.phone)
+    found = changes.find(db, chat.id, args.reference, args.phone, chat.wrong_lookups)
+    chat.facts |= {request["status"] for request in found}
+    return found
+
+
+def _propose_change(db: Session, chat: Chat, args: ProposeChange):
+    _same_phone(chat, args.phone)
+    try:
+        chat.change = changes.propose(
+            db, chat.id, args.reference, args.phone, args.type, args.new_start_at, chat.wrong_lookups
+        )
+    except ApiError as problem:
+        if problem.code != "slot_taken":
+            raise
+        [request] = changes.find(db, chat.id, args.reference, args.phone)
+        wanted = times.from_api(args.new_start_at).date()
+        free = _free_times(db, chat, request["service_id"], request["area"], wanted)
+        raise ApiError("slot_taken", "That time isn't free.", extra={"free_times": free}) from problem
+    return chat.change
 
 
 def _hand_to_person(db: Session, chat: Chat, args: HandToPerson):
-    conversations.hand_over(db, chat.id, args.reason)
+    conversations.hand_over(db, chat.id, args.reason, args.summary)
+    chat.handed_over = args.reason
     return {"state": "handed_over"}
 
 
 TOOLS: dict[str, tuple[Callable, type[Input]]] = {
-    "search_catalog": (_search_catalog, SearchCatalog),
-    "get_price": (_get_price, GetPrice),
-    "check_slots": (_check_slots, CheckSlots),
-    "check_stock": (_check_stock, CheckStock),
     "create_draft": (_create_draft, CreateDraft),
+    "check_slots": (_check_slots, CheckSlots),
+    "quote": (_quote, Quote),
+    "search_help": (_search_help, SearchHelp),
+    "find_requests": (_find_requests, FindRequests),
+    "propose_change": (_propose_change, ProposeChange),
     "hand_to_person": (_hand_to_person, HandToPerson),
+}
+
+# What the customer sees while a tool runs.
+STEPS = {
+    "create_draft": "Aap ki request tayyar ho rahi hai",
+    "check_slots": "Khali waqt dekhe ja rahe hain",
+    "quote": "Qeemat ka hisaab ho raha hai",
+    "search_help": "Guide mein dekha ja raha hai",
+    "find_requests": "Booking dhoondi ja rahi hai",
+    "propose_change": "Tabdeeli tayyar ho rahi hai",
+    "hand_to_person": "Team ko bataya ja raha hai",
 }
 
 
 def descriptions() -> list[dict]:
     """What the AI is told about each tool."""
+    models = {**{name: model for name, (_, model) in TOOLS.items()}, REPLY: ReplyToCustomer}
     return [
         {"name": name, "description": model.__doc__, "parameters": model.model_json_schema()}
-        for name, (_, model) in TOOLS.items()
+        for name, model in models.items()
     ]
 
 
-def _fail(code: str, message: str) -> dict:
+def fail(code: str, message: str) -> dict:
     return {"ok": False, "error": {"code": code, "message": message}}
+
+
+def explain(problem: ValidationError) -> str:
+    return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in problem.errors())
 
 
 def run(db: Session, chat: Chat, name: str, args: dict) -> tuple[dict, ToolLog]:
@@ -153,14 +251,14 @@ def run(db: Session, chat: Chat, name: str, args: dict) -> tuple[dict, ToolLog]:
     started = time.perf_counter()
     try:
         if name not in TOOLS:
-            result = _fail("not_found", f"There is no tool called {name}.")
+            result = fail("not_found", f"There is no tool called {name}.")
         else:
             function, model = TOOLS[name]
             result = {"ok": True, "data": function(db, chat, model.model_validate(args))}
     except ValidationError as problem:
-        wrong = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in problem.errors())
-        result = _fail("invalid_input", wrong)
+        result = fail("invalid_input", explain(problem))
     except ApiError as problem:
-        result = _fail(problem.code, problem.message)
+        result = fail(problem.code, problem.message) | ({"data": problem.extra} if problem.extra else {})
+        chat.wrong_lookups += problem.code == "not_found" and name in changes.LOOKUPS
     duration_ms = round((time.perf_counter() - started) * 1000)
     return result, ToolLog(conversation_id=chat.id, tool=name, input=args, result=result, duration_ms=duration_ms)
