@@ -226,6 +226,7 @@ class Turn:
     state: str
     has_draft: bool
     has_requests: bool
+    owner_note: str | None  # what the owner wants the AI to do in this chat
     messages: list[dict]  # the newest ones, oldest first
     is_saved: bool = False  # this message came before, and the AI failed then
     earlier_reply: dict | None = None  # it was already answered
@@ -237,7 +238,13 @@ def begin(db: Session, conversation_id: int, client_message_id: str) -> Turn:
         return exists().where(Request.conversation_id == conversation_id, where)
 
     chat = db.execute(
-        select(Conversation.status, Conversation.state, has(Request.status == "draft"), has(Request.status != "draft"))
+        select(
+            Conversation.status,
+            Conversation.state,
+            has(Request.status == "draft"),
+            has(Request.status != "draft"),
+            Conversation.owner_note,
+        )
         .where(Conversation.id == conversation_id)
     ).one()
     rows = db.execute(
@@ -309,6 +316,52 @@ def finish(
     return body
 
 
+# What the owner sends into a chat
+
+
+def offer(db: Session, conversation_id: int, text: str, draft: dict) -> str:
+    """The team's message with the draft under it. The customer goes on from there with the AI: a missing time or
+    address first, then the Confirm button. Returns the state."""
+    shown = screen(db, draft)
+    with transaction(db):
+        values = {"status": "ai", "state": shown["state"], "handover_reason": None, "handover_summary": None}
+        chat = update(Conversation).where(Conversation.id == conversation_id)
+        db.execute(chat.values(**values, handed_over_at=None, owner_note=None, prepared=None))
+        _add(db, conversation_id, "person", text)
+        # It answers the customer's newest message, so that is where a refresh finds the screen again.
+        newest = select(func.max(Message.id)).where(
+            Message.conversation_id == conversation_id, Message.sender == "customer"
+        )
+        body = {"message": None, **shown}
+        db.execute(update(Message).where(Message.id == newest.scalar_subquery()).values(response=body))
+    return shown["state"]
+
+
+def booked_by_owner(db: Session, conversation_id: int) -> None:
+    """The owner booked for the customer, so the chat goes on with the AI and shows the booking."""
+    with transaction(db):
+        nothing = {"handover_reason": None, "handover_summary": None, "handed_over_at": None, "prepared": None}
+        chat = update(Conversation).where(Conversation.id == conversation_id)
+        db.execute(chat.values(status="ai", state="confirmed", **nothing))
+
+
+def accept_offer(db: Session, conversation_id: int, client_message_id: str, draft: dict) -> dict:
+    """The customer wrote a clear yes to what the owner offered. The same as the Confirm button."""
+    try:
+        body = _confirmed(db, conversation_id, draft["id"], draft["version"])
+    except ApiError as problem:
+        if problem.code not in FIXABLE:
+            raise
+        shown = _after_failure(db, conversation_id, problem)
+        in_chat = problem.code in SAID  # as the app's own message
+        return finish(db, conversation_id, client_message_id, None if in_chat else problem.message, shown)
+    body = {"message": body["message"], **_show("confirmed", None, request=body["request"])}
+    with transaction(db):
+        mine = (Message.conversation_id == conversation_id, Message.client_message_id == client_message_id)
+        db.execute(update(Message).where(*mine).values(response=body), execution_options={"synchronize_session": False})
+    return body
+
+
 # Handing over to a person
 
 
@@ -343,7 +396,8 @@ def ask_for_person(db: Session, conversation_id: int) -> dict:
 
 # The Confirm button
 
-FIXABLE = ("draft_changed", "draft_incomplete", "price_changed", "slot_taken", "out_of_stock")
+SAID = ("price_changed", "slot_taken", "out_of_stock")  # the chat itself says what happened
+FIXABLE = ("draft_changed", "draft_incomplete", *SAID)
 
 
 def confirm_draft(db: Session, draft_id: int, version: int, token: str | None) -> dict:
@@ -352,11 +406,15 @@ def confirm_draft(db: Session, draft_id: int, version: int, token: str | None) -
     if handled_by(db, conversation_id) != "ai":
         raise ApiError("not_allowed_now", "Hamari team is chat ko dekh rahi hai. Woh aap se rabta karegi.")
     try:
-        request = requests.confirm(db, draft_id, version)
+        return _confirmed(db, conversation_id, draft_id, version)
     except ApiError as problem:
         if problem.code in FIXABLE:
             problem.extra = _after_failure(db, conversation_id, problem)
         raise
+
+
+def _confirmed(db: Session, conversation_id: int, draft_id: int, version: int) -> dict:
+    request = requests.confirm(db, draft_id, version)
     message = db.scalar(
         select(Message)
         .where(Message.conversation_id == conversation_id, Message.sender == "system")
@@ -382,7 +440,7 @@ def _after_failure(db: Session, conversation_id: int, problem: ApiError) -> dict
         shown = _show("collecting", None)
     with transaction(db):
         db.get(Conversation, conversation_id).state = shown["state"]
-        if problem.code in ("price_changed", "slot_taken", "out_of_stock"):
+        if problem.code in SAID:
             _add(db, conversation_id, "system", problem.message)
     return shown
 

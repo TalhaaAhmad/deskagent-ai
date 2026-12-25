@@ -93,6 +93,25 @@ def get_chat(db: Session, conversation_id: int, after: int = 0) -> dict:
     }
 
 
+def keep_prepared(db: Session, conversation_id: int, prepared: dict | None) -> None:
+    """What the owner's AI suggests for this chat, until the owner approves it, drops it or answers."""
+    with transaction(db):
+        chat = db.get(Conversation, conversation_id, with_for_update=True, populate_existing=True)
+        if chat and (prepared is None or chat.status in ("waiting", "person")):
+            chat.prepared = prepared
+
+
+def list_prepared(db: Session) -> list[dict]:
+    query, last = _chats()
+    waits = Conversation.status.in_(["waiting", "person"]) & Conversation.prepared.is_not(None)
+    rows = db.execute(query.where(waits).order_by(last.c.created_at.desc()).limit(20))
+    return [
+        {"conversation_id": row.Conversation.id, "customer_name": row.Customer and row.Customer.name}
+        | {"last_message": row.text, **row.Conversation.prepared}
+        for row in rows
+    ]
+
+
 def take_over(db: Session, conversation_id: int) -> dict:
     """The AI stays silent from now on, also if it was about to answer. Safe to call twice."""
     _find(db, conversation_id)
@@ -102,8 +121,9 @@ def take_over(db: Session, conversation_id: int) -> dict:
     return _row(_find(db, conversation_id))
 
 
-def give_back(db: Session, conversation_id: int) -> dict:
-    """The AI answers the customer's next message, and the customer's screen goes on where it was."""
+def give_back(db: Session, conversation_id: int, note: str | None = None) -> dict:
+    """The AI answers the customer's next message, and the customer's screen goes on where it was.
+    note is what the owner wants it to do."""
     _find(db, conversation_id)
     state = conversations.screen(db, requests.open_draft(db, conversation_id))["state"]
     with transaction(db):
@@ -111,7 +131,8 @@ def give_back(db: Session, conversation_id: int) -> dict:
         if chat.status not in ("waiting", "person"):
             raise ApiError("not_allowed_now", "The AI already has this chat.")
         chat.status, chat.state = "ai", state
-        chat.handover_reason = chat.handover_summary = chat.handed_over_at = None
+        chat.handover_reason = chat.handover_summary = chat.handed_over_at = chat.prepared = None
+        chat.owner_note = note
     return _row(_find(db, conversation_id))
 
 
@@ -123,6 +144,7 @@ def reply(db: Session, conversation_id: int, text: str) -> dict:
             raise ApiError("not_found", "This chat doesn't exist.")
         if chat.status != "person":
             raise ApiError("not_allowed_now", "Take over the chat before you reply.")
+        chat.prepared = None  # it was for the message before
         message = Message(conversation_id=conversation_id, sender="person", text=text)
         db.add(message)
         db.flush()
