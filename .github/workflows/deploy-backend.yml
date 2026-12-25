@@ -1,0 +1,53 @@
+# Every push to main: test, build the image, and run it on the server in AWS.
+# Vercel deploys the website by itself on the same push. See docs/DEPLOY.md
+name: Deploy the backend
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-backend # one at a time, in order
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  deploy:
+    needs: check
+    # Skipped until the variables of docs/DEPLOY.md are there, and never from another branch.
+    if: vars.AWS_ROLE_ARN != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # to sign in to AWS without keys
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: true
+          provenance: false # one plain image, so the "newest five" rule counts right
+          tags: ${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run it on the server
+        run: bash deploy/deploy.sh
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+          DOMAIN: ${{ vars.BACKEND_DOMAIN }}
+          ACME_EMAIL: ${{ vars.ACME_EMAIL }}
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
