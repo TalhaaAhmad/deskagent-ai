@@ -21,14 +21,16 @@ export function goToSignIn({ comeBack = true } = {}) {
   window.location.assign(comeBack ? `/login?next=${here}` : "/login");
 }
 
-/** The response itself. A missing connection is an ApiError with status 0. */
+/** The response itself. A missing connection is an ApiError with status 0. Goes to sign in when the session ended. */
 async function call(method, path, { body, token } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["X-Chat-Token"] = token;
 
   try {
-    return await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
+    const response = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
+    if (response.status === 401 && path.startsWith("/owner")) goToSignIn();
+    return response;
   } catch {
     throw new ApiError(0, null);
   }
@@ -38,7 +40,6 @@ async function request(method, path, options) {
   let response = await call(method, path, options);
   // The website lost its connection to the backend. Reading again is harmless, so try once more.
   if (method === "GET" && response.status === 500 && !isJson(response)) response = await call(method, path, options);
-  if (response.status === 401 && path.startsWith("/owner")) goToSignIn(); // the session ended
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null) throw new ApiError(response.status, data);
@@ -47,9 +48,9 @@ async function request(method, path, options) {
 
 const isJson = (response) => response.headers.get("Content-Type")?.includes("json") ?? false;
 
-/** Send a message. onStep hears in a few words what the AI is doing, until the reply is ready. */
-async function sendLive(chat, message, onStep) {
-  const response = await call("POST", `/conversations/${chat.id}/messages/live`, { body: message, token: chat.token });
+/** Ask an AI. onStep hears in a few words what it is doing, until the reply is ready. */
+async function askLive(path, options, onStep) {
+  const response = await call("POST", path, options);
   if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
   try {
     for await (const line of readLines(response.body)) {
@@ -81,7 +82,8 @@ export const customer = {
   health: () => get("/health"),
   startChat: (channel = "web") => post("/conversations", { channel }),
   getChat: (chat, after) => get(`/conversations/${chat.id}${query({ after })}`, { token: chat.token }),
-  sendMessage: sendLive,
+  sendMessage: (chat, message, onStep) =>
+    askLive(`/conversations/${chat.id}/messages/live`, { body: message, token: chat.token }, onStep),
   askForPerson: (chat) => post(`/conversations/${chat.id}/handover`, undefined, { token: chat.token }),
   confirmDraft: (chat, draftId, version) => post(`/drafts/${draftId}/confirm`, { version }, { token: chat.token }),
   confirmChange: (chat, changeId) => post(`/changes/${changeId}/confirm`, undefined, { token: chat.token }),
@@ -98,6 +100,7 @@ export const auth = {
 
 export const owner = {
   today: (date) => get(`/owner/today${query({ date })}`),
+  ask: (messages, onStep) => askLive("/owner/assistant/live", { body: { messages } }, onStep),
 
   requests: (filters) => get(`/owner/requests${query(filters)}`),
   request: (id) => get(`/owner/requests/${id}`),
