@@ -103,7 +103,12 @@ export const auth = {
 
 export const owner = {
   today: (date) => get(`/owner/today${query({ date })}`),
-  ask: (messages, onStep) => askLive("/owner/assistant/live", { body: { messages } }, onStep),
+  // page is { name, id }: what the owner has open
+  ask: (messages, page, onStep) => askLive("/owner/assistant/live", { body: { messages, page } }, onStep),
+  // plan is { steps, shown }, as the AI prepared it. This is the owner's yes to it
+  approve: (plan) => post("/owner/assistant/approve", plan),
+  prepared: () => get("/owner/assistant/prepared"),
+  dropPrepared: (chatId) => request("DELETE", `/owner/assistant/prepared/${chatId}`),
 
   requests: (filters) => get(`/owner/requests${query(filters)}`),
   request: (id) => get(`/owner/requests/${id}`),

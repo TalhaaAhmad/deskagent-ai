@@ -58,11 +58,11 @@ function TeamCard({ team }) {
   const span = hoursAround([opens, closes, ...people.flatMap(({ parts }) => parts.flatMap((part) => [part.start_at, part.end_at]))]);
   const place = (at) => ((Date.parse(at) - span.from) / (span.to - span.from)) * 100;
   return (
-    <Panel className="animate-in px-[18px] py-5 sm:px-[22px]">
+    <Panel className="animate-in px-[18px] py-5 @lg:px-[22px]">
       <h3 className="pb-3 text-sm text-grey">{day(noon(team.date))}</h3>
       {span ? (
         <>
-          <ul className="sm:hidden">
+          <ul className="@lg:hidden">
             {people.map((person) => (
               <li key={person.id} className="flex gap-3 border-t border-line py-2.5 leading-[1.4]">
                 <span className="w-[76px] flex-none break-words">{person.name}</span>
@@ -70,7 +70,7 @@ function TeamCard({ team }) {
               </li>
             ))}
           </ul>
-          <div className="max-sm:hidden">
+          <div className="@max-lg:hidden">
             <div aria-hidden="true" className="relative ml-[84px] h-[26px] text-sm text-grey tabular-nums">
               {span.hours
                 .filter((_, n) => n % 3 === 0)
@@ -191,7 +191,7 @@ function OpenVisit({ visit }) {
   );
 }
 
-const list = "animate-in px-[18px] py-1 *:last:border-b-0 sm:px-[22px]";
+const list = "animate-in px-[18px] py-1 *:last:border-b-0 @lg:px-[22px]";
 const row = "flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line py-3";
 
 export function OrdersCard({ orders }) {
@@ -308,12 +308,12 @@ function FiguresCard({ figures }) {
     ...products.map((product) => [product.name, `${product.sold} sold`, product.total]),
   ].sort((a, b) => b[2] - a[2]);
   return (
-    <Panel className="animate-in px-[18px] py-5 sm:px-[22px]">
+    <Panel className="animate-in px-[18px] py-5 @lg:px-[22px]">
       <h3 className="text-sm text-grey">
         {day(noon(first))}
         {last !== first && ` to ${day(noon(last))}`}
       </h3>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 py-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 py-4 @lg:grid-cols-3">
         <Figure name="Sold" value={rupees(sales.total)} note={`${sales.requests} requests`} />
         <Figure name="Finished" value={rupees(completed.total)} note={`${completed.requests} requests`} />
         <Figure name="Cancelled" value={rupees(cancelled.total)} note={`${cancelled.requests} requests`} />

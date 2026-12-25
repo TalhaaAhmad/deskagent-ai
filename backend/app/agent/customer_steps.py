@@ -98,12 +98,13 @@ class _Booking(Step):
         booking, customer, items = saved["booking"], saved["customer"], saved["order_items"]
         usual = self.agreed_price is not None and booking and _usual_price(db, booking["service_id"])
         products = ", ".join(f"{i['product_name']} x{i['quantity']}" for i in items)
-        where = ", ".join(filter(None, [customer["address"], customer["area"]]))
+        address, area = customer["address"], customer["area"]
+        where = address if address and area and area in address else ", ".join(filter(None, [address, area]))
         return [
             fact("Service", booking and booking["service_name"]),
             fact("Products", products),
             fact("When", booking and (times.in_words(booking["start_at"]) or f"{who_fills} chooses a free time")),
-            fact("Where", where if customer["address"] else f"{who_fills} fills in the address"),
+            fact("Where", where if address else f"{who_fills} fills in the address"),
             fact("Phone", customer["phone"] or f"{who_fills} fills in the number"),
             fact("Problem", booking and booking["problem"]),
             fact("Technician", booking and (self.technician or "You choose later")),

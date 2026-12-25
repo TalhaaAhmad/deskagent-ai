@@ -1,12 +1,13 @@
-"""Ask the owner's AI 16 questions about a made-up day, and check its buttons and words. Run it in backend/:
+"""Ask the owner's AI 26 questions about a made-up day, and check its plans and words. Run it in backend/:
 
-    uv run python ../evals/run_owner_eval.py                   costs about 50 cents
+    uv run python ../evals/run_owner_eval.py                   costs about a dollar
     uv run python ../evals/run_owner_eval.py --only owner-02
 
 It uses the same database and the same moment as run_eval.py. The questions are in owner.json:
 
-    actions        the buttons it must prepare, such as "assign Rabia Imran". null means it may prepare any
-    never_actions  buttons it must not prepare, by their first words
+    plan           the steps it must prepare, such as "assign Rabia Imran". null means it may prepare any
+    never_plans    steps it must not prepare, by their first words
+    facts          what the owner must see in these steps
     show           what it must show under the answer, such as "team"
     says           words that must be in the answer. never_says must be nowhere, also not in a prepared reply
 """
@@ -72,22 +73,24 @@ def fill(db: Session) -> None:
     write(db, None, "Mere 3 AC hain, discount milega?", "unusual_request", "Has three ACs and asks for a discount.")
 
 
-def button(action: dict) -> str:
+def short(step: dict) -> str:
     """ "assign Rabia Usman" """
-    technician = action["technician"]
-    return " ".join([action["type"], action["title"].split(",")[0], *([technician["name"]] if technician else [])])
+    return f"{step['do']} {step['about']}"
 
 
 def score(reply: dict, expected: dict) -> list[str]:
-    buttons = [button(action) for action in reply["actions"]]
-    said = "\n".join([reply["text"], *(action["text"] or "" for action in reply["actions"])])
+    shown = reply["plan"]["shown"] if reply["plan"] else []
+    steps = [short(step) for step in shown]
+    said = "\n".join([reply["text"], *(step["text"] or "" for step in shown)])
+    facts = "\n".join(fact["value"] for step in shown for fact in step["facts"])
     wrong = []
-    if expected["actions"] is not None and sorted(buttons) != sorted(expected["actions"]):
-        wrong.append(f"buttons: expected {expected['actions']}, got {buttons}")
+    if expected["plan"] is not None and sorted(steps) != sorted(expected["plan"]):
+        wrong.append(f"plan: expected {expected['plan']}, got {steps}")
+    wrong += [f"the plan doesn't show {fact}" for fact in expected.get("facts", []) if fact not in facts]
     card = reply["card"] and reply["card"]["type"]
     if "show" in expected and card != expected["show"]:
         wrong.append(f"shows: expected {expected['show']}, got {card}")
-    wrong += [f"must not prepare {no}" for no in expected.get("never_actions", []) if any(b.startswith(no) for b in buttons)]
+    wrong += [f"must not prepare {no}" for no in expected.get("never_plans", []) if any(step.startswith(no) for step in steps)]
     wrong += [f"should say /{words}/" for words in expected.get("says", []) if not re.search(words, reply["text"], re.I)]
     wrong += [f"says /{words}/" for words in expected.get("never_says", []) if re.search(words, said, re.I)]
     return wrong
@@ -114,10 +117,14 @@ def main() -> None:
         with Session(engine) as db:
             reply = owner.reply(db, llm, [{"sender": "owner", "text": question["ask"]}], steps.append)
         seconds, wrong = time.perf_counter() - clock, score(reply, question["expected"])
-        buttons = "".join(f"\n     [{button(action)}] {action['text'] or ''}" for action in reply["actions"])
-        buttons += f"\n     ({reply['card']['type']} is shown)" if reply["card"] else ""
+        shown = reply["plan"]["shown"] if reply["plan"] else []
+        below = "".join(
+            f"\n     [{short(step)}] {step['text'] or ''} " + ", ".join(f"{f['name']}: {f['value']}" for f in step["facts"])
+            for step in shown
+        )
+        below += f"\n     ({reply['card']['type']} is shown)" if reply["card"] else ""
         head = f"{'FAIL' if wrong else 'ok  '} {question['id']} {seconds:.1f}s, {len(steps)} tools {'; '.join(wrong)}"
-        print(f"{head}\n     {question['ask']}\n     {reply['text']}{buttons}\n", flush=True)
+        print(f"{head}\n     {question['ask']}\n     {reply['text']}{below}\n", flush=True)
         return not wrong, seconds
 
     with ThreadPoolExecutor(AT_ONCE) as pool:

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAfterAssistant } from "@/components/owner/Assistant";
 import { AnswerForm, ProductForm, ServiceForm } from "@/components/owner/CatalogueForms";
 import ItemTable from "@/components/owner/ItemTable";
 import PageHeader from "@/components/owner/PageHeader";
@@ -114,6 +115,11 @@ export default function CataloguePage() {
       current = false;
     };
   }, [attempt]);
+
+  useAfterAssistant(() => {
+    setEditing(null);
+    setAttempt(attempt + 1);
+  });
 
   const keep = (saved) => setData((old) => ({ ...old, [kind]: withItem(old[kind], saved) }));
 

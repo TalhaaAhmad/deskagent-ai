@@ -26,6 +26,6 @@ Pieces that more than one page uses, or that keep a page file short.
 
 ## Rules
 
-- A component gets its data from props. Pages call `src/lib/api.js`. Parts that load or save something of their own do too, such as `OwnerNav`, `RequestPanel` and `ActionCard`.
+- A component gets its data from props. Pages call `src/lib/api.js`. Parts that load or save something of their own do too, such as `OwnerNav`, `RequestPanel` and `Assistant`.
 - Add `"use client"` only to a file that uses state, effects or browser features.
 - Check that a component doesn't already exist before making one.

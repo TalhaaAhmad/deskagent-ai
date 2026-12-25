@@ -6,7 +6,7 @@ const SIZES = {
 };
 
 /** Where somebody writes to the AI or to the team. onSend gets the words. label is read aloud. */
-export default function AskBox({ label, sendLabel, placeholder, value, onChange, onSend, busy, size = "normal", maxLength = 1000 }) {
+export default function AskBox({ label, sendLabel, placeholder, value, onChange, onSend, busy, size = "normal", maxLength = 1000, autoFocus }) {
   const [box, button] = SIZES[size];
   const words = value.trim();
   return (
@@ -22,6 +22,7 @@ export default function AskBox({ label, sendLabel, placeholder, value, onChange,
         placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="send"
+        autoFocus={autoFocus}
         maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
