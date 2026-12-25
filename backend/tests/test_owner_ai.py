@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from app.agent import owner_tools
+from app.agent import owner, owner_tools
 from app.db.models import ToolLog
 from app.llm import get_llm
 from app.main import app
@@ -16,15 +16,6 @@ from tests.test_agent import Script
 
 def say(text, *suggestions, **more):
     return {"reply_to_owner": {"text": text, "suggestions": list(suggestions), **more}}
-
-
-def use(db, name, **args):
-    desk = owner_tools.Desk()
-    return owner_tools.KIT.run(db, desk, name, args)[0], desk
-
-
-def prepare(db, *actions):
-    return use(db, "prepare_actions", actions=list(actions))
 
 
 def ask(client, *replies, messages=None):
@@ -57,59 +48,6 @@ def test_the_figures_leave_out_cancelled_requests(db):
     assert found["best_services"] == [{"name": "AC service", "visits": 1, "total": 3000}]
     assert found["best_products"] == [{"name": "Gree remote", "sold": 2, "total": 2400}]
     assert figures.between(db, date(2026, 12, 1), date(2026, 12, 2))["sales"] == {"requests": 0, "total": 0}
-
-
-def test_preparing_changes_nothing_and_shows_facts(db):
-    visit = confirm(db, at(15), items={1: 1})
-    result, desk = prepare(db, {"type": "assign", "request_id": visit["id"], "technician_id": 1})
-    assert result["ok"]
-    [action] = desk.actions
-    assert action["title"] == f"Ahmed, Request {visit['reference']}" and action["version"] == visit["version"]
-    assert action["detail"] == "AC service, Gree remote" and action["technician"]["id"] == 1
-    assert requests.get_request(db, visit["id"]) == visit
-
-
-def test_what_is_impossible_is_never_prepared(db):
-    visit = confirm(db, at(15), items={1: 1})
-    order = confirm(db, service_id=None, items={1: 1})
-    id = visit["id"]
-    for code, *actions in (
-        ("technician_busy", {"type": "assign", "request_id": id, "technician_id": 2}),  # off that afternoon
-        ("technician_busy", {"type": "assign", "request_id": id}),
-        ("not_allowed_now", {"type": "assign", "request_id": order["id"], "technician_id": 1}),
-        ("not_allowed_now", {"type": "complete", "request_id": id}),
-        ("not_found", {"type": "pack", "request_id": 999}),
-        ("invalid_input", {"type": "pack"}),
-        ("invalid_input", {"type": "pack", "request_id": id}, {"type": "cancel", "request_id": id}),
-        ("not_found", {"type": "reply", "conversation_id": 999, "text": "Hello"}),
-        ("invalid_input", {"type": "reply", "conversation_id": 1}),
-    ):
-        result, desk = prepare(db, *actions)
-        assert result["error"]["code"] == code, actions
-        assert desk.actions == []
-
-
-def test_one_technician_never_gets_two_visits_at_once(db):
-    first, second = confirm(db, at(9)), confirm(db, at(9))
-    both = [{"type": "assign", "request_id": visit["id"], "technician_id": 1} for visit in (first, second)]
-    assert prepare(db, *both)[0]["error"]["code"] == "technician_busy"
-    both[1]["technician_id"] = 2
-    assert prepare(db, *both)[0]["ok"]
-
-
-def test_the_prepared_button_works_with_the_dashboards_endpoint(client, db):
-    visit = confirm(db, at(15))
-    action = {"type": "assign", "request_id": visit["id"], "technician_id": 1}
-    lines, _ = ask(client, {"prepare_actions": {"actions": [action]}, **say("Button daba dein.", "Kal kaun free hai?")})
-    assert lines[0] == {"step": "Preparing it for you"}
-    reply = lines[-1]["reply"]
-    assert reply["suggestions"] == ["Kal kaun free hai?"]
-    [button] = reply["actions"]
-    path = f"/api/owner/requests/{button['request_id']}/technician"
-    body = {"technician_id": button["technician"]["id"], "version": button["version"]}
-    assert client.put(path, json=body).json()["technician"]["id"] == 1
-    assert client.put(path, json=body).json()["error"]["code"] == "request_changed"
-    assert db.query(ToolLog).one().tool == "prepare_actions"
 
 
 @pytest.mark.parametrize("claim", ["I've assigned Ali to it.", "I have cancelled 2401.", "Main ne Ali ko assign kar diya hai."])
@@ -146,7 +84,25 @@ def test_only_the_owner_can_ask(visitor):
 
 def test_no_tool_of_the_owners_ai_changes_anything():
     names = set(owner_tools.TOOLS)
-    assert names == {"get_day", "find_requests", "get_request", "list_chats", "read_chat", "get_figures", "prepare_actions"}
+    looks = {"get_day", "find_requests", "get_request", "list_chats", "read_chat", "get_figures"}
+    assert names == looks | {"get_setup", "get_schedule", "find_times", "prepare_plan"}
+
+
+def test_after_the_owners_yes_the_ai_may_say_that_it_is_done(client):
+    messages = [
+        {"sender": "owner", "text": "Send Usman"},
+        {"sender": "ai", "text": "This sends Usman."},
+        {"sender": "app", "text": f"{owner.DONE}: Send Usman to Rabia"},
+    ]
+    assert ask(client, say("I've assigned Usman."), messages=messages)[0][-1]["reply"]["text"] == "I've assigned Usman."
+
+
+def test_the_ai_knows_what_the_owner_looks_at(client, db):
+    script = Script(say("Theek hai."))
+    app.dependency_overrides[get_llm] = lambda: script
+    body = {"messages": [{"sender": "owner", "text": "Book this"}], "page": {"name": "chats", "id": 11}}
+    client.post("/api/owner/assistant/live", json=body)
+    assert "The owner is looking at the Chats page, with the chat with the id 11 open." in script.system[-1]
 
 
 # What the owner sees under the answer: the AI chooses it, and the server fills it in
@@ -187,19 +143,3 @@ def test_the_other_cards_come_from_the_database(client, db):
 def test_a_card_that_cannot_be_filled_is_sent_back(client, wrong):
     lines, script = ask(client, say("Dekhein.", **wrong), say("Theek hai."))
     assert lines[-1]["reply"]["text"] == "Theek hai." and "Nobody saw this reply" in script.seen[-1]["result"]["error"]["message"]
-
-
-def test_moving_a_visit_is_prepared_and_says_who_still_goes(client, db):
-    visit = confirm(db, at(9))
-    visit = requests.assign(db, visit["id"], 2, visit["version"])  # Imran, who leaves at 1 pm
-    move = {"type": "move", "request_id": visit["id"]}
-    _, desk = prepare(db, {**move, "new_start_at": at(11)})
-    [action] = desk.actions
-    assert (action["start_at"], action["new_start_at"], action["technician"]["name"]) == (at(9), at(11), "Imran")
-    [late] = prepare(db, {**move, "new_start_at": at(15)})[1].actions
-    assert late["technician"] is None and late["before"]["name"] == "Imran"
-    for code, start in (("invalid_input", None), ("not_allowed_now", at(9)), ("slot_taken", at(17))):
-        assert prepare(db, {**move, "new_start_at": start})[0]["error"]["code"] == code
-    changes = {"version": action["version"], "start_at": action["new_start_at"]}
-    moved = client.patch(f"/api/owner/requests/{visit['id']}", json=changes).json()
-    assert moved["booking"]["start_at"] == at(11) and moved["technician"]["name"] == "Imran"

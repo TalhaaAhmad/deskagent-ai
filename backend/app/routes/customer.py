@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
-from app.agent import chat
+from app.agent import chat, owner
 from app.config import settings
 from app.db.connection import get_db
 from app.llm import get_llm
@@ -121,11 +121,19 @@ def load_chat(chat_id: ChatId, db: Db, after: Annotated[int, Query(ge=0)] = 0) -
     return conversations.load(db, chat_id, after)
 
 
+def _prepare_for_owner(db: Session, llm: LLM, conversation_id: int, answered: dict) -> None:
+    """When a person has to look at the chat, the owner's AI already works out the next step for them to check."""
+    if answered["state"] == "handed_over" and settings.ai_mode == "live":
+        owner.prepare_later(db.get_bind(), llm, conversation_id)
+
+
 @router.post("/conversations/{id}/messages")
 def send_message(chat_id: ChatId, body: SendMessage, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> ChatReply:
-    return chat.reply(
+    answered = chat.reply(
         db, llm, chat_id, body.client_message_id, body.text, body.action and body.action.model_dump()
     )
+    _prepare_for_owner(db, llm, chat_id, answered)
+    return answered
 
 
 @router.post("/conversations/{id}/messages/live")
@@ -136,14 +144,18 @@ def send_message_live(
     action = body.action and body.action.model_dump()
 
     def work(own: Session, on_step) -> dict:
-        return chat.reply(own, llm, chat_id, body.client_message_id, body.text, action, on_step)
+        answered = chat.reply(own, llm, chat_id, body.client_message_id, body.text, action, on_step)
+        _prepare_for_owner(own, llm, chat_id, answered)
+        return answered
 
     return live.stream(db.get_bind(), ChatReply, work)
 
 
 @router.post("/conversations/{id}/handover")
-def ask_for_person(chat_id: ChatId, db: Db) -> HandedOver:
-    return conversations.ask_for_person(db, chat_id)
+def ask_for_person(chat_id: ChatId, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> HandedOver:
+    handed_over = conversations.ask_for_person(db, chat_id)
+    _prepare_for_owner(db, llm, chat_id, handed_over)
+    return handed_over
 
 
 @router.get("/slots")

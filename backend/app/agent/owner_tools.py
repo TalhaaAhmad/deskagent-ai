@@ -1,7 +1,7 @@
-"""What the owner's AI can do: look at everything, and prepare actions.
+"""What the owner's AI can do: look at everything, and prepare a plan.
 
-It changes nothing. An action is a button for the owner, and the button calls the same endpoint as the
-dashboard's own buttons, which checks everything again.
+It changes nothing. A plan is a list of steps with their facts, and the owner is asked whether it is correct.
+Only their yes carries it out. See plan.py.
 """
 
 import re
@@ -10,16 +10,20 @@ from datetime import date
 from typing import Literal
 
 from pydantic import Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import times
-from app.agent import checks
+from app.agent import checks, plan
 from app.agent.kit import Input, Kit
+from app.db.models import Availability, Faq, Product, Service, Technician
 from app.errors import ApiError
-from app.services import catalogue, figures, inbox, reference, requests, slots, today
+from app.services import catalogue, figures, inbox, reference, requests, rows, slots, today
 
 LAST_MESSAGES = 30
 MAX_DAYS = 366
+SCHEDULE_DAYS = 31
+FOR_WAITING = ("offer", "message")  # all that may be prepared without the owner asking
 
 
 @dataclass
@@ -27,8 +31,11 @@ class Desk:
     """What the server knows in one turn."""
 
     id: None = None  # no customer's chat, for the tool log
-    actions: list[dict] = field(default_factory=list)  # prepared for the owner
+    steps: list[dict] = field(default_factory=list)  # the plan, as the AI wrote it
+    shown: list[dict] = field(default_factory=list)  # the same steps, as the owner sees them
     known: reference.Reference | None = None  # the catalogue, for the products it shows
+    did_something: bool = False  # the owner approved a plan in this conversation, so the AI may say that it is done
+    waiting_chat: int | None = None  # nobody asked: this chat waits, and the AI prepares the next step for it
 
 
 class GetDay(Input):
@@ -69,24 +76,37 @@ class GetFigures(Input):
     last: date
 
 
-class Action(Input):
-    type: Literal["assign", "move", "pack", "complete", "cancel", "reply"]
-    request_id: int | None = Field(None, description="For all except reply. The id, not the number the customer knows")
-    technician_id: int | None = Field(None, description="For assign")
-    new_start_at: str | None = Field(None, description="For move, such as 2026-12-24T16:30:00+05:00")
-    conversation_id: int | None = Field(None, description="For reply")
-    text: str | None = Field(None, max_length=1000, description="For reply: the message, in the customer's language")
+class GetSetup(Input):
+    """Everything the owner set up, also what is paused: technicians with phone, skills and areas, services, products, and \
+the answers for customers with their ids."""
 
 
-class PrepareActions(Input):
-    """Prepare up to ten actions as buttons for the owner. Nothing happens until the owner presses them. Replaces what \
-you prepared before in this turn. A reply also takes the chat over from the customer's AI."""
+class GetSchedule(Input):
+    """The working hours of every technician on each day from first to last, up to 31 days, without time off."""
 
-    actions: list[Action] = Field(min_length=1, max_length=10)
+    first: date
+    last: date
+
+
+class FindTimes(Input):
+    """When somebody is free for a service in an area: every start time, from a day on."""
+
+    service_id: int
+    area: str | None = Field(None, description="Null while you don't know it")
+    date: date
+
+
+class PreparePlan(Input):
+    """Prepare everything the owner asked for as one plan: the steps in the order in which they happen. A later step sees \
+what an earlier one did, such as a new technician. You get back what each step would do. The owner sees the steps with \
+these facts and is asked if they are correct. Nothing happens before their yes, and then all of it does. A new call \
+replaces the whole plan."""
+
+    steps: plan.Steps
 
 
 class ReplyToOwner(Input):
-    """Your answer to the owner, and what they see under it. Ends your turn. Prepared actions appear there as buttons."""
+    """Your answer to the owner, and what they see under it. Ends your turn. The plan you prepared appears there by itself."""
 
     text: str = Field(min_length=1, max_length=2000)
     show: Literal["nothing", "team", "orders", "stock", "requests", "figures"] = "nothing"
@@ -153,111 +173,48 @@ def _get_figures(db: Session, desk: Desk, args: GetFigures) -> dict:
     return figures.between(db, args.first, args.last)
 
 
-def _prepare_actions(db: Session, desk: Desk, args: PrepareActions) -> dict:
-    """Every button shows facts from the database, never the AI's words, except the text of a reply."""
-    about = [action.request_id for action in args.actions if action.type != "reply"]
-    if None in about:
-        raise ApiError("invalid_input", "request_id is missing.")
-    if len(set(about)) < len(about):
-        raise ApiError("invalid_input", "Only one action for each request. The next one can follow after the owner's press.")
-    rows = requests.by_ids(db, set(about))
-    assigning = [rows[a.request_id] for a in args.actions if a.type == "assign" and a.request_id in rows]
-    free = slots.free_for(db, [_wanted(row) for row in assigning if row["start_at"]])
-    prepared = [
-        _reply_action(db, action) if action.type == "reply" else _request_action(db, action, rows, free)
-        for action in args.actions
+def _find_times(db: Session, args: FindTimes) -> list[dict]:
+    return [
+        {"date": day["date"], "weekday": f"{date.fromisoformat(day['date']):%A}", "free_starts": day["starts"]}
+        for day in slots.every_start(db, args.service_id, args.area, args.date)
     ]
-    _refuse_overlaps(prepared)
-    desk.actions = prepared
-    return {"prepared": [{key: action[key] for key in ("type", "title", "detail")} for action in prepared]}
 
 
-def _request_action(db: Session, action: Action, rows: dict[int, dict], free: dict[int, list[dict]]) -> dict:
-    row = rows.get(action.request_id)
-    if row is None:
-        raise ApiError("not_found", f"There is no request with the id {action.request_id}.")
-    number = f"Request {row['reference']}"
-    if row["status"] != "confirmed":
-        raise ApiError("not_allowed_now", f"{number} is already {row['status']}.")
-    technician, new_start = None, None
-    if action.type == "move":
-        new_start, technician = _new_time(db, row, action.new_start_at, number)
-    elif action.type == "assign":
-        if not row["start_at"]:
-            raise ApiError("not_allowed_now", f"{number} has no visit.")
-        can = free[row["id"]]
-        technician = next((person for person in can if person["id"] == action.technician_id), None)
-        if technician is None:
-            names = ", ".join(f"{person['name']} ({person['id']})" for person in can) or "nobody"
-            raise ApiError("technician_busy", f"This technician can't take {number}. Free for it: {names}.")
-        if row["technician"] == technician:
-            raise ApiError("not_allowed_now", f"{technician['name']} already has {number}.")
-    elif action.type == "pack" and "packing" not in row["needs"]:
-        raise ApiError("not_allowed_now", f"{number} has nothing to pack.")
-    elif action.type == "complete" and row["needs"]:
-        raise ApiError("not_allowed_now", f"{number} still needs: {', '.join(row['needs'])}.")
-    return {
-        "type": action.type,
-        "request_id": row["id"],
-        "version": row["version"],
-        "conversation_id": None,
-        "technician": technician,
-        "text": None,
-        "title": f"{row['customer_name']}, {number}",
-        "detail": row["summary"],
-        "skill": row["skill"],
-        "area": row["area"],
-        "start_at": row["start_at"],
-        "end_at": row["end_at"],
-        "new_start_at": new_start,
-        "before": row["technician"] if action.type == "move" else None,
-    }
+def _get_setup(db: Session, desk: Desk, args: GetSetup) -> dict:
+    def every(model) -> list[dict]:
+        found = [rows.shape(row) for row in db.scalars(select(model).order_by(model.id))]
+        return [{key: value for key, value in row.items() if key != "updated_at"} for row in found]
+
+    names = {"technicians": Technician, "services": Service, "products": Product, "answers": Faq}
+    return {name: every(model) for name, model in names.items()}
 
 
-def _new_time(db: Session, row: dict, wanted: str | None, number: str) -> tuple[str, dict | None]:
-    """The new time, and the technician when they are still free then. Raises when nobody can come."""
-    if not row["start_at"]:
-        raise ApiError("not_allowed_now", f"{number} has no visit to move.")
-    start = requests.clean_start(wanted)
-    if start is None:
-        raise ApiError("invalid_input", "new_start_at is missing.")
-    if times.to_api(start) == row["start_at"]:
-        raise ApiError("not_allowed_now", f"{number} is at this time already.")
-    try:
-        end = requests.check_new_time(db, row["id"], start)
-    except ApiError as problem:
-        raise ApiError(problem.code, f"Nobody is free for {number} at this time. Look at the day and choose another.") from problem
-    able = slots.free_for(db, [slots.Wanted(row["id"], row["skill"], row["area"], start, end)])[row["id"]]
-    return times.to_api(start), row["technician"] if row["technician"] in able else None
+def _get_schedule(db: Session, desk: Desk, args: GetSchedule) -> dict:
+    count = (args.last - args.first).days + 1
+    if not 1 <= count <= SCHEDULE_DAYS:
+        raise ApiError("invalid_input", f"Ask for 1 to {SCHEDULE_DAYS} days.")
+    begins, ends = times.day_range(args.first, count)
+    people = db.scalars(select(Technician).order_by(Technician.id)).all()
+    entries = db.scalars(select(Availability).where(Availability.start_at < ends, Availability.end_at > begins)).all()
+    found = {}
+    for person in people:
+        hours = [entry for entry in entries if entry.technician_id == person.id]
+        by_day: dict[str, list[str]] = {}
+        for start, end in slots.free_spans(hours, []):
+            by_day.setdefault(f"{times.local(start):%a %Y-%m-%d}", []).append(_span(start, end))
+        found[person.name if person.active else f"{person.name} (paused)"] = by_day
+    return {"hours": found, "note": "A day that isn't listed is off."}
 
 
-def _reply_action(db: Session, action: Action) -> dict:
-    if action.conversation_id is None or not (action.text or "").strip():
-        raise ApiError("invalid_input", "A reply needs conversation_id and text.")
-    chat = inbox.get_chat(db, action.conversation_id)
-    return {
-        "type": "reply",
-        "request_id": None,
-        "version": None,
-        "conversation_id": chat["id"],
-        "technician": None,
-        "text": action.text.strip(),
-        "title": chat["customer_name"] or "New customer",
-        "detail": "The customer's AI stays silent until you give the chat back.",
-        "start_at": None,
-        "end_at": None,
-    }
-
-
-def _refuse_overlaps(prepared: list[dict]) -> None:
-    """Each of two visits can be free for a technician, and still not both."""
-    visits = [action for action in prepared if action["type"] == "assign"]
-    for n, one in enumerate(visits):
-        for other in visits[n + 1 :]:
-            same = one["technician"] == other["technician"]
-            if same and one["start_at"] < other["end_at"] and other["start_at"] < one["end_at"]:
-                name = one["technician"]["name"]
-                raise ApiError("technician_busy", f"{name} can't do {one['title']} and {other['title']}: same time.")
+def _prepare_plan(db: Session, desk: Desk, args: PreparePlan) -> dict:
+    if desk.waiting_chat:
+        for step in args.steps:
+            other_price = getattr(step, "agreed_price", None) is not None  # also 0
+            if step.do not in FOR_WAITING or step.conversation_id != desk.waiting_chat or other_price:
+                raise ApiError("not_allowed_now", "Prepare only an offer or a message for this chat, at the usual price.")
+    desk.shown = plan.try_out(db, args.steps)
+    desk.steps = [step.model_dump(mode="json") for step in args.steps]
+    return {"would_do": [{key: step[key] for key in ("do", "title", "facts")} for step in desk.shown]}
 
 
 DID_IT = re.compile(
@@ -300,11 +257,11 @@ def card(db: Session, reply: ReplyToOwner) -> dict | None:
 
 
 def _check(desk: Desk, reply: ReplyToOwner, allowed: set[int]) -> list[str]:
-    # Without a prepared action, "2417 is cancelled" can only be about the past.
-    facts = {"confirmed"} if desk.actions else set(checks.CLAIMS)
+    # Without a plan, "2417 is cancelled" can only be about the past.
+    facts = {"confirmed"} if desk.steps else set(checks.CLAIMS)
     problems = checks.reply_problems(reply.text, allowed, facts)
-    if DID_IT.search(reply.text):
-        problems.append("You did nothing yet. You only prepared it. The owner's button does it.")
+    if DID_IT.search(reply.text) and not desk.did_something:
+        problems.append("You did nothing yet. You only prepared it. The owner's yes does it.")
     if cannot := _cannot_show(desk, reply):
         problems.append(cannot)
     return problems
@@ -317,7 +274,10 @@ TOOLS = {
     "list_chats": (lambda db, desk, args: inbox.list_chats(db, 20), ListChats),
     "read_chat": (_read_chat, ReadChat),
     "get_figures": (_get_figures, GetFigures),
-    "prepare_actions": (_prepare_actions, PrepareActions),
+    "get_setup": (_get_setup, GetSetup),
+    "get_schedule": (_get_schedule, GetSchedule),
+    "find_times": (lambda db, desk, args: _find_times(db, args), FindTimes),
+    "prepare_plan": (_prepare_plan, PreparePlan),
 }
 
 STEPS = {
@@ -327,7 +287,10 @@ STEPS = {
     "list_chats": "Looking at the chats",
     "read_chat": "Reading the chat",
     "get_figures": "Working out the numbers",
-    "prepare_actions": "Preparing it for you",
+    "get_setup": "Looking at your setup",
+    "get_schedule": "Looking at the schedule",
+    "find_times": "Looking for free times",
+    "prepare_plan": "Preparing the steps",
 }
 
 KIT = Kit(
@@ -335,7 +298,7 @@ KIT = Kit(
     steps=STEPS,
     reply_name="reply_to_owner",
     reply=ReplyToOwner,
-    with_reply=("prepare_actions",),
+    with_reply=("prepare_plan",),
     check=_check,
     sorry="Sorry, I couldn't answer that correctly. Please ask it in another way.",
 )

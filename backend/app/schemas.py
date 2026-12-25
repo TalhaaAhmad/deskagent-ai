@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 State = Literal["collecting", "choosing_slot", "reviewing", "reviewing_change", "confirmed", "handed_over"]
 NextStep = Literal["assign", "pack", "finish", "done"]
@@ -341,29 +341,62 @@ class OwnerCard(BaseModel):
     figures: Figures | None = None
 
 
-class PreparedAction(BaseModel):
-    """A button the owner's AI prepared. It calls the same endpoint as the dashboard's own button.
-    For move, before is who goes now, and technician who still goes at the new time."""
+class Fact(BaseModel):
+    """before is what the value replaces."""
 
-    type: Literal["assign", "move", "pack", "complete", "cancel", "reply"]
-    request_id: int | None
-    version: int | None
-    conversation_id: int | None
-    technician: TechnicianName | None
-    text: str | None
+    name: str
+    value: str
+    before: str | None = None
+
+
+class ShownStep(BaseModel):
+    """One step of a plan, as the owner checks it. text is a message to a customer, in full.
+    skill and item choose the drawing. serious: it can't be taken back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    do: str
     title: str
-    detail: str
+    about: str
+    facts: list[Fact]
+    text: str | None = None
     skill: str | None = None
-    area: str | None = None
-    start_at: str | None
-    new_start_at: str | None = None
-    before: TechnicianName | None = None
+    item: str | None = None
+    serious: bool = False
+
+
+class Plan(BaseModel):
+    """What the owner's AI wants to do. steps goes back to the server unchanged with the owner's yes, and shown is
+    what the owner said yes to."""
+
+    steps: list[dict]
+    shown: list[ShownStep]
+
+
+class PlanResult(BaseModel):
+    """done is false when a step would now do something else. Then nothing happened, and shown holds the new facts."""
+
+    done: bool
+    shown: list[ShownStep]
+
+
+class PreparedForChat(Plan):
+    """A plan nobody asked for: the next step for a chat that waits for the owner. text says why."""
+
+    conversation_id: int
+    customer_name: str | None
+    last_message: str
+    text: str
+
+
+class PreparedList(BaseModel):
+    items: list[PreparedForChat]
 
 
 class AssistantReply(BaseModel):
     text: str
     card: OwnerCard | None = None
-    actions: list[PreparedAction]
+    plan: Plan | None = None
     suggestions: list[str]
 
 
