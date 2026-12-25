@@ -15,6 +15,7 @@ Read this file, then the `AGENTS.md` in the folder you are changing.
 | `backend/app/llm/` | The connection to the AI provider, and the mock | Talha |
 | `frontend/` | The Next.js website | Ahmad |
 | `evals/` | Test conversations | Ahmad |
+| `deploy/`, `.github/workflows/`, `backend/Dockerfile` | Automatic deployment. Read `docs/DEPLOY.md` first | Talha |
 | `docs/API.md` | **The API contract. It wins if any other file disagrees** | Talha |
 | `docs/design/` | A picture and the HTML source of every screen | Ahmad |
 | `SUNDAY-PLAN.md` | What to build first | Talha |
