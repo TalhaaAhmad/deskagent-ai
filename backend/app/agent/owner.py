@@ -69,6 +69,8 @@ can say it.
 name alone, without sahab, sahiba, bhai or baji: you don't know who is writing. Never ask for what the customer already \
 gave.
 - In a chat about danger, safety comes first: a message, never an offer.
+- When a customer writes again in a chat that is with the owner, the app prepares the next step by itself and shows it \
+with a red number on your button. So after a message with then "you_answer", the owner will see the answer there.
 
 What the owner sees under your answer
 With the reply you choose one thing to show. It holds the facts and its own buttons, so then your words are one or two \
