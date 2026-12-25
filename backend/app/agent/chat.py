@@ -95,6 +95,10 @@ def _reply(
         conversations.hand_over(db, conversation_id, "customer_asked", f"The customer asked for the team: {text}"[:500])
         return finish(conversations.HANDED_OVER, handed_over, work=done_word["hand_to_person"])
 
+    # The team sent exactly this offer, so a clear yes is as good as the button.
+    if not action and draft and draft["offered"] and not draft["missing"] and phrases.is_yes(text):
+        return conversations.accept_offer(db, conversation_id, client_message_id, draft)
+
     # A tap with one clear answer never waits for the AI. If it asked something else, it goes on with that itself.
     last = conversations.last_answer(db, conversation_id) if action or turn.state in WITH_CHANGE else {}
     if action.get("type") in SHOW_ALL:
@@ -130,7 +134,7 @@ def _reply(
             llm,
             db,
             chat,
-            prompts.system(times.now(), known, draft, done, change, tapped.happened),
+            prompts.system(times.now(), known, draft, done, change, tapped.happened, turn.owner_note),
             [
                 {"role": "customer" if m["sender"] == "customer" else "ai", "text": m["text"]}
                 for m in turn.messages[-HISTORY:]

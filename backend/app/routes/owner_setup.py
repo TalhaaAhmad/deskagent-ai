@@ -1,12 +1,13 @@
 """What the owner sets up: the catalogue, the schedule and the answers. See docs/API.md, sections 6 and 7."""
 
 from datetime import date, datetime, time
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
 from app import times
+from app.fields import Areas, Minutes, MoreStock, Names, Rupees, Skill, Skills, Stock, words
 from app.routes.auth import signed_in
 from app.routes.owner import Db, Limit, Offset
 from app.schemas import (
@@ -26,30 +27,6 @@ from app.services import catalogue, guide, schedule
 router = APIRouter(prefix="/api/owner", tags=["owner setup"], dependencies=[Depends(signed_in)])
 
 
-def text(longest: int):
-    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=longest)]
-
-
-def _once(values: list[str]) -> list[str]:
-    """Without repeating one, whatever the capital letters."""
-    return list({value.lower(): value for value in reversed(values)}.values())[::-1]
-
-
-def _half_hours(minutes: int) -> int:
-    if minutes % 30:
-        raise ValueError("Choose a multiple of 30 minutes, such as 60 or 90.")
-    return minutes
-
-
-Rupees = Annotated[int, Field(ge=0, le=10_000_000)]
-Stock = Annotated[int, Field(ge=0, le=100_000)]
-Minutes = Annotated[int, Field(ge=30, le=480), AfterValidator(_half_hours)]  # visits start on the half hour
-Names = Annotated[list[text(60)], Field(max_length=20), AfterValidator(_once)]
-Skill = Literal["ac", "geyser", "plumbing", "electrical"]
-Skills = Annotated[list[Skill], Field(min_length=1), AfterValidator(_once)]
-Areas = Annotated[list[text(60)], Field(min_length=1, max_length=30), AfterValidator(_once)]
-
-
 class Body(BaseModel):
     """A field we don't know is refused, so a typing mistake is never ignored."""
 
@@ -67,7 +44,7 @@ class Changes(Body):
 
 
 class NewService(Body):
-    name: text(80)
+    name: words(80)
     other_names: Names = []
     skill: Skill
     duration_min: Minutes
@@ -77,7 +54,7 @@ class NewService(Body):
 
 
 class ServiceChanges(Changes):
-    name: text(80) = None
+    name: words(80) = None
     other_names: Names = None
     skill: Skill = None
     duration_min: Minutes = None
@@ -87,21 +64,21 @@ class ServiceChanges(Changes):
 
 
 class NewProduct(Body):
-    name: text(80)
+    name: words(80)
     other_names: Names = []
-    size: text(40) | None = None
+    size: words(40) | None = None
     price: Rupees
     stock: Stock
     active: bool = True
 
 
 class ProductChanges(Changes):
-    name: text(80) = None
+    name: words(80) = None
     other_names: Names = None
-    size: text(40) | None = None
+    size: words(40) | None = None
     price: Rupees = None
     stock: Stock = None
-    add_stock: Annotated[int, Field(ge=-1000, le=1000)] = None
+    add_stock: MoreStock = None
     active: bool = None
 
 
@@ -139,14 +116,14 @@ def edit_product(id: int, body: ProductChanges, db: Db) -> Product:
 
 
 class NewAnswer(Body):
-    question: text(200)
-    answer: text(1000)
+    question: words(200)
+    answer: words(1000)
     active: bool = True
 
 
 class AnswerChanges(Changes):
-    question: text(200) = None
-    answer: text(1000) = None
+    question: words(200) = None
+    answer: words(1000) = None
     active: bool = None
 
 
@@ -169,16 +146,16 @@ def edit_answer(id: int, body: AnswerChanges, db: Db) -> Answer:
 
 
 class NewTechnician(Body):
-    name: text(60)
-    phone: text(20)
+    name: words(60)
+    phone: words(20)
     skills: Skills
     areas: Areas
     active: bool = True
 
 
 class TechnicianChanges(Changes):
-    name: text(60) = None
-    phone: text(20) = None
+    name: words(60) = None
+    phone: words(20) = None
     skills: Skills = None
     areas: Areas = None
     active: bool = None

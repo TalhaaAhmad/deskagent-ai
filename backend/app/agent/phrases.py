@@ -21,6 +21,19 @@ def language(said: list[str]) -> str:
     return "roman"
 
 
+YES = set("haan han haa ji jee yes yeah yep ok okay theek thik sahi bilkul done sure confirm perfect ہاں جی ٹھیک اوکے بلکل بالکل".split())
+WITH_YES = set("hai he h kar karo dein do den karein please plz shukriya thanks thank you booking book it ہے کر دیں شکریہ".split())
+LONGEST_YES = 6  # words
+
+
+def is_yes(text: str) -> bool:
+    """A clear yes and nothing else, such as "Ji theek hai, book kar dein". With any other word the AI reads it."""
+    if "?" in text or "؟" in text:
+        return False
+    words = re.findall(r"[^\W\d_]+|\d+", text.lower())
+    return 0 < len(words) <= LONGEST_YES and any(word in YES for word in words) and set(words) <= YES | WITH_YES
+
+
 SAY = {
     "roman": {
         "address": "Theek hai. Technician kahan aaye?",

@@ -107,7 +107,14 @@ def _draft(whole: Whole) -> dict:
     missing = [detail for detail in DETAILS if not getattr(whole.customer, detail)]
     if whole.booking and not whole.booking.start_at:
         missing.append("start_at")
-    return {**_shared(whole), "missing": missing}
+    offer = whole.request.offer
+    return {**_shared(whole), "missing": missing, "offered": bool(offer) and offer["version"] == whole.request.version}
+
+
+def _agreed_price(request: Request, service_id: int) -> int | None:
+    """What the owner and the customer agreed on for this service, instead of the price in the catalogue."""
+    offer = request.offer or {}
+    return offer.get("price") if offer.get("service_id") == service_id else None
 
 
 def _needs(whole: Whole) -> list[str]:
@@ -403,8 +410,11 @@ def _new_draft(db: Session, conversation_id: int) -> Whole:
     return Whole(request, customer)
 
 
-def save_draft(db: Session, conversation_id: int, draft: dict) -> dict:
+def save_draft(db: Session, conversation_id: int, draft: dict, offer: dict | None = None) -> dict:
     """Create or replace the chat's open draft. Prices come from the catalogue, never from the caller.
+
+    offer comes from the owner alone, after their approval: {"technician_id", "price"}, each may be None.
+    A price they agreed on stays when the customer changes the rest.
 
     draft is {"customer": {...}, "booking": {"service_id", "start_at", "problem"} or None,
     "order_items": [{"product_id", "quantity"}]}. An empty customer detail keeps the saved one.
@@ -424,22 +434,26 @@ def save_draft(db: Session, conversation_id: int, draft: dict) -> dict:
         for detail, value in details.items():
             setattr(customer, detail, value)
 
+        if offer:
+            request.offer = {**offer, "service_id": booking and booking["service_id"], "version": 0}
         items = _clean_items(db, draft.get("order_items") or [])
         request.total = sum(product.price * quantity for product, quantity in items)
         if booking:
             service, area = slots.find_service(db, booking["service_id"], customer.area)
             customer.area = area
+            agreed = _agreed_price(request, service.id)
+            price = service.price if agreed is None else agreed
             start = clean_start(booking.get("start_at"))
             end = start and start + timedelta(minutes=service.duration_min)
             if start:
                 slots.check_free(db, service.skill, area, start, end)
             saved = whole.booking or Booking(request_id=request.id)
-            saved.service_id, saved.price, saved.visit_fee = service.id, service.price, service.visit_fee
+            saved.service_id, saved.price, saved.visit_fee = service.id, price, service.visit_fee
             saved.start_at, saved.end_at = start, end
             saved.problem = " ".join((booking.get("problem") or "").split())
             db.add(saved)
             whole.booking, whole.service = saved, service
-            request.total += service.price + service.visit_fee
+            request.total += price + service.visit_fee
         elif whole.booking:
             db.delete(whole.booking)
             whole.booking = whole.service = None
@@ -453,6 +467,8 @@ def save_draft(db: Session, conversation_id: int, draft: dict) -> dict:
             db.add_all(item for item, _ in whole.items)
         if before and before != _draft(whole):
             request.version += 1
+        if offer:
+            request.offer = {**request.offer, "version": request.version}
         db.flush()
         after = _draft(whole)
     return after
@@ -516,15 +532,19 @@ def set_quantity(db: Session, conversation_id: int, product_id: int, quantity: i
 
 def _same_prices(whole: Whole) -> bool:
     booking, service = whole.booking, whole.service
-    if booking and not (service.active and (service.price, service.visit_fee) == (booking.price, booking.visit_fee)):
-        return False
+    if booking:
+        agreed = _agreed_price(whole.request, service.id)
+        price = service.price if agreed is None else agreed
+        if not (service.active and (price, service.visit_fee) == (booking.price, booking.visit_fee)):
+            return False
     return all(product.active and product.price == item.unit_price for item, product in whole.items)
 
 
 def confirm(db: Session, draft_id: int, version: int) -> dict:
     """Make the draft final, or change nothing. Safe to call twice.
 
-    Only the customer's Confirm button may call this. The AI has no tool for it.
+    For the customer's Confirm button, a clear yes to exactly what the owner offered, and a plan the owner approved.
+    The customer's AI has no tool for it.
     """
     with transaction(db, lock=True):
         found = _read(db, _select().where(Request.id == draft_id).with_for_update(of=Request))
@@ -552,11 +572,24 @@ def confirm(db: Session, draft_id: int, version: int) -> dict:
         words = "Booking confirm ho gayi" if booking else "Order confirm ho gaya"
         text = f"{words}. Aap ka number {request.reference} hai."
         db.add(Message(conversation_id=request.conversation_id, sender="system", text=text))
-        db.execute(update(Conversation).where(Conversation.id == request.conversation_id).values(state="confirmed"))
+        chat = update(Conversation).where(Conversation.id == request.conversation_id)
+        db.execute(chat.values(state="confirmed", owner_note=None))
         db.flush()
+        _send_offered(db, whole)
         confirmed = _request(whole)
     reference.forget()  # the stock changed
     return confirmed
+
+
+def _send_offered(db: Session, whole: Whole) -> None:
+    """The technician the owner had in mind, if they are still free. Otherwise the owner chooses again."""
+    id, booking = (whole.request.offer or {}).get("technician_id"), whole.booking
+    if not id or not booking:
+        return
+    visit = slots.Wanted(whole.request.id, whole.service.skill, whole.customer.area, booking.start_at, booking.end_at)
+    if id in [person["id"] for person in slots.free_for(db, [visit])[whole.request.id]]:
+        booking.technician_id, whole.technician = id, db.get(Technician, id)
+        db.flush()
 
 
 def repair_draft(db: Session, conversation_id: int, problem: str) -> None:

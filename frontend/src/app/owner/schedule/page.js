@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAfterAssistant } from "@/components/owner/Assistant";
 import PageHeader from "@/components/owner/PageHeader";
 import { DayForm, TechnicianForm } from "@/components/owner/ScheduleForms";
 import Split from "@/components/owner/Split";
@@ -42,6 +43,10 @@ export default function SchedulePage() {
 
   const refresh = () => setReload((n) => n + 1);
   const close = () => setOpen(null);
+  useAfterAssistant(() => {
+    close();
+    refresh();
+  });
 
   function move(days) {
     const next = moveDate(week.monday, days);

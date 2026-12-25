@@ -55,6 +55,42 @@ def get_db() -> Iterator[Session]:
         yield db
 
 
+class _Undo(Exception):
+    """Ends a block of changes that shouldn't stay."""
+
+
+class Together:
+    def __init__(self):
+        self.undone = False
+
+    def undo(self) -> None:
+        """At the end, take everything back."""
+        self.undone = True
+
+
+@contextmanager
+def together(db: Session) -> Iterator[Together]:
+    """Everything that is saved inside the block, by any function, stays or goes as one.
+
+    The plan of the owner's AI is tried out like this: done for real, looked at, and undone.
+    """
+    whole = Together()
+    try:
+        with transaction(db, lock=True):
+            db.info["together"] = whole
+            yield whole
+            if whole.undone:
+                raise _Undo
+    except _Undo:
+        pass
+    finally:
+        db.info.pop("together", None)
+
+
+def is_together(db: Session) -> bool:
+    return "together" in db.info
+
+
 @contextmanager
 def transaction(db: Session, lock: bool = False) -> Iterator[None]:
     """Save everything inside the block, or nothing. Never save anything outside one.
@@ -62,6 +98,12 @@ def transaction(db: Session, lock: bool = False) -> Iterator[None]:
     Use lock=True to confirm, assign, move or cancel a request. Only one of those runs
     at a time, so two customers can't both get the last free slot or the last item.
     """
+    if is_together(db):  # part of something bigger, which has the lock and saves at its end
+        db.flush()
+        db.expire_all()  # forget what was read, as below
+        yield
+        db.flush()
+        return
     db.rollback()  # ends the reading before this, and forgets what was read
     db.connection(execution_options={"isolation_level": "READ COMMITTED"})  # a real transaction, not AUTOCOMMIT
     try:

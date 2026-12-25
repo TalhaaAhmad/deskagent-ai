@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from app import times
-from app.agent import owner
+from app.agent import owner, plan
 from app.config import settings
 from app.db.connection import get_db
 from app.llm import get_llm
@@ -25,8 +25,11 @@ from app.schemas import (
     ChatRow,
     Message,
     OwnerChat,
+    PlanResult,
+    PreparedList,
     Request,
     RequestList,
+    ShownStep,
     TechnicianNames,
     Today,
 )
@@ -152,16 +155,53 @@ def reply(id: int, body: Reply, db: Db) -> Message:
 
 class AssistantMessage(BaseModel):
     sender: Literal["owner", "ai", "app"]
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
+
+
+class LookingAt(BaseModel):
+    """The page the owner has open, and what is open on it. So "book this for them" needs no name."""
+
+    name: Literal["home", "requests", "chats", "catalogue", "schedule"]
+    id: int | None = None
+
+    def in_words(self) -> str:
+        open_now = {"requests": "the request with the id", "chats": "the chat with the id"}.get(self.name)
+        return f"the {self.name.capitalize()} page" + (f", with {open_now} {self.id} open" if open_now and self.id else "")
 
 
 class AskAssistant(BaseModel):
     """The conversation so far. The newest message comes last, and is the owner's."""
 
     messages: list[AssistantMessage] = Field(min_length=1, max_length=100)
+    page: LookingAt | None = None
 
 
 @router.post("/assistant/live")
 def ask_assistant(body: AskAssistant, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> StreamingResponse:
     messages = [message.model_dump() for message in body.messages]
-    return live.stream(db.get_bind(), AssistantReply, lambda own, on_step: owner.reply(own, llm, messages, on_step))
+    page = body.page and body.page.in_words()
+    return live.stream(
+        db.get_bind(), AssistantReply, lambda own, on_step: owner.reply(own, llm, messages, on_step, page)
+    )
+
+
+class Approve(BaseModel):
+    """The owner's yes to exactly these steps."""
+
+    steps: plan.Steps
+    shown: list[ShownStep]
+
+
+@router.post("/assistant/approve")
+def approve(body: Approve, db: Db) -> PlanResult:
+    return plan.carry_out(db, body.steps, [step.model_dump() for step in body.shown])
+
+
+@router.get("/assistant/prepared")
+def list_prepared(db: Db) -> PreparedList:
+    return {"items": inbox.list_prepared(db)}
+
+
+@router.delete("/assistant/prepared/{conversation_id}", status_code=204)
+def drop_prepared(conversation_id: int, db: Db) -> None:
+    inbox.keep_prepared(db, conversation_id, None)

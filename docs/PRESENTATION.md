@@ -10,7 +10,7 @@ What runs where, why it is there, how to change it, and answers to likely questi
 
 ## The project in 30 seconds
 
-> DeskAgent is an AI receptionist for an AC and home maintenance business. Customers write in Roman Urdu or English. It answers questions, finds free times, and shows live cards in the chat: free times, prices, a summary to confirm. The customer books with one tap. The owner sees everything in a dashboard, and has an AI there too. The website runs on Vercel and the backend on AWS. Every change on GitHub's main branch is tested and goes online by itself.
+> DeskAgent is an AI receptionist for an AC and home maintenance business. Customers write in Roman Urdu or English. It answers questions, finds free times, and shows live cards in the chat: free times, prices, a summary to confirm. The customer books with one tap. The owner sees everything in a dashboard. An AI assistant on every page there answers questions and gets work done, after the owner's yes. The website runs on Vercel and the backend on AWS. Every change on GitHub's main branch is tested and goes online by itself.
 
 ## How it fits together
 
@@ -55,7 +55,7 @@ So the screen adapts to the conversation, but the AI can't invent a price or boo
 |---|---|
 | `/` | The customer's chat with the live cards |
 | `/form` | The same chat without the AI, with taps alone |
-| `/owner` | Home: ask the AI, what needs the owner, and today's visits |
+| `/owner` | Home: what needs the owner, and today's visits. The assistant's button is on every page |
 | `/owner/requests` | Every booking and order. Send a technician, edit, pack, cancel |
 | `/owner/chats` | Read chats and take over from the AI |
 | `/owner/catalogue` | Services, products and the AI's answers |
@@ -106,7 +106,7 @@ merge into main ─┬─> Vercel builds the website ─────────
 ```
 
 1. I change the code on a branch and open a **pull request**.
-2. **Check** runs: 327 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
+2. **Check** runs: 343 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
 3. When it is green, I merge it into `main`.
 4. GitHub Actions tests again, builds the Docker image, stores it in ECR, and tells the server to use it.
 5. The new version starts **beside** the old one and takes over only when it is healthy. If it isn't, the old one stays.
@@ -138,14 +138,15 @@ The first real deployment took 3 minutes and 20 seconds, tests included.
 - [ ] Set a monthly spend limit in the [Claude Console](https://platform.claude.com)
 - [ ] Take screenshots of the chat, the dashboard and a green deployment, in case the internet is slow
 
-## A demo in 6 minutes
+## A demo in 8 minutes
 
 1. **Ask:** "AC service kitne ki hai?" It answers with the price from the database.
 2. **Book:** ask for a visit, tap a time, fill in the address, press **Confirm**. Use a made-up name and phone number. Point out that each card appears only when it is needed.
 3. **Dashboard:** sign in at `/owner` and show the same booking.
-4. **Owner's AI:** on Home, ask "Who is free tomorrow?" and send a technician from the card. Then say "Move Ahmed to 5 pm", and show that nothing moves before the button is pressed.
-5. **Change a price** in the Catalogue, then ask the chat for it again. It gives the new price at once.
-6. **Deployment:** open **Actions** on GitHub and show the green steps, then the server in EC2.
+4. **Owner's AI:** open the assistant in the corner and ask "Who is free tomorrow?". Then say "Add a technician Karim, 0300 1234567, AC, Hayatabad, 9 to 6 for four weeks". Show the steps it wants to do, and that nothing happens before **Yes, do it**.
+5. **From a question to a booking:** in the chat, ask for a discount, so that it waits for the owner. Tell the assistant "Offer AC service for 2,000 tomorrow at 4. If they agree, book it", and approve. In the chat, answer "Ji theek hai": it is booked.
+6. **Change a price** in the Catalogue, then ask the chat for it again. It gives the new price at once.
+7. **Deployment:** open **Actions** on GitHub and show the green steps, then the server in EC2.
 
 The strongest moment: merge a small change, such as one word on the website, and show it going online by itself.
 
@@ -184,6 +185,12 @@ The same chat goes on with taps alone, so customers can still book, with the sam
 **Can the AI give a wrong price or a false discount?**
 Our code works out every price and total. The AI only passes it on, and its answer is checked first.
 
+**What can the owner's AI do?**
+Almost everything in the dashboard: technicians, hours, prices, stock, answers, requests, bookings, and messages to customers. It writes a plan, our code tries the whole plan out and undoes it, and the owner sees exactly what would happen. After the yes, all of it is saved together, or nothing.
+
+**Can the owner's AI do something by mistake?**
+Not without the owner's yes. If something changed between the question and the yes, nothing is saved and the owner checks again.
+
 **What is generative UI, and why use it?**
 The AI chooses the parts of the screen, not only the words. Tapping a time is faster than typing one, and there is less to misunderstand.
 
@@ -194,7 +201,7 @@ Customer text is treated as untrusted. The AI has no tool to confirm, change a p
 No. When the customer confirms, the time is checked again inside a locked database transaction.
 
 **How do you know that the AI is good?**
-We score it with 60 test conversations. The last run passed 58, with no serious mistake such as a made-up price. The owner's AI passed 16 of 16.
+We score it with 60 test conversations. The last run passed 58, with no serious mistake such as a made-up price. The owner's AI passed 26 of 26.
 
 **What does it cost?**
 About $13 a month for AWS, plus a small amount for each AI answer. Vercel, DuckDNS and Supabase are on free plans.

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { useAfterAssistant } from "@/components/owner/Assistant";
 import ItemTable from "@/components/owner/ItemTable";
 import PageHeader from "@/components/owner/PageHeader";
 import RequestForm from "@/components/owner/RequestForm";
@@ -101,6 +102,12 @@ function Requests() {
 
   const refresh = () => setReload((n) => n + 1);
 
+  const [again, setAgain] = useState(0); // the open request loads again too
+  useAfterAssistant(() => {
+    refresh();
+    setAgain((n) => n + 1);
+  });
+
   function open(id) {
     setEditing(null);
     setOpenId(id);
@@ -119,7 +126,7 @@ function Requests() {
       closeForm();
     };
     panel = <RequestForm key={editing.version} request={editing} onSaved={saved} onClose={closeForm} />;
-  } else if (openId) panel = <RequestPanel key={openId} id={openId} onChange={refresh} onEdit={setEditing} />;
+  } else if (openId) panel = <RequestPanel key={`${openId} ${again}`} id={openId} onChange={refresh} onEdit={setEditing} />;
 
   return (
     <Split

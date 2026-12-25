@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OrdersCard } from "@/components/owner/AnswerCards";
-import Ask from "@/components/owner/Ask";
+import { useAssistant } from "@/components/owner/Assistant";
 import { nameOf } from "@/components/owner/ChatList";
 import DayTimeline from "@/components/owner/DayTimeline";
 import { SignOut } from "@/components/owner/OwnerNav";
@@ -90,7 +90,6 @@ export default function HomePage() {
     <div className={PAGE}>
       <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.035em] md:text-[32px]">{longDay(noon(today.date))}</h1>
       <p className="pt-2 text-grey md:text-base">{inShort(today, now)}</p>
-      <Ask />
       {error && <div className="pt-6">{retry}</div>}
 
       <section className="pt-[30px] md:pt-10">
@@ -141,7 +140,7 @@ export default function HomePage() {
               </Button>
             </Item>
             {showOrders && (
-              <div className="pb-4">
+              <div className="@container pb-4">
                 <OrdersCard key={orders.map((order) => order.id).join()} orders={orders} />
               </div>
             )}
@@ -184,6 +183,8 @@ function waited(chat) {
 }
 
 function WaitingChat({ chat }) {
+  const { prepared, review } = useAssistant();
+  const ready = prepared.find((item) => item.conversation_id === chat.id);
   const name = nameOf(chat);
   const danger = chat.handover_reason === "danger";
   const words = danger ? `“${chat.last_message}”` : (chat.handover_summary ?? chat.last_message);
@@ -193,9 +194,16 @@ function WaitingChat({ chat }) {
       title={danger ? `${name} may be in danger` : `${name} is waiting for you`}
       note={`${words} ${waited(chat)}.${danger ? " The AI has stopped." : ""}`}
     >
-      <ButtonLink as={Link} href={`/owner/chats?id=${chat.id}`} look={danger ? "fill" : "line"}>
-        {danger ? `Reply${chat.customer_name ? ` to ${chat.customer_name}` : ""}` : "Open chat"}
-      </ButtonLink>
+      <span className="flex flex-none flex-wrap gap-2">
+        {ready && (
+          <Button title={ready.text} onClick={() => review(ready)}>
+            Review {danger ? "reply" : "plan"}
+          </Button>
+        )}
+        <ButtonLink as={Link} href={`/owner/chats?id=${chat.id}`} look={danger ? "fill" : "line"}>
+          {danger ? `Reply${chat.customer_name ? ` to ${chat.customer_name}` : ""}` : "Open chat"}
+        </ButtonLink>
+      </span>
     </Item>
   );
 }

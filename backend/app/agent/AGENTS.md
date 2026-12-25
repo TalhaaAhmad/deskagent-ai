@@ -44,23 +44,33 @@ To add a tool, write an `Input` class and a function, add both to `TOOLS`, and a
 
 ## The owner's AI
 
-`owner.py` holds its rules and one turn, and `owner_tools.py` its tools. It answers questions about the business and prepares work.
+It knows the whole business, and prepares whatever the owner asks for as a **plan**: steps that wait for the owner's yes.
 
-| Tool | Input | What the AI gets |
-|---|---|---|
-| `get_day` | `date` | Visits, who is free when, who can take the visits nobody has, orders to pack, waiting chats |
-| `find_requests` | `step`, `search` | Matching requests |
-| `get_request` | `request_id` | Everything about one request, and who is free for it |
-| `list_chats` | | The newest chats, and why one waits |
-| `read_chat` | `conversation_id` | Its last 30 messages, the customer's details and requests |
-| `get_figures` | `first`, `last` | Sales, cancellations, best services and products, chats |
-| `prepare_actions` | Up to ten: `assign`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
-| `reply_to_owner` | `text`, `suggestions` | Ends the turn |
+| File | Holds |
+|---|---|
+| `owner.py` | Its rules, one turn of the conversation, and `prepare(...)` for a chat that waits |
+| `owner_tools.py` | Its tools: many to look things up, and one to prepare a plan |
+| `steps.py` | The steps for requests, technicians, hours, services, products and answers |
+| `customer_steps.py` | The steps that reach a customer: `message`, `offer`, `book` and `give_back` |
+| `plan.py` | Trying a plan out, and carrying it out after the yes |
 
-- **It changes nothing.** `prepare_actions` checks each action and returns buttons. A press calls the same endpoint as the dashboard's own button. Never add a tool that saves something.
-- What a button shows comes from the database, so a customer's message can't disguise an action.
+**How a plan works**
+
+1. The AI calls `prepare_plan` with the steps. A step holds what the AI chose, such as a request and a name.
+2. `plan.try_out` runs every step for real in one transaction, looks at the result, and undoes it. So an impossible step is an error the AI can read, and a later step sees what an earlier one did.
+3. The owner sees each step with its facts, which come from the database and not from the AI, and is asked whether it is correct.
+4. After the yes, `plan.carry_out` runs the same steps again. If a fact is different by then, nothing is saved and the owner checks again. Otherwise all of it is saved together.
+
+**To add a step**, write a `Step` class with a `do` name, its fields and `run(db)`. Use the same service function as the dashboard's button, and return `shown(...)` with every fact the owner should check. Add it to `AnyStep` in `plan.py`, and test it in `tests/test_plans.py`.
+
+**Rules**
+
+- No tool saves anything. Only `POST /api/owner/assistant/approve` carries out a plan.
+- What a step shows comes from the database, so a customer's message can't disguise it.
+- For a waiting chat the next step is prepared without asking the owner, by `prepare(...)`. Then only an offer or a message to that same customer is allowed, at the usual price. A customer's words could otherwise ask for anything.
+- An `offer` puts a draft into the customer's chat. The customer's button books it, or a clear yes that `phrases.is_yes` finds in code. After any change by the customer only the button counts.
+- The server doesn't keep the conversation. The browser sends it along, with what happened to each plan and which page is open.
 - Today and tomorrow are read before the first step, because most questions are about them.
-- The server doesn't keep the conversation. The page sends it along, with what was pressed.
 - Score it with `evals/run_owner_eval.py` after every change of its rules.
 
 ## Keep it fast
@@ -78,5 +88,5 @@ Every step of the AI takes one to two seconds, so save steps, not tokens:
 - A tool checks its own input and returns an error the AI can read. It never trusts the AI's values.
 - "kal" and "parson" can mean past or future. Show the full date and let the customer check it.
 - If two items match, ask which one. Don't pick.
-- Typing "haan" or "confirm" doesn't confirm. Ask the customer to press the button.
+- Typing "haan" or "confirm" doesn't confirm. Ask the customer to press the button. The one exception is an offer from the owner, and code handles it before the AI.
 - A prompt change needs evaluation results from before and after.

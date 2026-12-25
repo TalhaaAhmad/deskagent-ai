@@ -111,7 +111,7 @@ class Conversation(Base):
 
     __tablename__ = "conversations"
     __table_args__ = (
-        one_of("channel", "web", "form"),
+        one_of("channel", "web", "form", "phone"),  # phone: the owner booked for somebody who called
         one_of("state", "collecting", "choosing_slot", "reviewing", "reviewing_change", "confirmed", "handed_over"),
         one_of("status", "ai", "waiting", "person", "finished"),
         one_of("handover_reason", "danger", "unclear", "customer_asked", "unusual_request"),
@@ -126,6 +126,8 @@ class Conversation(Base):
     handover_reason: Mapped[str | None]
     handover_summary: Mapped[str | None]  # what the AI tells the team
     handed_over_at: Mapped[datetime | None]
+    owner_note: Mapped[str | None]  # what the owner told the customer's AI to do in this chat
+    prepared: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # the plan the owner's AI suggests while the chat waits: text, steps and shown
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -164,6 +166,8 @@ class Request(Base):
     version: Mapped[int] = mapped_column(server_default="1")
     total: Mapped[int]
     confirmed_at: Mapped[datetime | None]
+    # What the owner offered: version, technician_id, and price with its service_id when it isn't the usual one.
+    offer: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class Booking(Base):

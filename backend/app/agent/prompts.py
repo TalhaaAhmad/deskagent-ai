@@ -97,6 +97,7 @@ def system(
     requests: list[dict] = (),
     change: dict | None = None,
     happened: str = "",
+    owner_note: str | None = None,
 ) -> list[str]:
     """The rules, the catalogue, and last what is true in this chat now."""
     state = [
@@ -108,4 +109,11 @@ def system(
         state.append(f"PROPOSED CHANGE, not confirmed yet: {json.dumps(change, ensure_ascii=False)}")
     if happened:
         state.append(f"JUST HAPPENED: {happened}")
+    if draft and draft.get("offered"):
+        state.append(
+            "THE TEAM SENT THIS DRAFT AS AN OFFER. Its price for the service is agreed and stays, also if the customer "
+            "changes the time. If they change nothing, show summary."
+        )
+    if owner_note:
+        state.append(f"THE OWNER WANTS YOU TO DO THIS IN THIS CHAT, within the rules above: {owner_note}")
     return [SYSTEM, catalogue(known), "\n".join(state)]

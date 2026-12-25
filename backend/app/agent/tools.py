@@ -113,7 +113,7 @@ class HandToPerson(Input):
     """Give the chat to a person of the team. You stop answering after this turn."""
 
     reason: Literal["customer_asked", "unclear", "unusual_request", "danger"]
-    summary: str = Field(max_length=500, description="In English, for a colleague: what the customer wants and what is done")
+    summary: str = Field(max_length=500, description="In English, for a colleague: what the customer wants and what is done. Use the name or they")
 
 
 class ReplyToCustomer(Input):
