@@ -107,22 +107,24 @@ export default function ActionCard({ action, result, onResult }) {
 /** Now, then the new time, and who goes. */
 function NewTime({ action: { start_at: from, new_start_at: to, technician } }) {
   const sameDay = day(from) === day(to);
-  const Moment = ({ name, at, quiet }) => (
-    <div className="flex-1 leading-[1.35]">
-      <dt className="text-sm text-grey">{name}</dt>
-      <dd className={`text-[22px] font-medium tracking-[-0.025em] whitespace-nowrap tabular-nums ${quiet ? "text-faint" : ""}`}>
-        {sameDay ? time(at) : `${day(at).split(" ").slice(0, 2).join(" ")}, ${time(at)}`}
-      </dd>
-    </div>
-  );
+  const words = (at) => (sameDay ? time(at) : `${day(at).split(" ").slice(0, 2).join(" ")}, ${time(at)}`);
   return (
     <dl className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-[18px]">
-      <Moment name={sameDay ? `Now, ${day(from)}` : "Now"} at={from} quiet />
+      <Moment name={sameDay ? `Now, ${day(from)}` : "Now"} words={words(from)} quiet />
       <Icon name="arrow" className="text-grey" />
-      <Moment name="New time" at={to} />
+      <Moment name="New time" words={words(to)} />
       <p className="flex-[1_1_100%] text-grey md:flex-[2_1_200px]">
         {technician ? `${technician.name} is free then, so it fits.` : "Its technician isn’t free then, so you choose one again."}
       </p>
     </dl>
+  );
+}
+
+function Moment({ name, words, quiet }) {
+  return (
+    <div className="flex-1 leading-[1.35]">
+      <dt className="text-sm text-grey">{name}</dt>
+      <dd className={`text-[22px] font-medium tracking-[-0.025em] whitespace-nowrap tabular-nums ${quiet ? "text-faint" : ""}`}>{words}</dd>
+    </div>
   );
 }
