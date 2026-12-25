@@ -775,6 +775,7 @@ The answer is one JSON object on each line, as in `/messages/live`. The last one
 {
   "reply": {
     "text": "Only Rabia (2405) has nobody. The button assigns Usman, who is free all day.",
+    "card": null,
     "actions": [
       {
         "type": "assign",
@@ -785,7 +786,11 @@ The answer is one JSON object on each line, as in `/messages/live`. The last one
         "text": null,
         "title": "Rabia, Request 2405",
         "detail": "AC gas refill",
-        "start_at": "2026-12-24T13:30:00+05:00"
+        "skill": "ac",
+        "area": "Hayatabad",
+        "start_at": "2026-12-24T13:30:00+05:00",
+        "new_start_at": null,
+        "before": null
       }
     ],
     "suggestions": ["Which orders need packing?"]
@@ -793,7 +798,17 @@ The answer is one JSON object on each line, as in `/messages/live`. The last one
 }
 ```
 
-**An action has done nothing yet.** Show it as a button that calls the usual endpoint: `/technician`, `/pack`, `/status`, or `/take-over` and `/messages` for a `reply`. That endpoint checks everything again.
+**An action has done nothing yet.** Show it as a button that calls the usual endpoint: `/technician`, `/pack`, `/status`, `PATCH /requests/{id}` for a `move`, or `/take-over` and `/messages` for a `reply`. That endpoint checks everything again. For a `move`, `before` is who goes now, and `technician` who still goes at the new time.
+
+**A card** is what the AI chose to show. The server fills it in, and only the field that `type` names is set:
+
+| `type` | Field | Holds |
+|---|---|---|
+| `team` | `team` | One day: `date`, `opens_at`, `closes_at`, `people` with their free and booked `parts`, and `to_assign`: visits nobody has, with who is `free` |
+| `orders` | `orders` | Orders to pack, as in Today |
+| `stock` | `stock` | Products, as in the catalogue |
+| `requests` | `requests` | Requests, as in the list |
+| `figures` | `figures` | `first`, `last`, `sales`, `completed`, `cancelled`, `best_services` and `best_products` |
 
 ## 9. Tools the AI can use
 
@@ -827,8 +842,8 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 | `list_chats` | | The newest chats, and why one waits |
 | `read_chat` | `conversation_id` | Its last 30 messages, the customer's details and requests |
 | `get_figures` | `first`, `last` | Sales, cancellations, best services and products, chats |
-| `prepare_actions` | Up to ten: `assign`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
-| `reply_to_owner` | `text`, `suggestions` | Ends the turn |
+| `prepare_actions` | Up to ten: `assign`, `move`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
+| `reply_to_owner` | `text`, `show` with `day`, `first`, `last` or `ids`, `suggestions` | Ends the turn. `show` is the card: `team`, `orders`, `stock`, `requests`, `figures` or `nothing` |
 
 No tool changes anything. A prepared action holds facts from the database, never the AI's words, except the text of a reply.
 
@@ -871,8 +886,7 @@ The full tables are in `backend/app/db/models.py`.
 | Requests | Request list and detail, technicians, assign, edit, status, pack |
 | Catalogue | Services, products, add and edit |
 | Sign in | Login, logout, me |
-| Today | Today, pack |
-| Assistant | Assistant, and the endpoints of its buttons |
+| Home | Today, assistant, and the endpoints of their buttons |
 | Chats | Owner conversations and actions |
 | Schedule | Technicians, availability, FAQs |
 | Booking without the AI (`/form`) | The same as the customer chat, with taps alone |
