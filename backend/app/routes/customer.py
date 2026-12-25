@@ -1,10 +1,5 @@
 """Endpoints the customer's chat and the backup form use. See docs/API.md, section 4."""
 
-import json
-import logging
-from collections.abc import Callable, Iterator
-from queue import SimpleQueue
-from threading import Thread
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query
@@ -15,13 +10,12 @@ from sqlalchemy.orm import Session
 from app.agent import chat
 from app.config import settings
 from app.db.connection import get_db
-from app.errors import ApiError, body_of
 from app.llm import get_llm
 from app.llm.base import LLM
+from app.routes import live
 from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, HandedOver, NewConversation
 from app.services import catalogue, conversations
 
-log = logging.getLogger("deskagent")
 router = APIRouter(prefix="/api", tags=["customer"])
 
 Db = Annotated[Session, Depends(get_db)]
@@ -110,45 +104,17 @@ def send_message(chat_id: ChatId, body: SendMessage, db: Db, llm: Annotated[LLM,
     )
 
 
-def _lines(work: Callable[[Callable[[str], None]], dict]) -> Iterator[str]:
-    """One JSON object on each line: {"step": ...} while the AI works, then {"reply": ...} or {"error": ...}.
-
-    The work goes on when the customer closes the page, so its answer is saved for when they come back.
-    """
-    lines = SimpleQueue()
-
-    def run():
-        try:
-            reply = work(lambda step: lines.put({"step": step}))
-            lines.put({"reply": ChatReply.model_validate(reply).model_dump()})
-        except ApiError as problem:
-            lines.put({"status": problem.status, **body_of(problem)})
-        except Exception:
-            log.exception("Unexpected error while answering a message")
-            problem = ApiError("server_error", "Something went wrong. Please try again.")
-            lines.put({"status": problem.status, **body_of(problem)})
-        lines.put(None)
-
-    Thread(target=run, daemon=True).start()
-    while (line := lines.get()) is not None:
-        yield json.dumps(line, ensure_ascii=False) + "\n"
-
-
 @router.post("/conversations/{id}/messages/live")
 def send_message_live(
     chat_id: ChatId, body: SendMessage, db: Db, llm: Annotated[LLM, Depends(get_llm)]
 ) -> StreamingResponse:
     """The same as sending a message, but it also says what the AI is doing meanwhile."""
-    engine = db.get_bind()
+    action = body.action and body.action.model_dump()
 
-    def work(on_step):
-        with Session(engine) as own:
-            action = body.action and body.action.model_dump()
-            return chat.reply(own, llm, chat_id, body.client_message_id, body.text, action, on_step)
+    def work(own: Session, on_step) -> dict:
+        return chat.reply(own, llm, chat_id, body.client_message_id, body.text, action, on_step)
 
-    # no-transform: nothing on the way may hold the lines back to compress them
-    headers = {"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"}
-    return StreamingResponse(_lines(work), media_type="application/x-ndjson", headers=headers)
+    return live.stream(db.get_bind(), ChatReply, work)
 
 
 @router.post("/conversations/{id}/handover")
