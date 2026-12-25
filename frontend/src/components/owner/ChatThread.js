@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
+import { useAssistant } from "@/components/owner/Assistant";
 import { nameOf } from "@/components/owner/ChatList";
 import AskBox from "@/components/ui/AskBox";
 import Button, { ButtonLink } from "@/components/ui/Button";
@@ -25,6 +26,8 @@ const moment = (at) => (daysAway(at) === 0 ? time(at) : when(at));
 
 /** One chat. Sending takes it over from the AI. onSend returns a promise that is true when the reply was sent. */
 export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGiveBack, onSend }) {
+  const { prepared, review } = useAssistant();
+  const plan = prepared.find((item) => item.conversation_id === chat.id);
   const [text, setText] = useState("");
   const { customer, handover_reason: reason, status } = chat;
   const mine = status === "person";
@@ -79,6 +82,13 @@ export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGi
           <p role="alert" className="pb-3 text-danger">
             {error}
           </p>
+        )}
+        {plan && (
+          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-soft py-2.5 pr-2.5 pl-4 leading-[1.4]">
+            <Icon name="assistant" className="text-grey" />
+            <p className="line-clamp-3 min-w-0 flex-1">{plan.text}</p>
+            <Button onClick={() => review(plan)}>Review</Button>
+          </div>
         )}
         {ready.length > 0 && (
           <div role="group" aria-label="Ready replies" className="no-bar -mx-5 flex gap-2 overflow-x-auto px-5 pt-px pb-3 lg:mx-0 lg:flex-wrap lg:px-0">
