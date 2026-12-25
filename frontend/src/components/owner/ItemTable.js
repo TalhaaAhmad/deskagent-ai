@@ -1,12 +1,20 @@
-/** A table in the dashboard's style. columns: { name, width, right, cell(item) }. The first column names the row. */
-export default function ItemTable({ label, columns, items }) {
+/**
+ * A table in the dashboard's style. columns: { name, width, right, cell(item) }. The first column names the row.
+ * current is the id of the row that is open beside the table.
+ */
+export default function ItemTable({ label, columns, items, current }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-line bg-white">
-      <table aria-label={label} className="w-full min-w-[760px]">
+    <div className="overflow-x-auto rounded-[18px] border border-line bg-white">
+      <table aria-label={label} className="w-full min-w-[620px]">
         <thead>
-          <tr className="border-b-2 border-ink">
+          <tr className="border-b border-line">
             {columns.map(({ name, width, right }) => (
-              <th key={name} scope="col" style={{ width }} className={`px-3.5 py-3 font-semibold ${right ? "text-right" : "text-left"}`}>
+              <th
+                key={name}
+                scope="col"
+                style={{ width }}
+                className={`px-3.5 py-[13px] text-[15px] font-semibold text-grey ${right ? "text-right" : "text-left"}`}
+              >
                 {name}
               </th>
             ))}
@@ -14,14 +22,17 @@ export default function ItemTable({ label, columns, items }) {
         </thead>
         <tbody>
           {items.map((item) => (
-            <tr key={item.id} className="border-b border-line align-top last:border-b-0">
+            <tr
+              key={item.id}
+              className={`border-b border-line last:border-b-0 ${item.id === current ? "bg-picked" : ""}`}
+            >
               {columns.map(({ name, right, cell }, i) => {
                 const Cell = i === 0 ? "th" : "td";
                 return (
                   <Cell
                     key={name}
                     scope={i === 0 ? "row" : undefined}
-                    className={`px-3.5 py-3 ${i === 0 ? "font-semibold" : ""} ${right ? "text-right" : "text-left"}`}
+                    className={`px-3.5 py-[11px] font-normal ${right ? "text-right" : "text-left"}`}
                   >
                     {cell(item)}
                   </Cell>
