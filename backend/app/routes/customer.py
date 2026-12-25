@@ -144,7 +144,7 @@ def ask_for_person(chat_id: ChatId, db: Db) -> HandedOver:
 def list_slots(
     db: Db,
     service_id: int,
-    area: Annotated[str, Query(min_length=1, max_length=60)],
+    area: Annotated[str | None, Query(min_length=1, max_length=60)] = None,
     day: Annotated[date | None, Query(alias="date")] = None,
 ) -> Days:
     return {"days": slots.next_free_days(db, service_id, area, day)}

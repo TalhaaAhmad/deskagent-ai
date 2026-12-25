@@ -4,8 +4,8 @@ import pytest
 
 from app.db.models import Service
 from app.errors import ApiError
-from app.services import slots
-from tests.helpers import at, confirm
+from app.services import reference, requests, slots
+from tests.helpers import at, confirm, new_chat
 
 THURSDAY = date(2026, 12, 24)
 
@@ -68,3 +68,33 @@ def test_a_paused_service_has_no_times(db):
     db.commit()
     with pytest.raises(ApiError):
         slots.free_slots(db, 1, "Hayatabad", THURSDAY)
+
+
+def test_without_an_area_the_times_that_hold_everywhere_come_first(db):
+    """The customer may choose a time before saying where they live."""
+
+    def free(area, day):
+        return {slot["start_at"] for slot in slots.free_slots(db, 1, area, day)}
+
+    areas = reference.get(db).areas
+    saturday = date(2026, 12, 26)
+    assert free(None, saturday) == set.intersection(*[free(area, saturday) for area in areas]) != set()
+    for start in free(None, THURSDAY):
+        assert any(start in free(area, THURSDAY) for area in areas)
+    assert slots.next_free_days(db, 1, None)[0]["slots"]
+
+
+def test_a_time_chosen_without_an_area_is_checked_now_and_with_the_area(db):
+    chat = new_chat(db)["id"]
+    draft = {"customer": {}, "booking": {"service_id": 1, "start_at": at(17)}, "order_items": []}
+    with pytest.raises(ApiError, match="available nahi"):
+        requests.save_draft(db, chat, draft)
+    draft["booking"]["start_at"] = at(15)
+    saved = requests.save_draft(db, chat, draft)
+    assert saved["missing"] == ["name", "phone", "area", "address"] and saved["booking"]["start_at"] == at(15)
+    details = {"name": "Ahmed", "phone": "0300 0000000", "address": "House 1"}
+    assert requests.set_details(db, chat, {**details, "area": "Hayatabad"}, "")["booking"]["start_at"] == at(15)
+    for _ in range(2):
+        confirm(db, at(15))
+    moved = requests.set_details(db, chat, {**details, "area": "University Town"}, "")
+    assert moved["missing"] == ["start_at"] and moved["customer"]["area"] == "University Town"

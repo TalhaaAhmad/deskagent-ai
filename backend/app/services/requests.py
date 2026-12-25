@@ -429,7 +429,7 @@ def save_draft(db: Session, conversation_id: int, draft: dict) -> dict:
             customer.area = area
             start = clean_start(booking.get("start_at"))
             end = start and start + timedelta(minutes=service.duration_min)
-            if start and area:
+            if start:
                 slots.check_free(db, service.skill, area, start, end)
             saved = whole.booking or Booking(request_id=request.id)
             saved.service_id, saved.price, saved.visit_fee = service.id, service.price, service.visit_fee
@@ -471,9 +471,15 @@ def set_details(db: Session, conversation_id: int, customer: dict, problem: str)
         return None
     booking = draft["booking"]
     if booking:
-        moved = customer["area"] != draft["customer"]["area"]  # the chosen time may not be free there
-        booking = {**booking, "problem": problem, "start_at": None if moved else booking["start_at"]}
-    return save_draft(db, conversation_id, {**draft, "customer": customer, "booking": booking})
+        booking = {**booking, "problem": problem or booking["problem"]}
+    draft = {**draft, "customer": customer, "booking": booking}
+    try:
+        return save_draft(db, conversation_id, draft)
+    except ApiError as found:
+        if found.code != "slot_taken":
+            raise
+        # The chosen time isn't free in this area. Keep the rest, and ask for the time again.
+        return save_draft(db, conversation_id, {**draft, "booking": {**booking, "start_at": None}})
 
 
 def set_quantity(db: Session, conversation_id: int, product_id: int, quantity: int) -> dict | None:
