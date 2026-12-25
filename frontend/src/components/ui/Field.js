@@ -6,14 +6,14 @@ export default function Field({ label, hint, error, as: Input = "input", classNa
   const note = error ?? hint;
   return (
     <div className={className}>
-      <label htmlFor={id} className="block pb-1.5 font-semibold">
+      <label htmlFor={id} className="block pb-[5px] text-[15px] font-semibold">
         {label}
       </label>
       <Input
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? `${id}-note` : undefined}
-        className={`min-h-12 w-full rounded-lg border-[1.5px] bg-white px-3 ${error ? "border-danger" : "border-field"}`}
+        className={`h-12 w-full rounded-xl border-[1.5px] bg-white px-3 ${error ? "border-danger" : "border-field"}`}
         {...props}
       />
       {note && (

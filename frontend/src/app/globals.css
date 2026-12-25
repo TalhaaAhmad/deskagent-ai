@@ -1,36 +1,57 @@
 @import "tailwindcss";
 
-/* Colours of the First design. Use the names: bg-brand, text-grey, border-line. */
+/* Colours of the New design. Use the names: bg-brand, text-grey, border-line. */
 @theme {
-  --font-sans: var(--font-anek), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
 
-  --color-brand: #456469;
-  --color-brand-dark: #344d51;
-  --color-brand-soft: #aebdbf;
-  --color-ink: #2b3337;
-  --color-grey: #596469;
-  --color-line: #d5d9d8;
-  --color-field: #7f8b90;
-  --color-page: #f5f6f5;
-  --color-chat: #eceeed;
-  --color-danger: #8a4f42;
+  --color-brand: #2c4a73;
+  --color-brand-dark: #1f3654;
+  --color-soft: #e4ecf7;
+  --color-ink: #1e2a3a;
+  --color-grey: #56657a;
+  --color-line: #dde4ec;
+  --color-field: #b9c6d6;
+  --color-grid: #e8edf3;
+  --color-page: #f4f6fa;
+  --color-picked: #eef3fa;
+  --color-focus: #7f9cc4;
+  --color-thread: #edf1f7;
+  --color-ai-bubble: #d7e2f1;
 
-  /* The paper slip that shows a request */
-  --color-slip: #e9ebe3;
-  --color-slip-ink: #34464a;
-  --color-slip-line: #c3c7ba;
-  --color-slip-number: #7d4a42;
+  /* The dashboard's menu */
+  --color-side: #243c5e;
+  --color-side-ink: #dfe8f5;
+  --color-side-count: #3d5a83;
 
-  /* Status dots */
-  --color-dot-ok: #5f7d80;
-  --color-dot-todo: #a8695a;
-  --color-dot-off: #7b868a;
+  /* Kinds of work: a pale background and dark ink of the same colour */
+  --color-ac: #dbe8f8;
+  --color-ac-ink: #2c4a73;
+  --color-plumbing: #d5edea;
+  --color-plumbing-ink: #1c5850;
+  --color-electrical: #f7ecc8;
+  --color-electrical-ink: #665010;
+  --color-geyser: #fae0d3;
+  --color-geyser-ink: #824127;
+  --color-part: #e8e1f4;
+  --color-part-ink: #523e7d;
+
+  /* What a word means */
+  --color-danger: #9a393d;
+  --color-warn: #fae6e4;
+  --color-warn-ink: #8a2f33;
+  --color-warn-deep: #6f2529;
+  --color-good: #dcefe3;
+  --color-good-ink: #2b6349;
+  --color-off: #edf1f5;
+
+  --shadow-card: 0 2px 10px rgb(44 74 115 / 0.1);
+  --shadow-bubble: 0 1px 2px rgb(30 42 58 / 0.08);
 }
 
 body {
   background: var(--color-page);
   color: var(--color-ink);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 button,
@@ -40,6 +61,6 @@ select {
 }
 
 :is(button, a, input, select, textarea):focus-visible {
-  outline: 3px solid var(--color-dot-todo);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
