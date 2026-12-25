@@ -99,6 +99,12 @@ export default function ChatView({ withoutAi = false }) {
     };
   }, [started, busy, withPerson, chat, lastId]);
 
+  // The thread starts at its end, but the list of jobs is read from the top.
+  const onlyLists = withoutAi && screen !== null && !started;
+  useEffect(() => {
+    if (onlyLists) thread.current?.scrollTo({ top: -thread.current.scrollHeight });
+  }, [onlyLists]);
+
   /** Also after the customer scrolled up. The thread is reversed, so its end is at 0. */
   function showNewest() {
     requestAnimationFrame(() => thread.current?.scrollTo({ top: 0, behavior: "smooth" }));
@@ -292,7 +298,7 @@ export default function ChatView({ withoutAi = false }) {
   }
 
   const items = threadOf(messages, { request: live === "booking" ? null : request, canEdit: Boolean(draft) && !withPerson });
-  const chooseAgain = down && !live && !withPerson && !writing;
+  const chooseAgain = down && !live && !writing && screen.state !== "confirmed" && !withPerson;
   return (
     <Frame>
       {header}
