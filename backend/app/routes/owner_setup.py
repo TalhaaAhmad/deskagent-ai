@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app import times
-from app.fields import Areas, Minutes, MoreStock, Names, Rupees, Skill, Skills, Stock, text
+from app.fields import Areas, Minutes, MoreStock, Names, Rupees, Skill, Skills, Stock, words
 from app.routes.auth import signed_in
 from app.routes.owner import Db, Limit, Offset
 from app.schemas import (
@@ -44,7 +44,7 @@ class Changes(Body):
 
 
 class NewService(Body):
-    name: text(80)
+    name: words(80)
     other_names: Names = []
     skill: Skill
     duration_min: Minutes
@@ -54,7 +54,7 @@ class NewService(Body):
 
 
 class ServiceChanges(Changes):
-    name: text(80) = None
+    name: words(80) = None
     other_names: Names = None
     skill: Skill = None
     duration_min: Minutes = None
@@ -64,18 +64,18 @@ class ServiceChanges(Changes):
 
 
 class NewProduct(Body):
-    name: text(80)
+    name: words(80)
     other_names: Names = []
-    size: text(40) | None = None
+    size: words(40) | None = None
     price: Rupees
     stock: Stock
     active: bool = True
 
 
 class ProductChanges(Changes):
-    name: text(80) = None
+    name: words(80) = None
     other_names: Names = None
-    size: text(40) | None = None
+    size: words(40) | None = None
     price: Rupees = None
     stock: Stock = None
     add_stock: MoreStock = None
@@ -116,14 +116,14 @@ def edit_product(id: int, body: ProductChanges, db: Db) -> Product:
 
 
 class NewAnswer(Body):
-    question: text(200)
-    answer: text(1000)
+    question: words(200)
+    answer: words(1000)
     active: bool = True
 
 
 class AnswerChanges(Changes):
-    question: text(200) = None
-    answer: text(1000) = None
+    question: words(200) = None
+    answer: words(1000) = None
     active: bool = None
 
 
@@ -146,16 +146,16 @@ def edit_answer(id: int, body: AnswerChanges, db: Db) -> Answer:
 
 
 class NewTechnician(Body):
-    name: text(60)
-    phone: text(20)
+    name: words(60)
+    phone: words(20)
     skills: Skills
     areas: Areas
     active: bool = True
 
 
 class TechnicianChanges(Changes):
-    name: text(60) = None
-    phone: text(20) = None
+    name: words(60) = None
+    phone: words(20) = None
     skills: Skills = None
     areas: Areas = None
     active: bool = None

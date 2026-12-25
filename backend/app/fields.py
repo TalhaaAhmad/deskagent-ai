@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, Field, StringConstraints
 
 
-def text(longest: int):
+def words(longest: int):
     return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=longest)]
 
 
@@ -24,7 +24,7 @@ Rupees = Annotated[int, Field(ge=0, le=10_000_000)]
 Stock = Annotated[int, Field(ge=0, le=100_000)]
 MoreStock = Annotated[int, Field(ge=-1000, le=1000)]
 Minutes = Annotated[int, Field(ge=30, le=480), AfterValidator(_half_hours)]  # visits start on the half hour
-Names = Annotated[list[text(60)], Field(max_length=20), AfterValidator(_once)]
+Names = Annotated[list[words(60)], Field(max_length=20), AfterValidator(_once)]
 Skill = Literal["ac", "geyser", "plumbing", "electrical"]
 Skills = Annotated[list[Skill], Field(min_length=1), AfterValidator(_once)]
-Areas = Annotated[list[text(60)], Field(min_length=1, max_length=30), AfterValidator(_once)]
+Areas = Annotated[list[words(60)], Field(min_length=1, max_length=30), AfterValidator(_once)]
