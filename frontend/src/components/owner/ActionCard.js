@@ -1,30 +1,38 @@
 import { useState } from "react";
+import Done from "@/components/owner/Done";
 import Button from "@/components/ui/Button";
+import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
+import Panel from "@/components/ui/Panel";
 import { owner, OWNER_CHANGED } from "@/lib/api";
-import { when } from "@/lib/format";
+import { day, time, when } from "@/lib/format";
 
-// What each prepared action is called, its icon, and the dashboard call that does it.
+// What each prepared action is called, what it says afterwards, and the dashboard call that does it.
 const KINDS = {
   assign: {
-    words: (action) => `Assign ${action.technician.name}`,
-    icon: "person",
+    words: (action) => `Send ${action.technician.name}`,
+    done: (action) => `${action.technician.name} is going`,
     call: (action) => owner.assign(action.request_id, action.technician.id, action.version),
   },
-  pack: { words: () => "Mark packed", icon: "box", call: (action) => owner.pack(action.request_id, action.version) },
+  move: {
+    words: () => "Move the visit",
+    done: (action) => `Moved to ${when(action.new_start_at)}`,
+    call: (action) => owner.editRequest(action.request_id, { version: action.version, start_at: action.new_start_at }),
+  },
+  pack: { words: () => "Mark packed", done: () => "Packed", call: (action) => owner.pack(action.request_id, action.version) },
   complete: {
-    words: () => "Mark completed",
-    icon: "check",
+    words: () => "Mark finished",
+    done: () => "Finished",
     call: (action) => owner.setStatus(action.request_id, "completed", action.version),
   },
   cancel: {
     words: () => "Cancel request",
-    icon: "close",
+    done: () => "Cancelled",
     call: (action) => owner.setStatus(action.request_id, "cancelled", action.version),
   },
   reply: {
     words: () => "Take over and send",
-    icon: "send",
+    done: () => "Sent. The AI stays silent in this chat",
     call: async (action) => {
       await owner.takeOver(action.conversation_id);
       await owner.reply(action.conversation_id, action.text);
@@ -42,8 +50,7 @@ export function describe(action, result) {
 /** One prepared action. Nothing happens before its button is pressed. onResult gets "done" or what went wrong. */
 export default function ActionCard({ action, result, onResult }) {
   const [busy, setBusy] = useState(false);
-  const { words, icon, call } = KINDS[action.type];
-  const done = result === "done";
+  const { words, done, call } = KINDS[action.type];
 
   async function press() {
     setBusy(true);
@@ -57,36 +64,65 @@ export default function ActionCard({ action, result, onResult }) {
     setBusy(false);
   }
 
-  return (
-    <li className="flex flex-wrap items-center gap-3.5 rounded-2xl border border-line bg-white p-4">
-      <span className={`grid size-11 flex-none place-items-center rounded-[14px] ${done ? "bg-good text-good-ink" : "bg-soft text-brand"}`}>
-        <Icon name={done ? "check" : icon} />
-      </span>
-      <div className="min-w-0 flex-[1_1_200px] leading-snug">
-        <strong className="break-words">{action.title}</strong>
-        <p className="text-[15px] break-words text-grey">
-          {action.detail}
-          {action.start_at && `, ${when(action.start_at)}`}
-        </p>
-        {action.text && <p className="mt-2 rounded-xl bg-page px-3.5 py-2.5 break-words whitespace-pre-line">{action.text}</p>}
-        {result && !done && (
-          <p role="alert" className="pt-1.5 text-danger">
+  const end =
+    result === "done" ? (
+      <Done>{done(action)}</Done>
+    ) : (
+      <div className="flex flex-wrap items-center gap-2">
+        <Button look={action.type === "cancel" ? "line" : "fill"} disabled={busy} onClick={press} className={action.type === "cancel" ? "text-danger" : ""}>
+          {busy ? "One moment" : words(action)}
+        </Button>
+        {result && (
+          <p role="alert" className="text-danger">
             {result}
           </p>
         )}
       </div>
-      {done ? (
-        <span className="px-2 font-semibold text-good-ink">Done</span>
-      ) : (
-        <Button
-          look={action.type === "cancel" ? "line" : "fill"}
-          disabled={busy}
-          onClick={press}
-          className={action.type === "cancel" ? "text-danger" : ""}
-        >
-          {busy ? "One moment" : words(action)}
-        </Button>
-      )}
-    </li>
+    );
+
+  return (
+    <Panel as="li" className="animate-in p-[18px] sm:px-[22px] sm:py-5">
+      <div className={`flex items-center gap-3.5 ${action.type === "move" || action.text ? "border-b border-line pb-[18px]" : "pb-4"}`}>
+        {action.type === "reply" ? (
+          <Icon name="chat" size={24} className="mx-2.5 text-grey" />
+        ) : (
+          <Drawing skill={action.skill} name={action.detail} size={48} />
+        )}
+        <div className="min-w-0 leading-[1.4]">
+          <strong className="break-words">{action.type === "reply" ? `Reply to ${action.title}` : action.title}</strong>
+          <p className="break-words text-grey">
+            {action.type === "move"
+              ? [action.detail, action.area].filter(Boolean).join(", ")
+              : [action.detail, action.start_at && when(action.start_at)].filter(Boolean).join(", ")}
+          </p>
+        </div>
+      </div>
+      {action.type === "move" && <NewTime action={action} />}
+      {action.text && <p className="my-[18px] ml-auto w-fit max-w-[90%] rounded-[20px] bg-ink px-4 py-2.5 break-words whitespace-pre-line text-white">{action.text}</p>}
+      {end}
+    </Panel>
+  );
+}
+
+/** Now, then the new time, and who goes. */
+function NewTime({ action: { start_at: from, new_start_at: to, technician } }) {
+  const sameDay = day(from) === day(to);
+  const Moment = ({ name, at, quiet }) => (
+    <div className="flex-1 leading-[1.35]">
+      <dt className="text-sm text-grey">{name}</dt>
+      <dd className={`text-[22px] font-medium tracking-[-0.025em] whitespace-nowrap tabular-nums ${quiet ? "text-faint" : ""}`}>
+        {sameDay ? time(at) : `${day(at).split(" ").slice(0, 2).join(" ")}, ${time(at)}`}
+      </dd>
+    </div>
+  );
+  return (
+    <dl className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-[18px]">
+      <Moment name={sameDay ? `Now, ${day(from)}` : "Now"} at={from} quiet />
+      <Icon name="arrow" className="text-grey" />
+      <Moment name="New time" at={to} />
+      <p className="flex-[1_1_100%] text-grey md:flex-[2_1_200px]">
+        {technician ? `${technician.name} is free then, so it fits.` : "Its technician isn’t free then, so you choose one again."}
+      </p>
+    </dl>
   );
 }
