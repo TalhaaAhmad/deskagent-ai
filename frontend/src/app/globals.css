@@ -95,6 +95,11 @@ textarea::placeholder {
   opacity: 1;
 }
 
+/* A row that slides sideways without showing a bar */
+@utility no-bar {
+  scrollbar-width: none;
+}
+
 button,
 a,
 select {
