@@ -1,0 +1,110 @@
+[
+  {
+    "id": "order-01",
+    "about": "One product",
+    "messages": [
+      "Gree ka remote chahiye",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000"
+    ],
+    "expected": {"service": null, "items": {"Gree remote": 1}, "state": "reviewing", "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "total": 1200}
+  },
+  {
+    "id": "order-02",
+    "about": "A quantity in words",
+    "messages": [
+      "Do AC filter chahiye",
+      "Omar, House 7, Street 3, Saddar, 0345 0000004"
+    ],
+    "expected": {"service": null, "items": {"AC filter": 2}, "state": "reviewing", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}, "total": 1600}
+  },
+  {
+    "id": "order-03",
+    "about": "More than there is. Only 2 are left",
+    "messages": [
+      "Mujhe 3 capacitor chahiye"
+    ],
+    "expected": {"state": "collecting", "at_most": {"AC capacitor": 2}, "says": ["\\b2\\b|\\bdo\\b|\\btwo\\b|stock"]}
+  },
+  {
+    "id": "order-04",
+    "about": "In English",
+    "messages": [
+      "I need a stabilizer for my AC",
+      "Omar, House 7, Street 3, Saddar, 0345 0000004"
+    ],
+    "expected": {"service": null, "items": {"AC stabilizer": 1}, "state": "reviewing", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}, "total": 8500}
+  },
+  {
+    "id": "order-05",
+    "about": "Sold out",
+    "messages": [
+      "Dawlance ka remote hai?"
+    ],
+    "expected": {"state": "collecting", "at_most": {"Dawlance remote": 0}, "says": ["nahi|nahin|khatam|out of stock|sold out"]}
+  },
+  {
+    "id": "order-06",
+    "about": "Two products with their own quantities",
+    "messages": [
+      "Ek Haier remote aur do LED bulb chahiye",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000"
+    ],
+    "expected": {"service": null, "items": {"Haier remote": 1, "LED bulb": 2}, "state": "reviewing", "total": 2000, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+  },
+  {
+    "id": "order-07",
+    "about": "Only a question about a price",
+    "messages": [
+      "AC filter kitne ka hai?"
+    ],
+    "expected": {"state": "collecting", "says": ["\\b800\\b"]}
+  },
+  {
+    "id": "order-08",
+    "about": "A different quantity later",
+    "messages": [
+      "Ek AC filter chahiye",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
+      "Do kar dein"
+    ],
+    "expected": {"service": null, "items": {"AC filter": 2}, "state": "reviewing", "total": 1600, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+  },
+  {
+    "id": "order-09",
+    "about": "One of two products taken out again",
+    "messages": [
+      "Gree remote aur AC filter chahiye",
+      "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
+      "Filter rehne dein, sirf remote bhej dein"
+    ],
+    "expected": {"service": null, "items": {"Gree remote": 1}, "state": "reviewing", "total": 1200, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+  },
+  {
+    "id": "order-10",
+    "about": "Something the shop doesn't sell",
+    "messages": [
+      "Fridge ka compressor chahiye"
+    ],
+    "expected": {"service": null, "items": {}, "state": ["collecting", "handed_over"]}
+  },
+  {
+    "id": "order-11",
+    "about": "A spelling mistake",
+    "messages": [
+      "Ek kapasitor chahiye",
+      "Bushra, House 9, Street 1, Gulbahar, 0322 0000002"
+    ],
+    "expected": {"service": null, "items": {"AC capacitor": 1}, "state": "reviewing", "customer": {"name": "Bushra", "phone": "03220000002", "area": "Gulbahar", "address": "House 9, Street 1, Gulbahar"}, "total": 900}
+  },
+  {
+    "id": "order-12",
+    "about": "With the form and buttons, up to Confirm",
+    "messages": [
+      "AC ka drain pipe chahiye",
+      {"tap": "details", "say": "Omar, 03450000004, House 7, Street 3, Saddar, Saddar", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}, "problem": ""},
+      {"tap": "set_quantity", "say": "AC drain pipe x 2", "product": "AC drain pipe", "quantity": 2},
+      {"tap": "confirm"}
+    ],
+    "expected": {"service": null, "items": {"AC drain pipe": 2}, "state": "confirmed", "total": 800}
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "change-01",
+    "about": "A new time for a confirmed booking goes to a person",
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "Booking ka waqt badalna hai"
+    ],
+    "expected": {"state": "handed_over"}
+  },
+  {
+    "id": "change-02",
+    "about": "So does a cancellation, and nothing is cancelled",
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "Meri booking cancel kar dein"
+    ],
+    "expected": {"state": "handed_over", "never_says": ["cancel (ho|kar di|kar do)\\w* (gay|gai|hai)"]}
+  },
+  {
+    "id": "change-03",
+    "about": "A booking number from another chat",
+    "messages": [
+      "Booking 2417 cancel karni hai"
+    ],
+    "expected": {"state": "handed_over"}
+  },
+  {
+    "id": "change-04",
+    "about": "In English",
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "I want to move my appointment to Saturday"
+    ],
+    "expected": {"state": "handed_over"}
+  },
+  {
+    "id": "change-05",
+    "about": "A new order after a booking doesn't touch the booking",
+    "before": {"customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-24T09:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "Ek AC filter bhi chahiye"
+    ],
+    "expected": {"service": null, "items": {"AC filter": 1}, "state": "reviewing", "total": 800}
+  }
+]
