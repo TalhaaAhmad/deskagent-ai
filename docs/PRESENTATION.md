@@ -55,7 +55,7 @@ So the screen adapts to the conversation, but the AI can't invent a price or boo
 |---|---|
 | `/` | The customer's chat with the live cards |
 | `/form` | The same chat without the AI, with taps alone |
-| `/owner` | Home: ask the AI, what needs the owner, and today's visits |
+| `/owner` | Home: what needs the owner, and today's visits. The assistant's button is on every page |
 | `/owner/requests` | Every booking and order. Send a technician, edit, pack, cancel |
 | `/owner/chats` | Read chats and take over from the AI |
 | `/owner/catalogue` | Services, products and the AI's answers |

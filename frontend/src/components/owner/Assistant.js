@@ -21,7 +21,7 @@ const DID = "deskagent:assistant-did";
 
 const Assistant = createContext(null);
 
-/** { ask(words), prepared, review(item) } for the pages: ask in the chat, and look at what is ready for a waiting chat. */
+/** { prepared, review(item) } for the pages: what is ready for a waiting chat, and a way to look at it in the assistant. */
 export const useAssistant = () => useContext(Assistant);
 
 /** The same button inside a page, where the one in the corner would cover something. That one goes away meanwhile. */
@@ -179,7 +179,7 @@ export default function AssistantProvider({ children }) {
   }
 
   return (
-    <Assistant.Provider value={{ ask, prepared, review, dock, show: () => setOpen(true) }}>
+    <Assistant.Provider value={{ prepared, review, dock, show: () => setOpen(true) }}>
       {children}
       {open ? (
         <Window

@@ -1,8 +1,8 @@
 # Home: `/owner`
 
-What the owner sees first: the day in one sentence, a box to ask the assistant, what needs the owner, and the visits.
+What the owner sees first: the day in one sentence, what needs the owner, and the visits.
 
-The assistant is on **every** page of the dashboard: a button in the corner opens its chat. In an open chat of a customer the button stands in the header, because the corner is taken. Asking on Home goes on in the same chat.
+The assistant is on **every** page of the dashboard: a button in the corner opens its chat. In an open chat of a customer the button stands in the header, because the corner is taken. The design still has a box to ask in on Home. The button replaced it.
 
 - **Design:** `owner-home.html`, `owner-home-phone.html` and their pictures in `docs/design/`
 - **Contract:** `docs/API.md`, sections 5 and 8

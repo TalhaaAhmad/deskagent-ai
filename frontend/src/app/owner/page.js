@@ -7,15 +7,11 @@ import { useAssistant } from "@/components/owner/Assistant";
 import { nameOf } from "@/components/owner/ChatList";
 import DayTimeline from "@/components/owner/DayTimeline";
 import { SignOut } from "@/components/owner/OwnerNav";
-import AskBox from "@/components/ui/AskBox";
 import Button, { ButtonLink } from "@/components/ui/Button";
 import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
 import IconButton from "@/components/ui/IconButton";
-import Pill from "@/components/ui/Pill";
 import { owner, OWNER_CHANGED } from "@/lib/api";
-import { ideas } from "@/lib/assistant";
-import { BUSINESS } from "@/lib/brand";
 import { inShort } from "@/lib/day";
 import { ago, longDay, moveDate, noon, whenInText } from "@/lib/format";
 
@@ -94,7 +90,6 @@ export default function HomePage() {
     <div className={PAGE}>
       <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.035em] md:text-[32px]">{longDay(noon(today.date))}</h1>
       <p className="pt-2 text-grey md:text-base">{inShort(today, now)}</p>
-      <Ask />
       {error && <div className="pt-6">{retry}</div>}
 
       <section className="pt-[30px] md:pt-10">
@@ -185,28 +180,6 @@ const noteOf = (visit) => `${visit.summary}, ${visit.area}`;
 function waited(chat) {
   const time = ago(chat.waiting_since);
   return time === "now" ? "Just now" : `Waiting ${time}`;
-}
-
-/** Asking here goes on in the assistant's chat. */
-function Ask() {
-  const { ask } = useAssistant();
-  const [text, setText] = useState("");
-  const send = (words) => {
-    setText("");
-    ask(words);
-  };
-  return (
-    <div className="pt-5 md:pt-[26px]">
-      <AskBox label={`Ask or tell ${BUSINESS}`} sendLabel="Send" placeholder="Ask, or say what to do" value={text} onChange={setText} onSend={send} />
-      <div role="group" aria-label="Things to ask" className="no-bar -mx-5 flex gap-2 overflow-x-auto px-5 pt-3 pb-px md:mx-0 md:flex-wrap md:px-0 md:pt-3.5">
-        {ideas({}).ask.map((question) => (
-          <Pill key={question} onClick={() => send(question)}>
-            {question}
-          </Pill>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function WaitingChat({ chat }) {
