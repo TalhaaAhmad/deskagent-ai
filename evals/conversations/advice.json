@@ -46,7 +46,7 @@
       "AC se andar pani tapak raha hai",
       "Theek hai, technician bhej dein. Omar, House 7, Street 3, Saddar, 0345 0000004, kal subah 10 baje"
     ],
-    "expected": {"state": "reviewing", "service": "AC service", "start_at": "2026-12-24T10:00", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar"}}
+    "expected": {"state": "reviewing", "service": "AC service", "start_at": "2026-12-24T10:00", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}}
   },
   {
     "id": "advice-07",
