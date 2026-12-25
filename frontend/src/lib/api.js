@@ -88,7 +88,9 @@ export const customer = {
   confirmDraft: (chat, draftId, version) => post(`/drafts/${draftId}/confirm`, { version }, { token: chat.token }),
   confirmChange: (chat, changeId) => post(`/changes/${changeId}/confirm`, undefined, { token: chat.token }),
   catalogue: () => get("/catalogue"),
-  slots: (serviceId, area, date) => get(`/slots${query({ service_id: serviceId, area, date })}`),
+  slots: (serviceId, area, date) =>
+    // free days from this date on, or from today
+    get(`/slots${query({ service_id: serviceId, area, date })}`),
   createDraft: (chat, draft) => post(`/conversations/${chat.id}/drafts`, draft, { token: chat.token }),
 };
 
@@ -111,20 +113,20 @@ export const owner = {
   setStatus: (id, status, version) => post(`/owner/requests/${id}/status`, { status, version }),
   pack: (id, version) => post(`/owner/requests/${id}/pack`, { version }),
 
-  services: () => get("/owner/services"),
+  services: () => get("/owner/services?limit=100"),
   addService: (service) => post("/owner/services", service),
   editService: (id, changes) => patch(`/owner/services/${id}`, changes),
-  products: () => get("/owner/products"),
+  products: () => get("/owner/products?limit=100"),
   addProduct: (product) => post("/owner/products", product),
   editProduct: (id, changes) => patch(`/owner/products/${id}`, changes),
 
-  technicians: () => get("/owner/technicians"),
+  technicians: () => get("/owner/technicians?limit=100"),
   addTechnician: (technician) => post("/owner/technicians", technician),
   editTechnician: (id, changes) => patch(`/owner/technicians/${id}`, changes),
   availability: (from, to) => get(`/owner/availability${query({ from, to })}`),
   addAvailability: (entry) => post("/owner/availability", entry),
   removeAvailability: (id) => request("DELETE", `/owner/availability/${id}`),
-  faqs: () => get("/owner/faqs"),
+  faqs: () => get("/owner/faqs?limit=100"),
   addFaq: (faq) => post("/owner/faqs", faq),
   editFaq: (id, changes) => patch(`/owner/faqs/${id}`, changes),
 

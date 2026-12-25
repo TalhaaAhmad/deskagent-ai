@@ -13,7 +13,7 @@ export default function Field({ label, hint, error, as: Input = "input", classNa
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? `${id}-note` : undefined}
-        className={`h-12 w-full rounded-xl border-[1.5px] bg-white px-3 ${error ? "border-danger" : "border-field"}`}
+        className={`${Input === "textarea" ? "min-h-[118px] py-2.5" : "h-12"} w-full rounded-xl border-[1.5px] bg-white px-3 disabled:bg-off ${error ? "border-danger" : "border-field"}`}
         {...props}
       />
       {note && (

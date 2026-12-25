@@ -1,21 +1,22 @@
 /**
- * A table in the dashboard's style. columns: { name, width, right, cell(item) }. The first column names the row.
+ * A table in the dashboard's style. columns: { name, width, right, quiet, cell(item) }. The first column names the row.
+ * quiet: the column's name is only read aloud.
  * current is the id of the row that is open beside the table.
  */
 export default function ItemTable({ label, columns, items, current }) {
   return (
-    <div className="overflow-x-auto rounded-[18px] border border-line bg-white">
+    <div className="relative overflow-x-auto rounded-[18px] border border-line bg-white">
       <table aria-label={label} className="w-full min-w-[620px]">
         <thead>
           <tr className="border-b border-line">
-            {columns.map(({ name, width, right }) => (
+            {columns.map(({ name, width, right, quiet }) => (
               <th
                 key={name}
                 scope="col"
                 style={{ width }}
                 className={`px-3.5 py-[13px] text-[15px] font-semibold text-grey ${right ? "text-right" : "text-left"}`}
               >
-                {name}
+                {quiet ? <span className="sr-only">{name}</span> : name}
               </th>
             ))}
           </tr>

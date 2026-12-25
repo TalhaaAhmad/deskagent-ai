@@ -52,6 +52,7 @@ const SHAPES = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  pencil: <path d="M5 19l1-4L16 5l3 3L9 18z" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   chat: <path d="M4 5h16v11H10l-5 4v-4H4z" />,
   list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
