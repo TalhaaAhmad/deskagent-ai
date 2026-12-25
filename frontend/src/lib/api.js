@@ -86,12 +86,13 @@ export const customer = {
     askLive(`/conversations/${chat.id}/messages/live`, { body: message, token: chat.token }, onStep),
   askForPerson: (chat) => post(`/conversations/${chat.id}/handover`, undefined, { token: chat.token }),
   confirmDraft: (chat, draftId, version) => post(`/drafts/${draftId}/confirm`, { version }, { token: chat.token }),
-  confirmChange: (chat, changeId) => post(`/changes/${changeId}/confirm`, undefined, { token: chat.token }),
+  // startAt: the new time, when the customer chooses it with this same button
+  confirmChange: (chat, changeId, startAt = null) =>
+    post(`/changes/${changeId}/confirm`, { start_at: startAt }, { token: chat.token }),
   catalogue: () => get("/catalogue"),
   slots: (serviceId, area, date) =>
     // free days from this date on, or from today
     get(`/slots${query({ service_id: serviceId, area, date })}`),
-  createDraft: (chat, draft) => post(`/conversations/${chat.id}/drafts`, draft, { token: chat.token }),
 };
 
 export const auth = {

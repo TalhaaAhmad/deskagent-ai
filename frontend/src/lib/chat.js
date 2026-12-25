@@ -1,4 +1,4 @@
-// The customer's chat, kept in this browser as { id, token }. The booking form uses the same one.
+// The customer's chat, kept in this browser as { id, token }.
 
 const SAVED_CHAT = "deskagent-chat";
 
