@@ -2,11 +2,16 @@
 
 **Customer messages in. Confirmed bookings and orders out.**
 
-DeskAgent is a chat assistant for an AC and home maintenance business. Customers write in Roman Urdu or English. The assistant works out what they need, checks real slots, stock and prices, and saves a booking, an order or both after the customer confirms.
+DeskAgent is an AI chat assistant for an AC and home maintenance business. Customers write in Roman Urdu or English. The assistant works out what they need, checks real slots, stock and prices, and saves a booking, an order or both after the customer confirms.
 
 This is a course project. The business, customers and prices are sample data.
 
-**Status:** started. The project runs with a mock AI, and the Catalogue list works. The chat and the other pages are not built yet.
+It has two AI agents, both on Claude:
+
+- **The customer's agent** leads the chat: advice, prices, bookings, orders, and moving or cancelling them.
+- **The owner's agent** answers questions such as "Kal kaun free hai?" and prepares work for the owner to approve.
+
+**Status:** the chat, Today, Assistant, Requests, Chats, the Catalogue list and sign-in work. Editing the catalogue, the Schedule and the backup form are not built yet.
 
 ## Example
 

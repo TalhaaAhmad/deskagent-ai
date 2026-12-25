@@ -1,17 +1,22 @@
-"""Endpoints the owner's dashboard uses. See docs/API.md, sections 5 to 8.
-"""
+"""Endpoints the owner's dashboard uses. See docs/API.md, sections 5 to 8."""
 
 from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, StringConstraints
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
+from app.agent import owner
 from app.config import settings
 from app.db.connection import get_db
+from app.llm import get_llm
+from app.llm.base import LLM
+from app.routes import live
 from app.routes.auth import signed_in
 from app.schemas import (
+    AssistantReply,
     ChatList,
     ChatRow,
     Message,
@@ -126,3 +131,20 @@ class Reply(BaseModel):
 @router.post("/conversations/{id}/messages", status_code=201)
 def reply(id: int, body: Reply, db: Db) -> Message:
     return inbox.reply(db, id, body.text)
+
+
+class AssistantMessage(BaseModel):
+    sender: Literal["owner", "ai", "app"]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class AskAssistant(BaseModel):
+    """The conversation so far. The newest message comes last, and is the owner's."""
+
+    messages: list[AssistantMessage] = Field(min_length=1, max_length=100)
+
+
+@router.post("/assistant/live")
+def ask_assistant(body: AskAssistant, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> StreamingResponse:
+    messages = [message.model_dump() for message in body.messages]
+    return live.stream(db.get_bind(), AssistantReply, lambda own, on_step: owner.reply(own, llm, messages, on_step))

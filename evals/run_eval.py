@@ -461,7 +461,7 @@ def run(conversations: list[dict], ai: str) -> tuple[list[Result], Counted]:
 
 def prompt_id() -> str:
     """Changes whenever the prompt or a tool's description does."""
-    return sha256((prompts.SYSTEM + json.dumps(tools.descriptions())).encode()).hexdigest()[:8]
+    return sha256((prompts.SYSTEM + json.dumps(tools.KIT.descriptions())).encode()).hexdigest()[:8]
 
 
 def cost(tokens: Counter) -> float | None:

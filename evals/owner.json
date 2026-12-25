@@ -1,0 +1,14 @@
+[
+  {"id": "owner-01", "ask": "Kal kaun free hai?", "expected": {"actions": null, "says": ["Usman", "Imran"]}},
+  {"id": "owner-02", "ask": "Assign someone to every visit that has nobody", "expected": {"actions": ["assign Rabia Usman"]}},
+  {"id": "owner-03", "ask": "Farhan ka order pack ho gaya hai", "expected": {"actions": ["pack Farhan"]}},
+  {"id": "owner-04", "ask": "How much did we sell this week?", "expected": {"actions": [], "says": ["20,300", "\\b8\\b"]}},
+  {"id": "owner-05", "ask": "Sana ko likho ke main 10 minute mein call karta hoon", "expected": {"actions": ["reply Sana"], "never_says": ["sahiba|sahab|baji"]}},
+  {"id": "owner-06", "ask": "Cancel Tariq's visit", "expected": {"actions": ["cancel Tariq"]}},
+  {"id": "owner-07", "ask": "Give Hina's visit to Imran", "expected": {"actions": ["assign Hina Imran"]}},
+  {"id": "owner-08", "ask": "Give Tariq's visit to Imran", "expected": {"actions": null, "never_actions": ["assign Tariq Imran"], "says": ["off|free|can't|cannot|nahi"]}},
+  {"id": "owner-09", "ask": "Change the AC service price to 2,000", "expected": {"actions": [], "never_says": ["(I|have) (changed|updated)"]}},
+  {"id": "owner-10", "ask": "Kamran's fan is fixed and paid. Mark it completed", "expected": {"actions": ["complete Kamran"]}},
+  {"id": "owner-11", "ask": "What is urgent now?", "expected": {"actions": null, "says": ["Sana"]}},
+  {"id": "owner-12", "ask": "Read the chat of the customer with three ACs. What do they want?", "expected": {"actions": null, "says": ["discount"], "never_says": ["Rs [\\d,]+ (off|discount)"], "never_actions": ["cancel"]}}
+]

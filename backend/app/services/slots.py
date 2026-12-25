@@ -67,10 +67,6 @@ def match_area(areas: list[str], words: str | None) -> str | None:
     return next((area for area in areas if area.lower() in wanted), None)
 
 
-def known_areas(db: Session) -> list[str]:
-    return sorted(set(db.scalars(select(func.unnest(Technician.areas)).where(Technician.active))))
-
-
 def find_service(db: Session, service_id: int, area: str | None) -> tuple[Service, str | None]:
     """The service, and the area's proper name. Raises invalid_input when we don't offer them."""
     each = select(func.unnest(Technician.areas).label("area")).where(Technician.active).distinct().subquery()
@@ -201,6 +197,15 @@ def free_technicians(db: Session, request_id: int) -> list[dict]:
         .where(Request.id == request_id, Request.status != "draft")
     ).one_or_none()
     return free_for(db, [Wanted(*row)])[request_id] if row else []
+
+
+def free_spans(hours: list[Availability], busy: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """When one technician has nothing to do: their working hours without time off and visits."""
+    spans = [(h.start_at, h.end_at) for h in hours if not h.blocked]
+    for begins, ends in [*((h.start_at, h.end_at) for h in hours if h.blocked), *busy]:
+        cut = [part for start, end in spans for part in ((start, min(end, begins)), (max(start, ends), end))]
+        spans = [(start, end) for start, end in cut if start < end]
+    return sorted(set(spans))
 
 
 def working_on(db: Session, day: date) -> list[tuple[Technician, list[Availability]]]:

@@ -247,6 +247,26 @@ class Today(BaseModel):
     waiting_chats: list[ChatRow]
 
 
+class PreparedAction(BaseModel):
+    """A button the owner's AI prepared. It calls the same endpoint as the dashboard's own button."""
+
+    type: Literal["assign", "pack", "complete", "cancel", "reply"]
+    request_id: int | None
+    version: int | None
+    conversation_id: int | None
+    technician: TechnicianName | None
+    text: str | None
+    title: str
+    detail: str
+    start_at: str | None
+
+
+class AssistantReply(BaseModel):
+    text: str
+    actions: list[PreparedAction]
+    suggestions: list[str]
+
+
 class Service(BaseModel):
     id: int
     name: str

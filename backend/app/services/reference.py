@@ -12,8 +12,7 @@ from threading import Lock
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Faq, Product, Service
-from app.services import slots
+from app.db.models import Faq, Product, Service, Technician
 
 SECONDS = 300
 
@@ -24,6 +23,7 @@ class Reference:
     products: list[dict]
     areas: list[str]
     guide: list[dict]
+    technicians: list[dict]
 
 
 _kept: dict[str, tuple[float, Reference]] = {}
@@ -39,6 +39,7 @@ def get(db: Session) -> Reference:
     services = db.scalars(select(Service).where(Service.active).order_by(Service.id))
     products = db.scalars(select(Product).where(Product.active).order_by(Product.id))
     guide = db.scalars(select(Faq).where(Faq.active).order_by(Faq.id))
+    technicians = db.scalars(select(Technician).where(Technician.active).order_by(Technician.id)).all()
     fresh = Reference(
         services=[
             {"id": s.id, "name": s.name, "also": s.other_names, "minutes": s.duration_min}
@@ -49,7 +50,8 @@ def get(db: Session) -> Reference:
             {"id": p.id, "name": p.name, "also": p.other_names, "size": p.size, "price": p.price, "stock": p.stock}
             for p in products
         ],
-        areas=slots.known_areas(db),
+        areas=sorted({area for person in technicians for area in person.areas}),
+        technicians=[{"id": t.id, "name": t.name, "skills": t.skills, "areas": t.areas} for t in technicians],
         guide=[{"question": g.question, "answer": g.answer} for g in guide],
     )
     with _lock:
