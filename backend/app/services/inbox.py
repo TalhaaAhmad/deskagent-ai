@@ -42,6 +42,7 @@ def _row(row) -> dict:
         "last_message_at": times.to_api(row.created_at),
         "status": row.shown_status,
         "handover_reason": row.Conversation.handover_reason,
+        "handover_summary": row.Conversation.handover_summary,
         "waiting_since": times.to_api(row.Conversation.handed_over_at) if waiting else None,
     }
 
@@ -104,13 +105,13 @@ def take_over(db: Session, conversation_id: int) -> dict:
 def give_back(db: Session, conversation_id: int) -> dict:
     """The AI answers the customer's next message, and the customer's screen goes on where it was."""
     _find(db, conversation_id)
-    state = conversations.next_screen(db, conversation_id)["state"]
+    state = conversations.screen(db, requests.open_draft(db, conversation_id))["state"]
     with transaction(db):
         chat = db.get(Conversation, conversation_id, with_for_update=True, populate_existing=True)
         if chat.status not in ("waiting", "person"):
             raise ApiError("not_allowed_now", "The AI already has this chat.")
         chat.status, chat.state = "ai", state
-        chat.handover_reason = chat.handed_over_at = None
+        chat.handover_reason = chat.handover_summary = chat.handed_over_at = None
     return _row(_find(db, conversation_id))
 
 

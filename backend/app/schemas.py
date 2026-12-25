@@ -91,6 +91,8 @@ class Change(BaseModel):
     id: int
     request_id: int
     reference: str
+    summary: str
+    skill: str | None
     type: Literal["reschedule", "cancel"]
     old_start_at: str | None
     new_start_at: str | None
@@ -104,6 +106,8 @@ class ChatReply(BaseModel):
     days: list[Day]
     draft: Draft | None
     change: Change | None
+    suggestions: list[str] = []
+    form: bool = False
 
 
 class User(BaseModel):
@@ -129,6 +133,8 @@ class Conversation(BaseModel):
     days: list[Day]
     draft: Draft | None
     change: Change | None
+    suggestions: list[str]
+    form: bool
     request: Request | None
 
 
@@ -183,6 +189,7 @@ class ChatRow(BaseModel):
     last_message_at: str
     status: Literal["ai", "waiting", "person", "finished"]
     handover_reason: Literal["danger", "unclear", "customer_asked", "unusual_request"] | None
+    handover_summary: str | None
     waiting_since: str | None
 
 

@@ -3,19 +3,21 @@
 import hashlib
 import hmac
 import secrets
+from dataclasses import dataclass
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import case, exists, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from app import times
 from app.db.connection import transaction
-from app.db.models import Conversation, Message
+from app.db.models import Conversation, Message, Request, ToolLog
 from app.errors import ApiError
-from app.services import requests, slots
+from app.services import changes, requests, slots
 
 GREETING = "Assalam o alaikum. Aap ko kya chahiye?"
 HANDED_OVER = "Hamari team aap se rabta karegi."
+KEPT = 200  # messages read for one reply. The newest ones
 
 
 def _hash(token: str) -> str:
@@ -73,47 +75,85 @@ def load(db: Session, conversation_id: int, after: int = 0) -> dict:
     return {
         "id": conversation_id,
         "messages": messages(db, conversation_id, after),
-        **_screen(db, conversation_id, state, _offered_day(db, conversation_id)),
+        **_saved_screen(db, conversation_id, state),
         "request": requests.latest_request(db, conversation_id),
     }
 
 
 # What the screen shows
 
-WITHOUT_DRAFT = ("confirmed", "handed_over")
+
+def _show(state: str, draft: dict | None, days=(), change: dict | None = None, suggestions=(), form=False) -> dict:
+    return {
+        "state": state,
+        "days": list(days),
+        "draft": draft,
+        "change": change,
+        "suggestions": list(suggestions),
+        "form": form,
+    }
 
 
-def _screen(db: Session, conversation_id: int, state: str, day: date | None = None) -> dict:
-    """Fill in what this state needs."""
-    draft = None if state in WITHOUT_DRAFT else requests.open_draft(db, conversation_id)
-    days = []
-    if state == "choosing_slot" and draft and draft["booking"]:
-        days = slots.next_free_days(db, draft["booking"]["service_id"], draft["customer"]["area"], day)
-    return {"state": state, "days": days, "draft": draft, "change": None}
+def _days_for(db: Session, draft: dict | None, day: date | None = None) -> list[dict]:
+    """Free times for the visit in this draft. Empty when there is no visit, or no area yet."""
+    if not draft or not draft["booking"] or not draft["customer"]["area"]:
+        return []
+    return slots.next_free_days(db, draft["booking"]["service_id"], draft["customer"]["area"], day)
 
 
-def _offered_day(db: Session, conversation_id: int) -> date | None:
-    """The first day the customer saw last, so a refresh shows the same days."""
-    seen = db.scalar(
-        select(Message.response)
-        .where(Message.conversation_id == conversation_id, Message.response.is_not(None))
-        .order_by(Message.id.desc())
-        .limit(1)
-    )
-    offered = (seen or {}).get("days")
-    return date.fromisoformat(offered[0]["date"]) if offered else None
+def screen(
+    db: Session,
+    draft: dict | None,
+    show: str | None = None,
+    days: list[dict] | None = None,
+    change: dict | None = None,
+    suggestions: list[str] = (),
+) -> dict:
+    """What the customer sees next. show is the AI's choice. Without it, the draft decides."""
+    if show is None:
+        complete = draft is not None and not draft["missing"]
+        only_time = draft is not None and draft["missing"] == ["start_at"]
+        show = "times" if days or only_time else "summary" if complete else "nothing"
+    if show == "times":
+        found = days or _days_for(db, draft)
+        return _show("choosing_slot" if found else "collecting", draft, found, suggestions=() if found else suggestions)
+    if show == "summary":
+        return _show("reviewing", draft)
+    if show == "change":
+        return _show("reviewing_change", draft, change=change)
+    return _show("collecting", draft, suggestions=suggestions, form=show == "details_form")
 
 
-def next_screen(db: Session, conversation_id: int, day: date | None = None, asked_times: bool = False) -> dict:
-    """Work out the new state from the draft. asked_times: the customer wants to see free times."""
+def _saved_screen(db: Session, conversation_id: int, state: str) -> dict:
+    """The same screen again, after a refresh."""
+    if state in ("confirmed", "handed_over"):
+        return _show(state, None)
     draft = requests.open_draft(db, conversation_id)
-    if draft and draft["booking"] and draft["customer"]["area"]:
-        if asked_times or draft["missing"] == ["start_at"]:
-            days = slots.next_free_days(db, draft["booking"]["service_id"], draft["customer"]["area"], day)
-            if days:
-                return {"state": "choosing_slot", "days": days, "draft": draft, "change": None}
-    ready = draft is not None and not draft["missing"]
-    return {"state": "reviewing" if ready else "collecting", "days": [], "draft": draft, "change": None}
+    if state == "reviewing_change":
+        change = changes.open_change(db, conversation_id)
+        return _show(state if change else "collecting", draft, change=change)
+    last = _last_answer(db, conversation_id)
+    if state == "choosing_slot":
+        shown = last.get("days") or []
+        first = date.fromisoformat(shown[0]["date"]) if shown else None
+        # Without a draft, the times are for a booking that moves. They are checked again when one is chosen.
+        return _show(state, draft, _days_for(db, draft, first) or shown)
+    if state == "collecting" and last.get("state") == state:
+        return _show(state, draft, suggestions=last.get("suggestions", ()), form=last.get("form", False))
+    return _show(state, draft)
+
+
+def _last_answer(db: Session, conversation_id: int) -> dict:
+    """What the customer's newest message was answered with."""
+    return (
+        db.scalar(
+            select(Message.response)
+            .where(Message.conversation_id == conversation_id, Message.response.is_not(None))
+            .order_by(Message.id.desc())
+            .limit(1)
+        )
+        or {}
+    )
 
 
 # Messages from the customer
@@ -128,72 +168,89 @@ def handled_by(db: Session, conversation_id: int) -> str:
     )
 
 
-def last_reply_asks(db: Session, conversation_id: int) -> bool:
-    """Does the AI's last message contain a question?"""
-    last = db.scalar(
-        select(Message.text)
-        .where(Message.conversation_id == conversation_id, Message.sender == "ai")
+@dataclass
+class Turn:
+    """Everything needed to answer one message, read in two trips to the database."""
+
+    status: str
+    state: str
+    has_draft: bool
+    has_requests: bool
+    messages: list[dict]  # the newest ones, oldest first
+    is_saved: bool = False  # this message came before, and the AI failed then
+    earlier_reply: dict | None = None  # it was already answered
+    recent: int = 0  # messages from the customer in the last hour
+
+
+def begin(db: Session, conversation_id: int, client_message_id: str) -> Turn:
+    def has(where):
+        return exists().where(Request.conversation_id == conversation_id, where)
+
+    chat = db.execute(
+        select(Conversation.status, Conversation.state, has(Request.status == "draft"), has(Request.status != "draft"))
+        .where(Conversation.id == conversation_id)
+    ).one()
+    rows = db.execute(
+        select(
+            Message.sender,
+            Message.text,
+            (Message.created_at > func.now() - timedelta(hours=1)).label("recent"),
+            func.coalesce(Message.client_message_id == client_message_id, False).label("same"),
+            case((Message.client_message_id == client_message_id, Message.response)).label("response"),
+        )
+        .where(Message.conversation_id == conversation_id)
         .order_by(Message.id.desc())
-        .limit(1)
-    )
-    return bool(last) and ("?" in last or "؟" in last)
+        .limit(KEPT)
+    ).all()
+    turn = Turn(*chat, messages=[{"sender": row.sender, "text": row.text} for row in reversed(rows)])
+    turn.recent = sum(row.sender == "customer" and row.recent for row in rows)
+    for row in rows:
+        if row.same:
+            turn.is_saved, turn.earlier_reply = True, row.response
+    return turn
 
 
-def receive(db: Session, conversation_id: int, client_message_id: str, text: str, limit: int | None) -> dict | None:
-    """Save the customer's message. Returns the first reply when this message was already answered.
-
-    limit is how many messages a customer may send in an hour. None means no limit.
-    """
-    row = db.execute(
-        select(Message.id, Message.response).where(
-            Message.conversation_id == conversation_id, Message.client_message_id == client_message_id
-        )
-    ).one_or_none()
-    if row:
-        return row.response
-    if limit is not None:
-        recent = db.scalar(
-            select(func.count())
-            .select_from(Message)
-            .where(Message.conversation_id == conversation_id, Message.sender == "customer")
-            .where(Message.created_at > func.now() - timedelta(hours=1))
-        )
-        if recent >= limit:
-            raise ApiError("too_many_requests", "Bohat zyada messages. Thori der baad dobara koshish karein.")
-    with transaction(db):
-        db.add(
-            Message(
-                conversation_id=conversation_id, sender="customer", text=text, client_message_id=client_message_id
-            )
-        )
-    return None
+def save_message(db: Session, conversation_id: int, client_message_id: str, text: str) -> dict:
+    """One statement, so it is saved whole without a transaction, in one trip."""
+    row = {"conversation_id": conversation_id, "sender": "customer", "text": text}
+    db.execute(insert(Message).values(**row, client_message_id=client_message_id))
+    return {"sender": "customer", "text": text}
 
 
-def answer(db: Session, conversation_id: int, client_message_id: str, text: str | None, screen: dict) -> dict:
+def finish(
+    db: Session, conversation_id: int, client_message_id: str, text: str | None, shown: dict, logs: list[ToolLog] = ()
+) -> dict:
     """Save the reply and the new state together, and keep the whole answer for a repeated message.
 
     If a person took the chat over while the AI was thinking, the AI's words are dropped.
     """
     with transaction(db):
-        chat = db.get(Conversation, conversation_id, with_for_update=True, populate_existing=True)
-        if chat.status != "ai" and screen["state"] != "handed_over":
-            text, screen = None, _screen(db, conversation_id, "handed_over")
-        reply = _add(db, conversation_id, "ai", text) if text else None
-        chat.state = screen["state"]
-        body = {"message": reply, **screen}
-        sent = db.scalar(
-            select(Message).where(
-                Message.conversation_id == conversation_id, Message.client_message_id == client_message_id
-            )
+        with_ai = Conversation.status == "ai"
+        status = db.scalar(
+            update(Conversation)
+            .where(Conversation.id == conversation_id)
+            .values(state=case((with_ai, shown["state"]), else_="handed_over"))
+            .returning(Conversation.status),
+            execution_options={"synchronize_session": False},
         )
-        sent.response = body
+        if status != "ai" and shown["state"] != "handed_over":
+            text, shown = None, _show("handed_over", None)
+        reply = _add(db, conversation_id, "ai", text) if text else None
+        body = {"message": reply, **shown}
+        db.execute(
+            update(Message)
+            .where(Message.conversation_id == conversation_id, Message.client_message_id == client_message_id)
+            .values(response=body),
+            execution_options={"synchronize_session": False},
+        )
+        db.add_all(logs)
     return body
 
 
 # Handing over to a person
 
 
-def hand_over(db: Session, conversation_id: int, reason: str) -> None:
+def hand_over(db: Session, conversation_id: int, reason: str, summary: str | None = None) -> None:
     """The AI stops replying until the owner gives the chat back. Danger is never replaced by a milder reason."""
     with transaction(db):
         chat = db.get(Conversation, conversation_id, with_for_update=True, populate_existing=True)
@@ -201,6 +258,7 @@ def hand_over(db: Session, conversation_id: int, reason: str) -> None:
             chat.status, chat.handed_over_at, chat.handover_reason = "waiting", times.now(), reason
         elif reason == "danger":
             chat.handover_reason = reason
+        chat.handover_summary = summary or chat.handover_summary
         chat.state = "handed_over"
 
 
@@ -250,16 +308,37 @@ def confirm_draft(db: Session, draft_id: int, version: int, token: str | None) -
 def _after_failure(db: Session, conversation_id: int, problem: ApiError) -> dict:
     """Nothing was confirmed. Fix the draft and tell the customer, and the AI, what happened."""
     before = requests.open_draft(db, conversation_id)
-    day = None
-    if before and before["booking"] and before["booking"]["start_at"]:
-        day = times.from_api(before["booking"]["start_at"]).date()
+    wanted = before and before["booking"] and before["booking"]["start_at"]
     try:
         requests.repair_draft(db, conversation_id, problem.code)
-        screen = next_screen(db, conversation_id, day)
+        draft = requests.open_draft(db, conversation_id)
+        days = None
+        if draft and draft["missing"] == ["start_at"]:
+            days = _days_for(db, draft, wanted and times.from_api(wanted).date())
+        shown = screen(db, draft, days=days)
     except ApiError:  # for example, the service was paused
-        screen = {"state": "collecting", "days": [], "draft": None}
+        shown = _show("collecting", None)
     with transaction(db):
-        db.get(Conversation, conversation_id).state = screen["state"]
+        db.get(Conversation, conversation_id).state = shown["state"]
         if problem.code in ("price_changed", "slot_taken", "out_of_stock"):
             _add(db, conversation_id, "system", problem.message)
-    return {"state": screen["state"], "days": screen["days"], "draft": screen["draft"]}
+    return shown
+
+
+# The button that moves or cancels a request
+
+
+def confirm_change(db: Session, change_id: int, token: str | None) -> dict:
+    conversation_id = changes.conversation_of(db, change_id)
+    check_token(db, conversation_id, token)
+    if handled_by(db, conversation_id) != "ai":
+        raise ApiError("not_allowed_now", "Hamari team is chat ko dekh rahi hai. Woh aap se rabta karegi.")
+    try:
+        request, message_id = changes.confirm(db, change_id)
+    except ApiError as problem:
+        with transaction(db):  # nothing changed. The customer can ask again
+            db.get(Conversation, conversation_id).state = "collecting"
+            _add(db, conversation_id, "system", problem.message)
+        problem.extra = _show("collecting", requests.open_draft(db, conversation_id))
+        raise
+    return {"message": message_shape(db.get(Message, message_id)), "state": "confirmed", "request": request}
