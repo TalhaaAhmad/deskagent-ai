@@ -3,12 +3,35 @@
     { "id": 1, "name": "AC service", "other_names": ["AC ki safai", "AC wash"], "skill": "ac", "duration_min": 90, "price": 2500, "visit_fee": 500 },
     { "id": 2, "name": "AC not cooling", "other_names": ["Thanda nahi kar raha"], "skill": "ac", "duration_min": 90, "price": 2000, "visit_fee": 500 },
     { "id": 3, "name": "AC gas refill", "other_names": ["Gas bharwani hai"], "skill": "ac", "duration_min": 90, "price": 5000, "visit_fee": 500 },
-    { "id": 4, "name": "Geyser repair", "other_names": ["Geyser garam nahi ho raha"], "skill": "geyser", "duration_min": 90, "price": 1800, "visit_fee": 500 }
+    { "id": 4, "name": "Geyser repair", "other_names": ["Geyser garam nahi ho raha"], "skill": "geyser", "duration_min": 90, "price": 1800, "visit_fee": 500 },
+    { "id": 5, "name": "Tap or pipe leak", "other_names": ["Nal leak", "Paani tapak raha hai", "Pipe leak"], "skill": "plumbing", "duration_min": 90, "price": 1500, "visit_fee": 500 },
+    { "id": 6, "name": "Wiring check", "other_names": ["Bijli ka masla", "Wiring"], "skill": "electrical", "duration_min": 90, "price": 1200, "visit_fee": 500 },
+    { "id": 7, "name": "Fan repair", "other_names": ["Pankha theek karwana hai", "Pankha kharab"], "skill": "electrical", "duration_min": 60, "price": 800, "visit_fee": 500 },
+    { "id": 8, "name": "AC installation", "other_names": ["AC lagwana hai", "AC fitting"], "skill": "ac", "duration_min": 120, "price": 3500, "visit_fee": 500 },
+    { "id": 9, "name": "Water motor repair", "other_names": ["Pani ki motor", "Motor nahi chal rahi"], "skill": "plumbing", "duration_min": 90, "price": 1500, "visit_fee": 500 },
+    { "id": 10, "name": "Switch or socket repair", "other_names": ["Switch kharab", "Socket kharab"], "skill": "electrical", "duration_min": 60, "price": 600, "visit_fee": 500 }
   ],
   "products": [
     { "id": 1, "name": "Gree remote", "other_names": ["Remote", "AC ka remote"], "size": null, "price": 1200, "stock": 6 },
     { "id": 2, "name": "AC filter", "other_names": ["Jali", "Filter"], "size": null, "price": 800, "stock": 14 },
-    { "id": 3, "name": "AC capacitor", "other_names": ["Capacitor", "Kapasitor"], "size": null, "price": 900, "stock": 2 }
+    { "id": 3, "name": "AC capacitor", "other_names": ["Capacitor", "Kapasitor"], "size": null, "price": 900, "stock": 2 },
+    { "id": 4, "name": "Haier remote", "other_names": ["Haier ka remote"], "size": null, "price": 1300, "stock": 5 },
+    { "id": 5, "name": "Dawlance remote", "other_names": ["Dawlance ka remote"], "size": null, "price": 1100, "stock": 0 },
+    { "id": 6, "name": "Orient remote", "other_names": ["Orient ka remote"], "size": null, "price": 1250, "stock": 3 },
+    { "id": 7, "name": "AC stabilizer", "other_names": ["Stabilizer"], "size": null, "price": 8500, "stock": 4 },
+    { "id": 8, "name": "AC copper pipe", "other_names": ["Copper pipe"], "size": "10 ft", "price": 3200, "stock": 7 },
+    { "id": 9, "name": "AC drain pipe", "other_names": ["Drain pipe"], "size": "10 ft", "price": 400, "stock": 12 },
+    { "id": 10, "name": "AC fan motor", "other_names": ["Fan motor"], "size": null, "price": 4500, "stock": 2 },
+    { "id": 11, "name": "AC PCB card", "other_names": ["Circuit board", "PCB"], "size": null, "price": 6500, "stock": 1 },
+    { "id": 12, "name": "Geyser thermostat", "other_names": ["Thermostat"], "size": null, "price": 900, "stock": 6 },
+    { "id": 13, "name": "Geyser igniter", "other_names": ["Igniter"], "size": null, "price": 650, "stock": 5 },
+    { "id": 14, "name": "Fan capacitor", "other_names": ["Pankhe ka capacitor"], "size": null, "price": 250, "stock": 20 },
+    { "id": 15, "name": "Water tap", "other_names": ["Naya nal", "Tonti"], "size": null, "price": 700, "stock": 9 },
+    { "id": 16, "name": "Wall switch", "other_names": ["Naya switch"], "size": null, "price": 150, "stock": 30 },
+    { "id": 17, "name": "LED bulb", "other_names": ["Bulb"], "size": "12 W", "price": 350, "stock": 25 },
+    { "id": 18, "name": "Extension lead", "other_names": ["Extension board"], "size": null, "price": 1400, "stock": 6 },
+    { "id": 19, "name": "AC cover", "other_names": ["AC ka cover"], "size": null, "price": 900, "stock": 8 },
+    { "id": 20, "name": "Remote battery", "other_names": ["Remote ke cell"], "size": "2 cells", "price": 120, "stock": 40 }
   ],
   "technicians": [
     { "id": 1, "name": "Bilal", "phone": "03000000011", "skills": ["ac", "geyser"], "areas": ["Hayatabad", "University Town"] },
