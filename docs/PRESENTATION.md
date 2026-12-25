@@ -79,7 +79,7 @@ merge into main ─┬─> Vercel builds the website ─────────
 ```
 
 1. I change the code on a branch and open a **pull request**.
-2. **Check** runs: 240 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
+2. **Check** runs: 306 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
 3. When it is green, I merge it into `main`.
 4. GitHub Actions tests again, builds the Docker image, stores it in ECR, and tells the server to use it.
 5. The new version starts **beside** the old one and takes over only when it is healthy. If it isn't, the old one stays.
@@ -92,6 +92,7 @@ The first real deployment took 3 minutes and 20 seconds, tests included.
 |---|---|---|
 | The code | A branch, a pull request, then merge into `main` | Both parts update by themselves |
 | Prices, stock, services | The dashboard, **Catalogue** | Works at once |
+| Technicians, working hours, time off, the AI's answers | The dashboard, **Schedule** | Works at once |
 | The AI key or database password | AWS, **Parameter Store**, `/viano-shield/env`, **Edit** | GitHub, **Actions**, **Deploy the backend**, **Run workflow** |
 | The backend's address | Vercel, **Settings**, **Environment Variables**, `BACKEND_URL` | Vercel, **Deployments**, **Redeploy** |
 | The website's address | Vercel, **Settings**, **Domains** | Works at once |
@@ -109,13 +110,14 @@ The first real deployment took 3 minutes and 20 seconds, tests included.
 - [ ] Set a monthly spend limit in the [Claude Console](https://platform.claude.com)
 - [ ] Take screenshots of the chat, the dashboard and a green deployment, in case the internet is slow
 
-## A demo in 5 minutes
+## A demo in 6 minutes
 
 1. **Ask:** "AC service kitne ki hai?" It answers with the price from the database.
 2. **Book:** ask for a visit, choose a time, press **Confirm**. Use a made-up name and phone number.
 3. **Dashboard:** sign in at `/owner` and show the same booking.
 4. **Owner's AI:** ask "What is on today?"
-5. **Deployment:** open **Actions** on GitHub and show the green steps, then the server in EC2.
+5. **Change a price** in the Catalogue, then ask the chat for it again. It gives the new price at once.
+6. **Deployment:** open **Actions** on GitHub and show the green steps, then the server in EC2.
 
 The strongest moment: merge a small change, such as one word on the website, and show it going online by itself.
 
@@ -148,6 +150,9 @@ With OIDC. GitHub proves which repository and branch it is, and AWS gives it acc
 **How do you enter the server without SSH?**
 Through AWS Systems Manager. Port 22 is closed, so nobody can guess a password there.
 
+**What if the AI is down?**
+The chat then offers a link to a booking form, https://deskagent-ai.vercel.app/form. It uses the same rules for prices, times and stock, but no AI. The rest of the dashboard keeps working too.
+
 **Can the AI give a wrong price or a false discount?**
 Our code works out every price and total. The AI only passes it on, and its answer is checked first.
 
@@ -170,7 +175,7 @@ It is right for one business. For more, use a larger server first, then several 
 - One server: if it fails, the chat is offline until it restarts.
 - DuckDNS is free, without a guarantee. A real business would use its own domain.
 - Vercel's free plan is for non-commercial use, so a real business needs a paid one.
-- The warranty, return and delivery rules are examples, not a real company's rules.
+- The warranty, return and delivery rules are examples, not a real company's rules. The owner can change them under **Schedule**, **Answers the AI can give**.
 
 **What would you add next?**
 WhatsApp, reminders to customers, monitoring with alerts, and an own domain.

@@ -7,16 +7,16 @@ Next.js with Tailwind CSS, in JavaScript. It runs at `http://127.0.0.1:3000` and
 | Address | Page | Folder | Built |
 |---|---|---|---|
 | `/` | Customer chat | `src/app/` | Yes |
-| `/form` | Backup form, for when the AI is down | `src/app/form/` | |
+| `/form` | Backup form, for when the AI is down | `src/app/form/` | Yes |
 | `/login` | Owner sign-in | `src/app/login/` | Yes |
 | `/owner` | Today | `src/app/owner/` | Yes |
 | `/owner/assistant` | The owner's AI | `src/app/owner/assistant/` | Yes |
-| `/owner/requests` | Requests | `src/app/owner/requests/` | Yes, except Edit |
+| `/owner/requests` | Requests | `src/app/owner/requests/` | Yes |
 | `/owner/chats` | Chats | `src/app/owner/chats/` | Yes |
-| `/owner/catalogue` | Catalogue | `src/app/owner/catalogue/` | View only |
-| `/owner/schedule` | Schedule | `src/app/owner/schedule/` | |
+| `/owner/catalogue` | Catalogue | `src/app/owner/catalogue/` | Yes |
+| `/owner/schedule` | Schedule | `src/app/owner/schedule/` | Yes |
 
-Each folder has an `AGENTS.md` with what the page does and its API contract. An unbuilt page shows `<NotBuilt />`. Replace it.
+Each folder has an `AGENTS.md` with what the page does and its API contract.
 
 ## Building a page
 
@@ -24,7 +24,7 @@ Each folder has an `AGENTS.md` with what the page does and its API contract. An 
 2. Copy how `src/app/owner/catalogue/page.js` works.
 3. Get data only through `src/lib/api.js`. Never call `fetch` in a page.
 4. Show money and times with `src/lib/format.js`.
-5. Use `src/components/ui/` for buttons, fields, chips and icons.
+5. Use `src/components/ui/` for buttons, fields, chips and icons, and `src/components/owner/EditForm.js` for a form that adds or edits something.
 6. If the backend endpoint isn't ready, use sample data in the exact shape of `docs/API.md`, and remove it afterwards.
 
 ## Every page must handle

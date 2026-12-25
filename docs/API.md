@@ -1,6 +1,6 @@
 # DeskAgent API contract
 
-This covers the complete product. **When** shows what to build first: **Sun** = stage 1, the core. **Later** = stages 2 and 3. Both are due by Sunday; see `SUNDAY-PLAN.md`.
+This covers the complete product, and all of it is built.
 
 To change anything here, tell the other two people first, then edit this file, then the code.
 
@@ -19,8 +19,8 @@ To change anything here, tell the other two people first, then edit this file, t
 | POST | `/api/drafts/{id}/confirm` | Confirm a booking, an order or both | Sun |
 | POST | `/api/changes/{id}/confirm` | Confirm a new time or a cancellation | Sun |
 | GET | `/api/catalogue` | Active services, products and areas, for the home screen and forms | Sun |
-| GET | `/api/slots` | Free times for the backup form | Later |
-| POST | `/api/conversations/{id}/drafts` | Create a draft from the backup form | Later |
+| GET | `/api/slots` | Free times for the backup form | Sun |
+| POST | `/api/conversations/{id}/drafts` | Create a draft from the backup form | Sun |
 
 ### Owner
 
@@ -37,22 +37,22 @@ To change anything here, tell the other two people first, then edit this file, t
 | GET | `/api/auth/me` | Who is signed in? | Sun |
 | GET | `/api/owner/today` | Visits, orders to pack and waiting chats | Sun |
 | POST | `/api/owner/assistant/live` | Ask the owner's AI | Sun |
-| PATCH | `/api/owner/requests/{id}` | Edit time, address or items | Later |
+| PATCH | `/api/owner/requests/{id}` | Edit time, address or items | Sun |
 | POST | `/api/owner/requests/{id}/status` | Complete or cancel | Sun |
 | POST | `/api/owner/requests/{id}/pack` | Mark an order packed | Sun |
-| POST | `/api/owner/services` | Add a service | Later |
-| PATCH | `/api/owner/services/{id}` | Edit or pause a service | Later |
-| POST | `/api/owner/products` | Add a product | Later |
-| PATCH | `/api/owner/products/{id}` | Edit a product or its stock | Later |
-| GET | `/api/owner/technicians` | List technicians | Later |
-| POST | `/api/owner/technicians` | Add a technician | Later |
-| PATCH | `/api/owner/technicians/{id}` | Edit a technician | Later |
-| GET | `/api/owner/availability` | Working hours and time off | Later |
-| POST | `/api/owner/availability` | Add working hours or time off | Later |
-| DELETE | `/api/owner/availability/{id}` | Remove an entry | Later |
-| GET | `/api/owner/faqs` | List approved answers | Later |
-| POST | `/api/owner/faqs` | Add an answer | Later |
-| PATCH | `/api/owner/faqs/{id}` | Edit or pause an answer | Later |
+| POST | `/api/owner/services` | Add a service | Sun |
+| PATCH | `/api/owner/services/{id}` | Edit or pause a service | Sun |
+| POST | `/api/owner/products` | Add a product | Sun |
+| PATCH | `/api/owner/products/{id}` | Edit a product or its stock | Sun |
+| GET | `/api/owner/technicians` | List technicians | Sun |
+| POST | `/api/owner/technicians` | Add a technician | Sun |
+| PATCH | `/api/owner/technicians/{id}` | Edit a technician | Sun |
+| GET | `/api/owner/availability` | Working hours and time off | Sun |
+| POST | `/api/owner/availability` | Add working hours or time off | Sun |
+| DELETE | `/api/owner/availability/{id}` | Remove an entry | Sun |
+| GET | `/api/owner/faqs` | List approved answers | Sun |
+| POST | `/api/owner/faqs` | Add an answer | Sun |
+| PATCH | `/api/owner/faqs/{id}` | Edit or pause an answer | Sun |
 | GET | `/api/owner/conversations` | List chats | Sun |
 | GET | `/api/owner/conversations/{id}` | Read one chat | Sun |
 | POST | `/api/owner/conversations/{id}/take-over` | Pause the AI and reply yourself | Sun |
@@ -438,7 +438,7 @@ The AI proposes the change in the chat, in this shape:
 
 Errors: `slot_taken`, `request_changed`, `not_allowed_now`. Nothing changed, and `state` is `collecting`.
 
-### Backup form (Later)
+### Backup form
 
 **GET `/api/catalogue`**
 
@@ -456,10 +456,15 @@ Errors: `slot_taken`, `request_changed`, `not_allowed_now`. Nothing changed, and
 
 **GET `/api/slots?service_id=1&area=Hayatabad&date=2026-12-24`**
 
+The first day with free times from `date` on, and the working days after it: up to four, as `days` in the chat. Without `date`, from today.
+
 ```json
 {
-  "slots": [
-    { "start_at": "2026-12-24T10:00:00+05:00", "end_at": "2026-12-24T11:30:00+05:00" }
+  "days": [
+    {
+      "date": "2026-12-24",
+      "slots": [{ "start_at": "2026-12-24T10:00:00+05:00", "end_at": "2026-12-24T11:30:00+05:00" }]
+    }
   ]
 }
 ```
@@ -479,7 +484,9 @@ Errors: `slot_taken`, `request_changed`, `not_allowed_now`. Nothing changed, and
 }
 ```
 
-Send `null` for `booking` or `[]` for `order_items`, but not both.
+Send `null` for `booking` or `[]` for `order_items`, but not both. Sending it again changes the same draft. The chat gets a message that says what was asked for, so the team can read it.
+
+Errors: `invalid_input`, `slot_taken`, `out_of_stock`, `too_many_requests`, and `not_allowed_now` while a person has the chat.
 
 ## 5. Owner: requests
 
@@ -537,7 +544,7 @@ Send `null` to remove the technician. Returns the full Request.
 
 Errors: `technician_busy`, `request_changed`, `not_allowed_now`.
 
-### PATCH `/api/owner/requests/{id}` (Later)
+### PATCH `/api/owner/requests/{id}`
 
 Send `version` and only the fields that change. `order_items` replaces the whole list. Returns the full Request.
 
@@ -545,9 +552,13 @@ Send `version` and only the fields that change. `order_items` replaces the whole
 { "version": 4, "start_at": "2026-12-26T10:00:00+05:00" }
 ```
 
-Allowed fields: `start_at`, `address`, `phone`, `problem`, `order_items`. If the assigned technician isn't free at the new time, the technician is removed.
+Allowed fields: `start_at`, `address`, `phone`, `problem`, `order_items` (each with `product_id` and `quantity`). Any other field is refused. If the assigned technician isn't free at the new time, the technician is removed.
 
-Errors: `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now`.
+- A product that was in the order keeps its price. A new one gets today's.
+- Only the difference is taken from the stock or given back.
+- The items of a packed order can't change.
+
+Errors: `invalid_input`, `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now`.
 
 ### POST `/api/owner/requests/{id}/status`
 
@@ -632,11 +643,14 @@ Without `date`, it is today.
 }
 ```
 
-### Add and edit (Later)
+### Add and edit
 
 - `POST` takes every field except `id` and `updated_at`. `PATCH` takes only the fields that change. Both return the saved item.
 - To pause an item, send `{ "active": false }`. Nothing is deleted, because old requests still use it.
-- Prices and stock can't be negative.
+- To add or take away stock, send `{ "add_stock": 1 }` or `{ "add_stock": -1 }` instead of a new total. An order that arrives at the same moment is then never lost.
+- Prices and stock can't be negative. `duration_min` is a multiple of 30, because visits start on the hour or half hour.
+- Two services can't have one name. Products can, in different sizes.
+- A field that isn't in the example is refused.
 
 ## 7. Owner: sign-in, schedule and answers
 
@@ -654,7 +668,7 @@ Response `200`, with the session cookie. `/api/auth/me` returns the same body. `
 
 After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether the email exists. A session lasts 12 hours, and a new password ends every older one. There is no password reset in this version: run `uv run python -m app.db.add_owner` in `backend/` again.
 
-### Technicians (Later)
+### Technicians
 
 ```json
 {
@@ -667,9 +681,11 @@ After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether
 }
 ```
 
-`GET` returns `items` and `total`. `POST` and `PATCH` work like the catalogue.
+`GET` returns `items` and `total`. `POST` and `PATCH` work like the catalogue. At least one skill and one area are needed. An area that a technician gets is offered to customers at once.
 
-### Availability (Later)
+A technician with a visit ahead can't be paused, or lose the skill or area it needs: `technician_busy`.
+
+### Availability
 
 `GET /api/owner/availability?from=2026-12-21&to=2026-12-26` returns `items` and `total`. `POST` takes this shape without `id`:
 
@@ -685,9 +701,12 @@ After 5 wrong tries in 15 minutes, return `too_many_requests`. Never say whether
 
 - `blocked: false` is working time and `blocked: true` is time off. Time off wins if they overlap.
 - For a holiday, add one blocked entry for each technician.
-- If time off overlaps an assigned visit, return `technician_busy`. Move the visit first.
+- If time off overlaps an assigned visit, return `technician_busy`. Move the visit first. The same for removing working hours.
+- Working hours are for one day, and start on the hour or half hour. Time off can last many days.
+- Hours that overlap other hours, or time off that overlaps other time off, return `not_allowed_now`. Remove the old entry first.
+- `GET` takes up to 62 days, with `from` and `to` included.
 
-### Approved answers (Later)
+### Approved answers
 
 ```json
 {

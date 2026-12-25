@@ -11,7 +11,7 @@ It has two AI agents, both on Claude:
 - **The customer's agent** leads the chat: advice, prices, bookings, orders, and moving or cancelling them.
 - **The owner's agent** answers questions such as "Kal kaun free hai?" and prepares work for the owner to approve.
 
-**Status:** the chat, Today, Assistant, Requests, Chats, the Catalogue list and sign-in work. Editing the catalogue, the Schedule and the backup form are not built yet.
+**Status:** complete and online at [deskagent-ai.vercel.app](https://deskagent-ai.vercel.app). When the AI is down, customers book with the form at `/form`.
 
 ## Example
 
