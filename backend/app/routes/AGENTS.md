@@ -11,6 +11,7 @@ Each function here checks its input, calls one service and returns the result. T
 | `customer.py` | The chat and the backup form | Section 4 |
 | `owner.py` | The dashboard | Sections 5 to 8 |
 | `auth.py` | Sign in and out | Section 7 |
+| `live.py` | No endpoint: sends an AI's answer line by line | |
 
 Split `owner.py` by screen when it gets long, for example `owner_chats.py`.
 
@@ -39,6 +40,7 @@ Every one needs the `session` cookie. The router in `owner.py` asks for it, so a
 | Screen | Endpoints under `/api/owner` | Built |
 |---|---|---|
 | Today | GET `/today` | Yes |
+| Assistant | POST `/assistant/live` | Yes |
 | Requests | GET `/requests`, GET `/requests/{id}`, GET `/requests/{id}/technicians`, PUT `/requests/{id}/technician`, POST `/requests/{id}/status`, POST `/requests/{id}/pack` | Yes |
 | Requests | PATCH `/requests/{id}` | |
 | Catalogue | GET `/services`, GET `/products` | Yes |

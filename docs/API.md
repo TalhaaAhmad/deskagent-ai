@@ -36,6 +36,7 @@ To change anything here, tell the other two people first, then edit this file, t
 | POST | `/api/auth/logout` | Sign out | Sun |
 | GET | `/api/auth/me` | Who is signed in? | Sun |
 | GET | `/api/owner/today` | Visits, orders to pack and waiting chats | Sun |
+| POST | `/api/owner/assistant/live` | Ask the owner's AI | Sun |
 | PATCH | `/api/owner/requests/{id}` | Edit time, address or items | Later |
 | POST | `/api/owner/requests/{id}/status` | Complete or cancel | Sun |
 | POST | `/api/owner/requests/{id}/pack` | Mark an order packed | Sun |
@@ -743,6 +744,40 @@ The list fields above, plus `customer`, `messages` and `requests`: up to five re
 
 `take-over` and `give-back` return the chat list shape. If another action is needed first, return `not_allowed_now`.
 
+### POST `/api/owner/assistant/live`
+
+The whole conversation goes along each time, because the server doesn't keep it. The last message is the owner's. `app` says what the owner pressed, and whether it worked.
+
+```json
+{ "messages": [{ "sender": "owner", "text": "Assign someone to every visit that has nobody" }] }
+```
+
+The answer is one JSON object on each line, as in `/messages/live`. The last one is:
+
+```json
+{
+  "reply": {
+    "text": "Only Rabia (2405) has nobody. The button assigns Usman, who is free all day.",
+    "actions": [
+      {
+        "type": "assign",
+        "request_id": 5,
+        "version": 1,
+        "conversation_id": null,
+        "technician": { "id": 3, "name": "Usman" },
+        "text": null,
+        "title": "Rabia, Request 2405",
+        "detail": "AC gas refill",
+        "start_at": "2026-12-24T13:30:00+05:00"
+      }
+    ],
+    "suggestions": ["Which orders need packing?"]
+  }
+}
+```
+
+**An action has done nothing yet.** Show it as a button that calls the usual endpoint: `/technician`, `/pack`, `/status`, or `/take-over` and `/messages` for a `reply`. That endpoint checks everything again.
+
 ## 9. Tools the AI can use
 
 These are Python functions, not web addresses. Each returns `{ "ok": true, "data": ... }` or `{ "ok": false, "error": { "code": "...", "message": "..." } }`.
@@ -764,6 +799,21 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 - **The AI has no confirm tool.** Only the customer's buttons can call the confirm endpoints.
 - After 5 wrong lookups in an hour, for a chat or a phone number, `find_requests` and `propose_change` answer `too_many_requests`. Reference numbers follow each other, so they are easy to guess.
 - The server adds the conversation ID itself. The AI can't choose it.
+
+### The owner's AI
+
+| Tool | Input | What the AI gets |
+|---|---|---|
+| `get_day` | `date` | Visits, who is free when, who can take the visits nobody has, orders to pack, waiting chats |
+| `find_requests` | `step`, `search` | Matching requests |
+| `get_request` | `request_id` | Everything about one request, and who is free for it |
+| `list_chats` | | The newest chats, and why one waits |
+| `read_chat` | `conversation_id` | Its last 30 messages, the customer's details and requests |
+| `get_figures` | `first`, `last` | Sales, cancellations, best services and products, chats |
+| `prepare_actions` | Up to ten: `assign`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
+| `reply_to_owner` | `text`, `suggestions` | Ends the turn |
+
+No tool changes anything. A prepared action holds facts from the database, never the AI's words, except the text of a reply.
 
 ## 10. When is a time free?
 
@@ -805,6 +855,7 @@ The full tables are in `backend/app/db/models.py`.
 | Catalogue | Services, products, add and edit |
 | Sign in | Login, logout, me |
 | Today | Today, pack |
+| Assistant | Assistant, and the endpoints of its buttons |
 | Chats | Owner conversations and actions |
 | Schedule | Technicians, availability, FAQs |
 | Backup form | Catalogue, slots, form draft, draft confirm |

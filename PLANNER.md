@@ -47,6 +47,10 @@ send reference number, notify owner
 
 The catalogue, with prices and stock, is part of the AI's instructions, so it needs no tool to search it.
 
+### The owner's agent
+
+A second AI, in the dashboard. It looks at the day, requests, chats and sales with six tools, and `prepare_actions` turns the work into buttons: assign, pack, complete, cancel or reply. It changes nothing itself. The owner's press does, through the dashboard's own endpoints.
+
 ## 4. Rules in code
 
 - Editing a draft cancels any earlier confirmation of it.
