@@ -30,6 +30,9 @@ def message_shape(message: Message) -> dict:
         "sender": message.sender,
         "text": message.text,
         "created_at": times.to_api(message.created_at),
+        "work": None,
+        "card": None,
+        "tap": None,
     }
 
 
@@ -64,18 +67,29 @@ def check_token(db: Session, conversation_id: int, token: str | None) -> int:
 
 
 def messages(db: Session, conversation_id: int, after: int = 0) -> list[dict]:
-    rows = db.scalars(
-        select(Message).where(Message.conversation_id == conversation_id, Message.id > after).order_by(Message.id)
+    """A customer's message keeps the whole answer to it. So it knows what the AI did and showed then."""
+    mine = Message.conversation_id == conversation_id
+    found = [message_shape(row) for row in db.scalars(select(Message).where(mine, Message.id > after).order_by(Message.id))]
+    if not found:
+        return []
+    answer, by_id = Message.response["message"], {message["id"]: message for message in found}
+    kept = select(
+        Message.id, Message.response["tap"].astext, answer["id"].astext, answer["work"].astext, answer["card"].astext
     )
-    return [message_shape(row) for row in rows]
+    for asked, tap, answered, work, card in db.execute(kept.where(mine, Message.response.is_not(None))):
+        if asked in by_id:
+            by_id[asked]["tap"] = tap
+        if answered and int(answered) in by_id:
+            by_id[int(answered)].update(work=work, card=card)
+    return found
 
 
 def load(db: Session, conversation_id: int, after: int = 0) -> dict:
     state = db.scalar(select(Conversation.state).where(Conversation.id == conversation_id))
     return {
+        **_saved_screen(db, conversation_id, state),
         "id": conversation_id,
         "messages": messages(db, conversation_id, after),
-        **_saved_screen(db, conversation_id, state),
         "request": requests.latest_request(db, conversation_id),
     }
 
@@ -83,7 +97,9 @@ def load(db: Session, conversation_id: int, after: int = 0) -> dict:
 # What the screen shows
 
 
-def _show(state: str, draft: dict | None, days=(), change: dict | None = None, suggestions=(), form=False) -> dict:
+def _show(
+    state: str, draft: dict | None, days=(), change: dict | None = None, suggestions=(), form=False, **offer
+) -> dict:
     return {
         "state": state,
         "days": list(days),
@@ -91,14 +107,38 @@ def _show(state: str, draft: dict | None, days=(), change: dict | None = None, s
         "change": change,
         "suggestions": list(suggestions),
         "form": form,
+        "services": [],
+        "products": [],
+        "request": None,
+        **offer,
     }
 
 
-def _days_for(db: Session, draft: dict | None, day: date | None = None) -> list[dict]:
-    """Free times for the visit in this draft. Empty when there is no visit, or no area yet."""
-    if not draft or not draft["booking"] or not draft["customer"]["area"]:
+def handed_over_screen() -> dict:
+    return _show("handed_over", None)
+
+
+def _card(shown: dict) -> str | None:
+    """The live part that this screen shows."""
+    by_state = {"choosing_slot": "times", "reviewing": "summary", "reviewing_change": "change", "confirmed": "booking"}
+    if shown["state"] == "confirmed" and not shown["request"]:
+        return None
+    lists = next((name for name in ("products", "services") if shown[name]), None)
+    return by_state.get(shown["state"]) or ("details" if shown["form"] else lists)
+
+
+def _days_for(db: Session, draft: dict | None, day: date | None = None, change: dict | None = None) -> list[dict]:
+    """Free times for the visit in this draft, or for the booking that moves. Empty when there is no visit."""
+    if change:
+        return slots.next_free_days(db, change["service_id"], change["area"], day)
+    if not draft or not draft["booking"]:
         return []
     return slots.next_free_days(db, draft["booking"]["service_id"], draft["customer"]["area"], day)
+
+
+def is_moving(change: dict | None) -> bool:
+    """A booking that moves, and the customer still has to choose the new time."""
+    return bool(change) and change["type"] == "reschedule" and not change["new_start_at"]
 
 
 def screen(
@@ -108,20 +148,25 @@ def screen(
     days: list[dict] | None = None,
     change: dict | None = None,
     suggestions: list[str] = (),
+    **offer,
 ) -> dict:
-    """What the customer sees next. show is the AI's choice. Without it, the draft decides."""
+    """What the customer sees next. show is the AI's choice. Without it, the draft decides: first the time,
+    then the address, then the summary. offer is the products or services the AI chose, or the request."""
+    moving = change if is_moving(change) else None
     if show is None:
-        complete = draft is not None and not draft["missing"]
-        only_time = draft is not None and draft["missing"] == ["start_at"]
-        show = "times" if days or only_time else "summary" if complete else "nothing"
+        missing = draft["missing"] if draft else []
+        show = "times" if days or "start_at" in missing else "details_form" if missing else "summary" if draft else "nothing"
     if show == "times":
-        found = days or _days_for(db, draft)
-        return _show("choosing_slot" if found else "collecting", draft, found, suggestions=() if found else suggestions)
+        found = days or _days_for(db, draft, change=moving)
+        state = "choosing_slot" if found else "collecting"
+        return _show(state, None if moving else draft, found, moving, () if found else suggestions)
+    if show == "booking":
+        return _show("confirmed", None, **offer)
     if show == "summary":
         return _show("reviewing", draft)
     if show == "change":
         return _show("reviewing_change", draft, change=change)
-    return _show("collecting", draft, suggestions=suggestions, form=show == "details_form")
+    return _show("collecting", draft, suggestions=suggestions, form=show == "details_form", **offer)
 
 
 def _saved_screen(db: Session, conversation_id: int, state: str) -> dict:
@@ -132,18 +177,22 @@ def _saved_screen(db: Session, conversation_id: int, state: str) -> dict:
     if state == "reviewing_change":
         change = changes.open_change(db, conversation_id)
         return _show(state if change else "collecting", draft, change=change)
-    last = _last_answer(db, conversation_id)
+    last = last_answer(db, conversation_id)
+    if state == "choosing_slot" and is_moving(last.get("change")):
+        change = changes.open_change(db, conversation_id)
+        return screen(db, draft, "times" if change else None, change=change)
     if state == "choosing_slot":
         shown = last.get("days") or []
         first = date.fromisoformat(shown[0]["date"]) if shown else None
         # Without a draft, the times are for a booking that moves. They are checked again when one is chosen.
         return _show(state, draft, _days_for(db, draft, first) or shown)
     if state == "collecting" and last.get("state") == state:
-        return _show(state, draft, suggestions=last.get("suggestions", ()), form=last.get("form", False))
+        offer = {name: last.get(name, []) for name in ("services", "products")}
+        return _show(state, draft, suggestions=last.get("suggestions", ()), form=last.get("form", False), **offer)
     return _show(state, draft)
 
 
-def _last_answer(db: Session, conversation_id: int) -> dict:
+def last_answer(db: Session, conversation_id: int) -> dict:
     """What the customer's newest message was answered with."""
     return (
         db.scalar(
@@ -218,9 +267,19 @@ def save_message(db: Session, conversation_id: int, client_message_id: str, text
 
 
 def finish(
-    db: Session, conversation_id: int, client_message_id: str, text: str | None, shown: dict, logs: list[ToolLog] = ()
+    db: Session,
+    conversation_id: int,
+    client_message_id: str,
+    text: str | None,
+    shown: dict,
+    logs: list[ToolLog] = (),
+    work: str | None = None,
+    card: str | None = None,
+    **more,
 ) -> dict:
     """Save the reply and the new state together, and keep the whole answer for a repeated message.
+
+    work and card stay with the message, so the chat looks the same after a refresh. more is only for the server.
 
     If a person took the chat over while the AI was thinking, the AI's words are dropped.
     """
@@ -234,9 +293,11 @@ def finish(
             execution_options={"synchronize_session": False},
         )
         if status != "ai" and shown["state"] != "handed_over":
-            text, shown = None, _show("handed_over", None)
+            text, shown = None, handed_over_screen()
         reply = _add(db, conversation_id, "ai", text) if text else None
-        body = {"message": reply, **shown}
+        if reply:
+            reply |= {"work": work, "card": card or _card(shown)}
+        body = {"message": reply, **shown, **more}
         db.execute(
             update(Message)
             .where(Message.conversation_id == conversation_id, Message.client_message_id == client_message_id)
@@ -359,14 +420,19 @@ def _after_failure(db: Session, conversation_id: int, problem: ApiError) -> dict
 # The button that moves or cancels a request
 
 
-def confirm_change(db: Session, change_id: int, token: str | None) -> dict:
+def confirm_change(db: Session, change_id: int, token: str | None, start_at: str | None = None) -> dict:
+    """start_at is the chosen time, when the change was prepared without one."""
     conversation_id = changes.conversation_of(db, change_id)
     check_token(db, conversation_id, token)
     if handled_by(db, conversation_id) != "ai":
         raise ApiError("not_allowed_now", "Hamari team is chat ko dekh rahi hai. Woh aap se rabta karegi.")
     try:
-        request, message_id = changes.confirm(db, change_id)
+        request, message_id = changes.confirm(db, change_id, start_at)
     except ApiError as problem:
+        if problem.code == "slot_taken" and start_at:  # the booking stays as it was, and other times are free
+            shown = screen(db, None, "times", change=changes.open_change(db, conversation_id))
+            problem.extra = {**shown, "change": changes.for_customer(shown["change"])}
+            raise
         with transaction(db):  # nothing changed. The customer can ask again
             db.get(Conversation, conversation_id).state = "collecting"
             _add(db, conversation_id, "system", problem.message)

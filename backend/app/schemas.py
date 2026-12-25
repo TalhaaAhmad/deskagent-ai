@@ -9,11 +9,20 @@ NextStep = Literal["assign", "pack", "finish", "done"]
 MissingField = Literal["name", "phone", "area", "address", "start_at"]
 
 
+Card = Literal["times", "details", "summary", "change", "products", "services", "booking", "danger"]
+
+
 class Message(BaseModel):
+    """work is what the AI did for this answer, and card the live part it showed under it.
+    tap is set on a customer's message that was a tap and not words, such as choose_slot."""
+
     id: int
     sender: Literal["customer", "ai", "person", "system"]
     text: str
     created_at: str
+    work: str | None = None
+    card: Card | None = None
+    tap: str | None = None
 
 
 class Slot(BaseModel):
@@ -98,16 +107,45 @@ class Change(BaseModel):
     new_start_at: str | None
 
 
-class ChatReply(BaseModel):
-    """What POST /api/conversations/{id}/messages returns."""
+class ServiceChoice(BaseModel):
+    id: int
+    name: str
+    skill: str
+    duration_min: int
+    price: int
+    visit_fee: int
 
-    message: Message | None
+
+class ProductOffer(BaseModel):
+    """A product in the chat. left is only known when few are left, and quantity is what the draft holds."""
+
+    id: int
+    name: str
+    size: str | None
+    price: int
+    in_stock: bool
+    left: int | None
+    quantity: int
+
+
+class Screen(BaseModel):
+    """What the customer sees under the messages. The AI chooses it, and the server fills it in."""
+
     state: State
     days: list[Day]
     draft: Draft | None
     change: Change | None
     suggestions: list[str] = []
     form: bool = False
+    services: list[ServiceChoice] = []
+    products: list[ProductOffer] = []
+    request: Request | None = None
+
+
+class ChatReply(Screen):
+    """What POST /api/conversations/{id}/messages returns."""
+
+    message: Message | None
 
 
 class User(BaseModel):
@@ -126,16 +164,11 @@ class NewConversation(BaseModel):
     messages: list[Message]
 
 
-class Conversation(BaseModel):
+class Conversation(Screen):
+    """request is the newest one of this chat, whatever is shown now."""
+
     id: int
-    state: State
     messages: list[Message]
-    days: list[Day]
-    draft: Draft | None
-    change: Change | None
-    suggestions: list[str]
-    form: bool
-    request: Request | None
 
 
 class HandedOver(BaseModel):
@@ -335,15 +368,6 @@ class Days(BaseModel):
     """Free times for the booking form, as in the chat."""
 
     days: list[Day]
-
-
-class ServiceChoice(BaseModel):
-    id: int
-    name: str
-    skill: str
-    duration_min: int
-    price: int
-    visit_fee: int
 
 
 class ProductChoice(BaseModel):
