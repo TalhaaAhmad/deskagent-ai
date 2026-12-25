@@ -36,6 +36,9 @@ To change anything here, tell the other two people first, then edit this file, t
 | GET | `/api/auth/me` | Who is signed in? | Sun |
 | GET | `/api/owner/today` | Visits, orders to pack and waiting chats | Sun |
 | POST | `/api/owner/assistant/live` | Ask the owner's AI | Sun |
+| POST | `/api/owner/assistant/approve` | The owner's yes to a plan | Sun |
+| GET | `/api/owner/assistant/prepared` | Plans that are ready for waiting chats | Sun |
+| DELETE | `/api/owner/assistant/prepared/{conversation_id}` | Drop one of them | Sun |
 | PATCH | `/api/owner/requests/{id}` | Edit time, address or items | Sun |
 | POST | `/api/owner/requests/{id}/status` | Complete or cancel | Sun |
 | POST | `/api/owner/requests/{id}/pack` | Mark an order packed | Sun |
@@ -777,10 +780,13 @@ The list fields above, plus `customer`, `messages` and `requests`: up to five re
 
 ### POST `/api/owner/assistant/live`
 
-The whole conversation goes along each time, because the server doesn't keep it. The last message is the owner's. `app` says what the owner pressed, and whether it worked.
+The whole conversation goes along each time, because the server doesn't keep it. The last message is the owner's. `app` says what was shown and what happened to each plan. `page` is what the owner has open: `name` is `home`, `requests`, `chats`, `catalogue` or `schedule`, and `id` the open request or chat, or `null`.
 
 ```json
-{ "messages": [{ "sender": "owner", "text": "Assign someone to every visit that has nobody" }] }
+{
+  "messages": [{ "sender": "owner", "text": "Send somebody to Rabia, and AC service costs 2,600 now" }],
+  "page": { "name": "home", "id": null }
+}
 ```
 
 The answer is one JSON object on each line, as in `/messages/live`. The last one is:
@@ -788,31 +794,73 @@ The answer is one JSON object on each line, as in `/messages/live`. The last one
 ```json
 {
   "reply": {
-    "text": "Only Rabia (2405) has nobody. The button assigns Usman, who is free all day.",
+    "text": "This sends Usman, who is free all day, and changes the price.",
     "card": null,
-    "actions": [
-      {
-        "type": "assign",
-        "request_id": 5,
-        "version": 1,
-        "conversation_id": null,
-        "technician": { "id": 3, "name": "Usman" },
-        "text": null,
-        "title": "Rabia, Request 2405",
-        "detail": "AC gas refill",
-        "skill": "ac",
-        "area": "Hayatabad",
-        "start_at": "2026-12-24T13:30:00+05:00",
-        "new_start_at": null,
-        "before": null
-      }
-    ],
-    "suggestions": ["Which orders need packing?"]
+    "plan": {
+      "steps": [
+        { "do": "assign", "request_id": 5, "technician": "Usman" },
+        { "do": "edit_service", "service_id": 1, "price": 2600 }
+      ],
+      "shown": [
+        {
+          "do": "assign",
+          "title": "Send Usman to Rabia",
+          "about": "Rabia Usman",
+          "facts": [
+            { "name": "Request", "value": "2405, AC gas refill", "before": null },
+            { "name": "When", "value": "Thu 24 Dec, 1:30 pm", "before": null }
+          ],
+          "text": null,
+          "skill": "ac",
+          "item": "AC gas refill",
+          "serious": false
+        },
+        {
+          "do": "edit_service",
+          "title": "Change AC service",
+          "about": "AC service",
+          "facts": [{ "name": "Price", "value": "Rs 2,600", "before": "Rs 2,500" }],
+          "text": null,
+          "skill": "ac",
+          "item": "AC service",
+          "serious": false
+        }
+      ]
+    },
+    "suggestions": []
   }
 }
 ```
 
-**An action has done nothing yet.** Show it as a button that calls the usual endpoint: `/technician`, `/pack`, `/status`, `PATCH /requests/{id}` for a `move`, or `/take-over` and `/messages` for a `reply`. That endpoint checks everything again. For a `move`, `before` is who goes now, and `technician` who still goes at the new time.
+**A plan has done nothing yet.** It was tried out and undone. Show every step with its `facts`, and ask whether it is correct. `before` is what a value replaces, `text` a message to a customer in full, and `serious` a step that can't be taken back.
+
+### POST `/api/owner/assistant/approve`
+
+The owner's yes. Send `steps` and `shown` back unchanged. To leave a step out, leave it out of both.
+
+```json
+{ "done": true, "shown": [] }
+```
+
+- All steps are saved together, or none.
+- `done: false`: something changed meanwhile, so a step would now do something else. Nothing was saved. Show the new `shown` and ask again.
+- A step that became impossible returns its usual error, with "Step 2: " in front when there are several.
+
+| Steps | What they do |
+|---|---|
+| `assign`, `move`, `edit_request`, `pack`, `complete`, `cancel` | The same as the buttons in Requests |
+| `message` | Writes to a customer. `then` is `you_answer`, or `ai_goes_on` with an `instruction` for the customers' AI |
+| `offer` | Puts a booking or an order into the customer's chat. A missing time or address is asked there. It is booked by the customer's button or a clear yes. `agreed_price` replaces the price of the service |
+| `book` | Books at once for a customer who agreed, also without a chat |
+| `give_back` | The customers' AI answers again |
+| `add_technician`, `edit_technician`, `set_hours` | The team and its hours |
+| `add_service`, `edit_service`, `add_product`, `edit_product`, `add_answer`, `edit_answer` | The catalogue |
+
+### GET `/api/owner/assistant/prepared`
+
+When a chat waits for the owner, or the customer writes again in it, the owner's AI works out the next step in the background. `items` holds a plan for each such chat, with `conversation_id`, `customer_name`, `last_message` and `text`: why it was prepared. It goes when the owner approves it, drops it or answers in the chat.
+
+### Cards
 
 **A card** is what the AI chose to show. The server fills it in, and only the field that `type` names is set:
 
@@ -842,7 +890,7 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 - The AI doesn't search the catalogue: every service and product, with its price and stock, is in its instructions.
 - `create_draft` always sends the whole draft. The server updates the open draft in that chat instead of making another.
 - No tool accepts a price, a discount or a total.
-- **The AI has no confirm tool.** Only the customer's buttons can call the confirm endpoints.
+- **The AI has no confirm tool.** Only the customer's buttons can call the confirm endpoints. The one exception is an offer the owner sent: a clear yes to it, such as "Ji theek hai", books it. Code decides what a clear yes is, not the AI.
 - After 5 wrong lookups in an hour, for a chat or a phone number, `find_requests` and `propose_change` answer `too_many_requests`. Reference numbers follow each other, so they are easy to guess.
 - The server adds the conversation ID itself. The AI can't choose it.
 
@@ -856,10 +904,13 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 | `list_chats` | | The newest chats, and why one waits |
 | `read_chat` | `conversation_id` | Its last 30 messages, the customer's details and requests |
 | `get_figures` | `first`, `last` | Sales, cancellations, best services and products, chats |
-| `prepare_actions` | Up to ten: `assign`, `move`, `pack`, `complete`, `cancel` or `reply` | What was prepared, or why it can't be done |
+| `get_setup` | | Technicians, services, products and answers, also what is paused |
+| `get_schedule` | `first`, `last` | Every technician's hours on each day |
+| `find_times` | `service_id`, `area`, `date` | Every free start time |
+| `prepare_plan` | `steps`, up to 15 | What each step would do, or why it can't be done |
 | `reply_to_owner` | `text`, `show` with `day`, `first`, `last` or `ids`, `suggestions` | Ends the turn. `show` is the card: `team`, `orders`, `stock`, `requests`, `figures` or `nothing` |
 
-No tool changes anything. A prepared action holds facts from the database, never the AI's words, except the text of a reply.
+No tool changes anything. A plan shows facts from the database, never the AI's words, except the text of a message and the instruction for the customers' AI.
 
 ## 10. When is a time free?
 
@@ -900,7 +951,8 @@ The full tables are in `backend/app/db/models.py`.
 | Requests | Request list and detail, technicians, assign, edit, status, pack |
 | Catalogue | Services, products, FAQs, add and edit |
 | Sign in | Login, logout, me |
-| Home | Today, assistant, and the endpoints of their buttons |
+| Home | Today, and the endpoints of its buttons |
+| Assistant, on every page of the dashboard | Assistant live, approve and prepared, and the endpoints of its cards |
 | Chats | Owner conversations and actions |
 | Schedule | Technicians, availability |
 | Booking without the AI (`/form`) | The same as the customer chat, with taps alone |
