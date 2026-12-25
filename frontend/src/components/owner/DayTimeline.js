@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Avatar from "@/components/owner/Avatar";
+import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
-import { KINDS } from "@/components/ui/KindBadge";
 import { time } from "@/lib/format";
 
 const HOUR = 60 * 60 * 1000;
@@ -97,7 +97,6 @@ function Row({ visits, place, children }) {
 
 function Visit({ visit, top, place }) {
   const { start_at: start, end_at: end, skill, summary, area, technician, status, customer_name: customer } = visit;
-  const [icon, colours] = KINDS[skill] ?? ["home", "bg-soft text-brand"];
   const done = status === "completed";
   const left = place(Date.parse(start));
   return (
@@ -110,10 +109,10 @@ function Visit({ visit, top, place }) {
     >
       <span
         className={`flex h-full gap-1.5 overflow-hidden rounded-xl px-2 py-[9px] text-[15px] leading-tight ${
-          technician || done ? colours : "border-2 border-dashed border-danger bg-white text-danger"
+          technician || done ? "bg-soft text-ink" : "border-2 border-dashed border-danger bg-white text-danger"
         } ${done ? "opacity-75" : ""}`}
       >
-        <Icon name={done ? "check" : icon} size={18} />
+        {done ? <Icon name="check" size={18} /> : <Drawing skill={skill} name={summary} size={20} />}
         <span className="min-w-0">
           <strong className="block truncate">{summary}</strong>
           {area}
