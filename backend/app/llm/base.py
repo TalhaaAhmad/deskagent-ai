@@ -27,7 +27,7 @@ class AIUnavailable(Exception):
 
 class LLM(Protocol):
     def reply(self, system: list[str], messages: list[dict], tools: list[dict]) -> LLMReply:
-        """system is our rules first, which never change, then what is true now. messages is a list of:
+        """system is what lasts first, such as our rules and the catalogue, and what is true now last. messages is a list of:
 
         {"role": "customer", "text": "..."}
         {"role": "ai", "text": "...", "tool_calls": [ToolCall, ...], "raw": ...}

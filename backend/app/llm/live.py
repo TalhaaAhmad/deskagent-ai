@@ -67,7 +67,7 @@ class LiveLLM:
         self.client, self.model = client, model
 
     def reply(self, system: list[str], messages: list[dict], tools: list[dict]) -> LLMReply:
-        rules, *rest = system
+        *lasting, now = system
         try:
             response = self.client.beta.messages.create(
                 model=self.model,
@@ -76,11 +76,11 @@ class LiveLLM:
                 # If a safety filter declines by mistake, Anthropic asks another model in the same call.
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
-                # The tools and rules are the same in every chat, so they are cached apart from the rest.
+                # The tools, rules and catalogue are the same in every chat, so they are cached apart from the rest.
                 cache_control={"type": "ephemeral"},
                 system=[
-                    {"type": "text", "text": rules, "cache_control": {"type": "ephemeral"}},
-                    *({"type": "text", "text": text} for text in rest),
+                    *({"type": "text", "text": text, "cache_control": {"type": "ephemeral"}} for text in lasting),
+                    {"type": "text", "text": now},
                 ],
                 messages=_to_claude(messages),
                 tools=[

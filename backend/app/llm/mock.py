@@ -7,6 +7,7 @@ import json
 import re
 
 from app.llm.base import LLMReply, ToolCall
+from app.services.catalogue import named
 
 ASK = {
     "name": "Apna naam, phone number aur poora address bata dein.",
@@ -34,31 +35,37 @@ class MockLLM:
     def reply(self, system: list[str], messages: list[dict], tools: list[dict]) -> LLMReply:
         last = messages[-1]
         if last["role"] == "customer":
-            return LLMReply(tool_calls=[ToolCall("mock-1", "search_catalog", {"query": last["text"]})])
-        if last["role"] == "tool" and last["name"] == "search_catalog":
-            return self._save(system[-1], messages, last["result"]["data"])
+            return self._save(system, last["text"])
         if last["role"] == "tool" and last["result"]["ok"]:
             missing = last["result"]["data"]["missing"]
-            return LLMReply(text="[Mock AI] " + (ASK[missing[0]] if missing else "Parchi check karke Confirm dabayein."))
-        problem = last["result"]["error"]["message"] if last["role"] == "tool" else ""
-        return LLMReply(text=f"[Mock AI] {problem or 'Dobara bata dein.'}")
+            return self._say(ASK[missing[0]] if missing else "Parchi check karke Confirm dabayein.", missing)
+        return self._say(last["result"]["error"]["message"] if last["role"] == "tool" else "Dobara bata dein.")
 
-    def _save(self, now: str, messages: list[dict], found: list[dict]) -> LLMReply:
-        draft = json.loads(now.split("CURRENT DRAFT: ")[-1]) or {"customer": {}, "booking": None, "order_items": []}
-        areas = re.search(r"only these areas: (.*)\.", now).group(1).split(", ")
-        text = next(m["text"] for m in reversed(messages) if m["role"] == "customer")
-        booking = draft["booking"] and {key: draft["booking"][key] for key in ("service_id", "start_at", "problem")}
-        items = {item["product_id"]: item["quantity"] for item in draft["order_items"]}
-        for item in (item for item in found if item["exact"]):
+    def _say(self, text: str, missing: list[str] | None = None) -> LLMReply:
+        """missing is None when there is no draft to show."""
+        show = "nothing" if missing is None else "times" if missing == ["start_at"] else "nothing" if missing else "summary"
+        arguments = {"text": f"[Mock AI] {text}", "show": show}
+        return LLMReply(tool_calls=[ToolCall("mock-2", "reply_to_customer", arguments)])
+
+    def _save(self, system: list[str], text: str) -> LLMReply:
+        _rules, catalogue, now = system
+        items = [json.loads(line) for line in catalogue.splitlines() if line.startswith("{")]
+        areas = re.search(r"only these areas: (.*)\.", catalogue).group(1).split(", ")
+        draft = json.loads(re.search(r"^CURRENT DRAFT: (.*)$", now, re.MULTILINE).group(1)) or {}
+        booking = draft.get("booking") and {
+            key: draft["booking"][key] for key in ("service_id", "start_at", "problem")
+        }
+        order = {item["product_id"]: item["quantity"] for item in draft.get("order_items", [])}
+        for item in named(items, text):
             if item["kind"] == "service":
                 booking = {"service_id": item["id"], "start_at": None, "problem": ""}
             else:
-                items[item["id"]] = 1
-        if not booking and not items:
-            return LLMReply(text="[Mock AI] Mujhe samajh nahi aaya. Aap ko kya chahiye?")
+                order.setdefault(item["id"], 1)
+        if not booking and not order:
+            return self._say("Mujhe samajh nahi aaya. Aap ko kya chahiye?")
         arguments = {
             "customer": _details(text, areas),
             "booking": booking,
-            "order_items": [{"product_id": id, "quantity": quantity} for id, quantity in items.items()],
+            "order_items": [{"product_id": id, "quantity": quantity} for id, quantity in order.items()],
         }
-        return LLMReply(tool_calls=[ToolCall("mock-2", "create_draft", arguments)])
+        return LLMReply(tool_calls=[ToolCall("mock-1", "create_draft", arguments)])
