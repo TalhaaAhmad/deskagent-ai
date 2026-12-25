@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<title>2 Choose a time</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#171717}a:hover{color:#5c5c5c}
+button,input,select,textarea{font:inherit;letter-spacing:inherit}
+button{color:inherit}
+input::placeholder,textarea::placeholder{color:#6e6e6e;opacity:1}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.in{animation:in .32s cubic-bezier(.2,.7,.2,1)}
+.wait{animation:wait 1.300s ease-in-out infinite}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@keyframes wait{50%{opacity:.45}}
+@media (prefers-reduced-motion: reduce){.in,.wait{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #ffffff; font-family: 'Geist', system-ui, sans-serif; color: #171717; letter-spacing: -.006em; font-size: 16px; line-height: 1.5; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 20px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" style="flex: none; display: block"><rect width="28" height="28" rx="8" fill="#171717"/><path d="M8 21v-7a6 6 0 0 1 12 0v7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="19.500" r="1.600" fill="#ffffff"/></svg><span style="flex: 1; font-weight: 500; font-size: 17px; letter-spacing: -.02em">Aangan</span><sc-if value="{{ talking }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ fresh }}" aria-label="Nayi baat shuru karein" style="display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: #5c5c5c; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M10 14l1-4 8-8 3 3-8 8z" transform="translate(-1 1)"/></svg></button>
+</sc-if>
+<button onClick="{{ go.human }}" aria-label="Team se baat karein" style="display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: #5c5c5c; cursor: pointer"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.7-4 3.500-5.500 7-5.500s6.300 1.500 7 5.500"/></svg></button></header>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; padding: 24px 20px 28px">
+<div style="width: 100%; max-width: 680px; margin: 0 auto">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.08; font-weight: 500; letter-spacing: -.042em; text-align: left; text-wrap: balance">Ghar mein kya theek karna hai?</h1>
+<p style="margin: 14px 0 26px; font-size: 17px; color: #5c5c5c; text-align: left; text-wrap: pretty">Bas masla likh dein. Waqt aur qeemat yahin mil jayegi.</p>
+<form onSubmit="{{ send }}" style="position: relative; width: 100%; max-width: 680px; margin: 0 auto; box-sizing: border-box">
+<input aria-label="Message likhein" value="{{ draft }}" onChange="{{ type }}" placeholder="{{ hint }}" autocomplete="off" style="display: block; width: 100%; height: 64px; box-sizing: border-box; padding: 0 64px 0 20px; border: 0; border-radius: 20px; background: #ffffff; box-shadow: 0 0 0 1px rgba(23,23,23,.13), 0 2px 4px rgba(23,23,23,.04), 0 20px 40px -26px rgba(23,23,23,.28); font-size: 17px">
+<button type="submit" aria-label="Bhejein" style="position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 13px; background: {{ sendBg }}; color: {{ sendInk }}; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+</form>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin-top: 24px; border-radius: 16px; background: #ebebe9; box-shadow: 0 0 0 1px #ebebe9; overflow: hidden">
+<button onClick="{{ go.ac }}" style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 0; background: #ffffff; text-align: left; cursor: pointer"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 17h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V21a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 32h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 36h40"/><path d="M48 24.500h5"/><path d="M18 46c0 3-3 3.500-3 7M32 46v8M46 46c0 3 3 3.500 3 7" stroke-width="1.300" opacity=".55"/></svg><span style="display: flex; flex: 1; justify-content: space-between; gap: 10px"><span style="font-weight: 500">AC service</span><span style="color: #5c5c5c; font-variant-numeric: tabular-nums">Rs 2,500</span></span></button><button onClick="{{ go.cool }}" style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 0; background: #ffffff; text-align: left; cursor: pointer"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 11h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V15a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 26h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 30h40"/><path fill="#ffffff" d="M29 43a3 3 0 0 1 6 0v7.500a5 5 0 1 1-6 0z"/><path d="M32 46v8M39 44h3M39 48h3" stroke-width="1.300"/></svg><span style="display: flex; flex: 1; justify-content: space-between; gap: 10px"><span style="font-weight: 500">AC thanda nahi</span><span style="color: #5c5c5c; font-variant-numeric: tabular-nums">Rs 2,000</span></span></button><button onClick="{{ go.tap }}" style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 0; background: #ffffff; text-align: left; cursor: pointer"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M20 55V25a13 13 0 0 1 26 0v5h-8v-5a5 5 0 0 0-10 0v30z"/><path fill="#f3f3f1" d="M15 55h18v4H15z"/><path fill="#ffffff" d="M37 30h10v4H37z"/><path d="M20 38h-7M11 34v8"/><path d="M42 41c2.500 3.200 3.500 4.800 3.500 6.500a3.500 3.500 0 0 1-7 0c0-1.700 1-3.300 3.500-6.500z"/></svg><span style="display: flex; flex: 1; justify-content: space-between; gap: 10px"><span style="font-weight: 500">Nal ya pipe leak</span><span style="color: #5c5c5c; font-variant-numeric: tabular-nums">Rs 1,500</span></span></button><button onClick="{{ go.wire }}" style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 0; background: #ffffff; text-align: left; cursor: pointer"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="8" y="13" width="48" height="38" rx="5"/><rect fill="#f3f3f1" x="14" y="20" width="10" height="24" rx="2"/><rect fill="#ffffff" x="27" y="20" width="10" height="24" rx="2"/><path d="M14.500 32h9M27.500 32h9"/><path d="M46 25v5M43 36v4M49 36v4" stroke-width="2.200"/></svg><span style="display: flex; flex: 1; justify-content: space-between; gap: 10px"><span style="font-weight: 500">Wiring check</span><span style="color: #5c5c5c; font-variant-numeric: tabular-nums">Rs 1,200</span></span></button></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 20px"><button onClick="{{ go.parts }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #e2e2df; border-radius: 22px; background: #ffffff; color: #3d3d3d; white-space: nowrap; cursor: pointer">Part order karein</button><button onClick="{{ go.move }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #e2e2df; border-radius: 22px; background: #ffffff; color: #3d3d3d; white-space: nowrap; cursor: pointer">Waqt badlein</button><button onClick="{{ go.fee }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #e2e2df; border-radius: 22px; background: #ffffff; color: #3d3d3d; white-space: nowrap; cursor: pointer">Visit fee kitni hai?</button></div>
+</div>
+</main>
+</sc-if>
+<sc-if value="{{ talking }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse">
+<div aria-live="polite" style="display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 720px; box-sizing: border-box; margin: 0 auto auto; padding: 24px 20px 28px">
+<sc-for list="{{ items }}" as="m" hint-placeholder-count="1">
+<sc-if value="{{ m.user }}" hint-placeholder-val="{{ false }}">
+<div class="in" style="align-self: flex-end; max-width: 82%; padding: 10px 16px; border-radius: 20px; background: #f1f1ef">{{ m.t }}</div>
+</sc-if>
+<sc-if value="{{ m.work }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ m.wait }}" hint-placeholder-val="{{ false }}">
+<div class="wait" style="display: flex; align-items: center; gap: 10px; color: #5c5c5c; font-size: 15px"><span aria-hidden="true" style="width: 7px; height: 7px; margin: 0 5px; border-radius: 4px; background: #171717"></span>{{ m.t }}</div>
+</sc-if>
+<sc-if value="{{ m.ran }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 9px; color: #6e6e6e; font-size: 15px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>{{ m.t }}</div>
+</sc-if>
+
+</sc-if>
+<sc-if value="{{ m.say }}" hint-placeholder-val="{{ false }}">
+<p class="in" style="margin: -8px 0 0; text-wrap: pretty">{{ m.t }}</p>
+</sc-if>
+<sc-if value="{{ m.slots }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ m.live }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Waqt chunein" style="background: #ffffff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(23,23,23,.07), 0 1px 2px rgba(23,23,23,.04), 0 18px 36px -24px rgba(23,23,23,.18); padding: 18px">
+<div style="display: flex; align-items: center; gap: 14px"><sc-if value="{{ b.art.ac }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 17h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V21a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 32h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 36h40"/><path d="M48 24.500h5"/><path d="M18 46c0 3-3 3.500-3 7M32 46v8M46 46c0 3 3 3.500 3 7" stroke-width="1.300" opacity=".55"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.cool }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 11h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V15a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 26h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 30h40"/><path fill="#ffffff" d="M29 43a3 3 0 0 1 6 0v7.500a5 5 0 1 1-6 0z"/><path d="M32 46v8M39 44h3M39 48h3" stroke-width="1.300"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.gas }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><circle fill="#ffffff" cx="32" cy="25" r="18"/><circle fill="#f3f3f1" cx="32" cy="25" r="13.500"/><path d="M32 25l7-7M32 14v2.500M21 25h2.500M43 25h-2.500M24.500 17.500l1.500 1.500"/><circle cx="32" cy="25" r="1.500"/><path d="M28 43v5h8v-5M32 48v3c0 5 12 1 12 8"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.tap }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M20 55V25a13 13 0 0 1 26 0v5h-8v-5a5 5 0 0 0-10 0v30z"/><path fill="#f3f3f1" d="M15 55h18v4H15z"/><path fill="#ffffff" d="M37 30h10v4H37z"/><path d="M20 38h-7M11 34v8"/><path d="M42 41c2.500 3.200 3.500 4.800 3.500 6.500a3.500 3.500 0 0 1-7 0c0-1.700 1-3.300 3.500-6.500z"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.wire }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="8" y="13" width="48" height="38" rx="5"/><rect fill="#f3f3f1" x="14" y="20" width="10" height="24" rx="2"/><rect fill="#ffffff" x="27" y="20" width="10" height="24" rx="2"/><path d="M14.500 32h9M27.500 32h9"/><path d="M46 25v5M43 36v4M49 36v4" stroke-width="2.200"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.geyser }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="18" y="5" width="28" height="43" rx="9"/><path fill="#f3f3f1" d="M18.500 36h27v3a9 9 0 0 1-9 9h-9a9 9 0 0 1-9-9z"/><circle cx="32" cy="42" r="2.500"/><path d="M26 48v11M38 48v11M23.500 53h5M35.500 53h5M27 14h10"/></svg>
+</sc-if>
+<div style="flex: 1; min-width: 0; line-height: 1.35"><strong style="font-weight: 500">{{ b.name }}</strong><div style="font-size: 15px; color: #5c5c5c">{{ b.line }}</div></div><span style="font-weight: 500; font-variant-numeric: tabular-nums">{{ b.right }}</span></div>
+<div role="group" aria-label="Din" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 20px 0 16px; padding: 4px; border-radius: 14px; background: #f5f5f3">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="4">
+<button onClick="{{ d.pick }}" disabled="{{ d.shut }}" aria-pressed="{{ d.on }}" style="display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 58px; padding: 8px 0; border: 0; border-radius: 10px; background: {{ d.bg }}; box-shadow: {{ d.lift }}; color: {{ d.ink }}; line-height: 1.25; cursor: pointer"><span style="font-size: 14px">{{ d.name }}</span><span style="font-size: 18px; font-weight: 500; text-decoration: {{ d.cut }}; font-variant-numeric: tabular-nums">{{ d.num }}</span></button>
+</sc-for>
+</div>
+<div role="group" aria-label="Waqt" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="4">
+<button onClick="{{ s.pick }}" disabled="{{ s.off }}" aria-pressed="{{ s.on }}" style="min-height: 48px; padding: 0; border: 1px solid {{ s.edge }}; border-radius: 10px; background: {{ s.bg }}; color: {{ s.ink }}; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums">{{ s.t }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px"><span style="font-size: 15px; color: #5c5c5c">{{ slotNote }}</span><button onClick="{{ m.keep }}" disabled="{{ noTime }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 18px; border: 0; background: #171717; color: #ffffff; opacity: {{ dim }}; width: 100%">{{ m.keepText }}</button></div>
+</section>
+</sc-if>
+<sc-if value="{{ m.done }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 2px 6px 2px 14px; border: 1px solid #ebebe9; border-radius: 12px"><span style="display: flex; color: #21664a"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><span style="font-variant-numeric: tabular-nums">{{ b.when }}</span></span><button onClick="{{ editTime }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #5c5c5c">Badlein</button></div>
+</sc-if>
+
+</sc-if>
+<sc-if value="{{ m.form }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ m.live }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Pata aur number" style="background: #ffffff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(23,23,23,.07), 0 1px 2px rgba(23,23,23,.04), 0 18px 36px -24px rgba(23,23,23,.18); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.250fr); gap: 16px 12px; padding: 18px">
+<div style=""><label for="nm" style="display: block; padding-bottom: 6px; font-size: 14px; color: #5c5c5c">Naam</label><input id="nm" value="{{ f.name }}" onChange="{{ set.name }}" autocomplete="name" style="width: 100%; height: 46px; box-sizing: border-box; padding: 0 13px; border: 1px solid #d9d9d6; border-radius: 10px; background: #ffffff; color: #171717"></div><div style=""><label for="ph" style="display: block; padding-bottom: 6px; font-size: 14px; color: #5c5c5c">Phone</label><input id="ph" value="{{ f.phone }}" onChange="{{ set.phone }}" type="tel" autocomplete="tel" style="width: 100%; height: 46px; box-sizing: border-box; padding: 0 13px; border: 1px solid #d9d9d6; border-radius: 10px; background: #ffffff; color: #171717"></div>
+<div style="grid-column: 1 / -1"><span id="arl" style="display: block; padding-bottom: 6px; font-size: 14px; color: #5c5c5c">Area</span><div role="group" aria-labelledby="arl" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ areas }}" as="a" hint-placeholder-count="4">
+<button onClick="{{ a.pick }}" aria-pressed="{{ a.on }}" style="min-height: 44px; padding: 0 14px; border: 1px solid {{ a.edge }}; border-radius: 10px; background: {{ a.bg }}; color: {{ a.ink }}; cursor: pointer">{{ a.t }}</button>
+</sc-for>
+</div></div>
+<div style="grid-column: 1 / -1"><label for="ad" style="display: block; padding-bottom: 6px; font-size: 14px; color: #5c5c5c">Ghar ka pata</label><input id="ad" value="{{ f.addr }}" onChange="{{ set.addr }}" autocomplete="street-address" style="width: 100%; height: 46px; box-sizing: border-box; padding: 0 13px; border: 1px solid #d9d9d6; border-radius: 10px; background: #ffffff; color: #171717"></div>
+<div style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px"><span role="status" style="font-size: 15px; color: {{ errInk }}">{{ err }}</span><button onClick="{{ saveForm }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 18px; border: 0; background: #171717; color: #ffffff; width: 100%">Aage barhein</button></div>
+</section>
+</sc-if>
+<sc-if value="{{ m.done }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 2px 6px 2px 14px; border: 1px solid #ebebe9; border-radius: 12px"><span style="display: flex; color: #21664a"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.name }}, {{ f.addr }}</span><button onClick="{{ editForm }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #5c5c5c">Badlein</button></div>
+</sc-if>
+
+</sc-if>
+<sc-if value="{{ m.parts }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ m.live }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Parts" style="background: #ffffff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(23,23,23,.07), 0 1px 2px rgba(23,23,23,.04), 0 18px 36px -24px rgba(23,23,23,.18); padding: 6px 18px 18px">
+<sc-for list="{{ parts }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #ebebe9"><sc-if value="{{ p.art.remote }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="21" y="5" width="22" height="54" rx="6"/><rect fill="#f3f3f1" x="25.500" y="10" width="13" height="13" rx="2"/><path d="M29 16.500h6"/><circle fill="#f3f3f1" cx="32" cy="31" r="3.500"/><path d="M27 39.500h2M35 39.500h2M27 45.500h2M35 45.500h2M27 51.500h2M35 51.500h2" stroke-width="2.200"/></svg>
+</sc-if>
+<sc-if value="{{ p.art.filter }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="7" y="15" width="50" height="34" rx="4"/><rect fill="#f3f3f1" x="12" y="20" width="40" height="24" rx="1.500"/><path d="M20 20v24M28 20v24M36 20v24M44 20v24M12 28h40M12 36h40" stroke-width="1"/><path d="M28 49v4h8v-4"/></svg>
+</sc-if>
+<sc-if value="{{ p.art.cap }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.84" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M19 17v35c0 3 5.800 5 13 5s13-2 13-5V17z"/><ellipse fill="#f3f3f1" cx="32" cy="17" rx="13" ry="5"/><path d="M27 16V8M37 16V8M25 8h4M35 8h4"/><path d="M19 29c0 3 5.800 5 13 5s13-2 13-5M19 43c0 3 5.800 5 13 5s13-2 13-5" stroke-width="1.200"/></svg>
+</sc-if>
+<div style="flex: 1; min-width: 0; line-height: 1.35"><strong style="font-weight: 500">{{ p.name }}</strong><div style="font-size: 15px; color: #5c5c5c; font-variant-numeric: tabular-nums">{{ p.sub }}</div></div><div style="display: flex; align-items: center; margin: 0 -4px"><button onClick="{{ p.less }}" aria-label="{{ p.name }} kam karein" style="display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: #5c5c5c; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h14"/></svg></button><span style="min-width: 22px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums">{{ p.n }}</span><button onClick="{{ p.more }}" aria-label="{{ p.name }} barhayein" style="display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: #5c5c5c; cursor: pointer; color: #171717"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+</sc-for>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px"><span style="font-size: 20px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums">Rs {{ partSum }}</span><button onClick="{{ orderParts }}" disabled="{{ noParts }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 18px; border: 0; background: #171717; color: #ffffff; opacity: {{ partDim }}">Order karein</button></div>
+</section>
+</sc-if>
+<sc-if value="{{ m.done }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 2px 6px 2px 14px; border: 1px solid #ebebe9; border-radius: 12px"><span style="display: flex; color: #21664a"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ partLine }}</span><button onClick="{{ editParts }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #5c5c5c">Badlein</button></div>
+</sc-if>
+
+</sc-if>
+<sc-if value="{{ m.sum }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ m.live }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Check karke confirm karein" style="background: #ffffff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(23,23,23,.07), 0 1px 2px rgba(23,23,23,.04), 0 18px 36px -24px rgba(23,23,23,.18); padding: 18px">
+<sc-if value="{{ b.visit }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: flex-start; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid #ebebe9"><sc-if value="{{ b.art.ac }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.70" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 17h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V21a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 32h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 36h40"/><path d="M48 24.500h5"/><path d="M18 46c0 3-3 3.500-3 7M32 46v8M46 46c0 3 3 3.500 3 7" stroke-width="1.300" opacity=".55"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.cool }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.70" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 11h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V15a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 26h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 30h40"/><path fill="#ffffff" d="M29 43a3 3 0 0 1 6 0v7.500a5 5 0 1 1-6 0z"/><path d="M32 46v8M39 44h3M39 48h3" stroke-width="1.300"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.gas }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.70" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><circle fill="#ffffff" cx="32" cy="25" r="18"/><circle fill="#f3f3f1" cx="32" cy="25" r="13.500"/><path d="M32 25l7-7M32 14v2.500M21 25h2.500M43 25h-2.500M24.500 17.500l1.500 1.500"/><circle cx="32" cy="25" r="1.500"/><path d="M28 43v5h8v-5M32 48v3c0 5 12 1 12 8"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.tap }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.70" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M20 55V25a13 13 0 0 1 26 0v5h-8v-5a5 5 0 0 0-10 0v30z"/><path fill="#f3f3f1" d="M15 55h18v4H15z"/><path fill="#ffffff" d="M37 30h10v4H37z"/><path d="M20 38h-7M11 34v8"/><path d="M42 41c2.500 3.200 3.500 4.800 3.500 6.500a3.500 3.500 0 0 1-7 0c0-1.700 1-3.300 3.500-6.500z"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.wire }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.70" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="8" y="13" width="48" height="38" rx="5"/><rect fill="#f3f3f1" x="14" y="20" width="10" height="24" rx="2"/><rect fill="#ffffff" x="27" y="20" width="10" height="24" rx="2"/><path d="M14.500 32h9M27.500 32h9"/><path d="M46 25v5M43 36v4M49 36v4" stroke-width="2.200"/></svg>
+</sc-if>
+<sc-if value="{{ b.art.geyser }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="1.70" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="18" y="5" width="28" height="43" rx="9"/><path fill="#f3f3f1" d="M18.500 36h27v3a9 9 0 0 1-9 9h-9a9 9 0 0 1-9-9z"/><circle cx="32" cy="42" r="2.500"/><path d="M26 48v11M38 48v11M23.500 53h5M35.500 53h5M27 14h10"/></svg>
+</sc-if>
+<div style="flex: 1; min-width: 0; line-height: 1.4"><strong style="font-size: 18px; font-weight: 500; letter-spacing: -.015em">{{ b.name }}</strong><div style="font-variant-numeric: tabular-nums">{{ b.when }}</div><div style="font-size: 15px; color: #5c5c5c">{{ f.addr }}, {{ f.area }}</div></div><button onClick="{{ editTime }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #5c5c5c; margin: -8px -10px 0 0">Badlein</button></div>
+</sc-if>
+<sc-if value="{{ b.only }}" hint-placeholder-val="{{ false }}">
+<div style="padding-bottom: 14px; border-bottom: 1px solid #ebebe9; line-height: 1.4"><strong style="font-size: 18px; font-weight: 500">Ghar par delivery</strong><div style="font-size: 15px; color: #5c5c5c">{{ f.addr }}, {{ f.area }}</div></div>
+</sc-if>
+
+<div style="padding: 12px 0; border-bottom: 1px solid #ebebe9"><sc-if value="{{ b.visit }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px"><span>{{ b.name }}</span><span style="font-variant-numeric: tabular-nums">{{ b.price }}</span></div><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px"><span>Visit fee</span><span style="font-variant-numeric: tabular-nums">500</span></div>
+</sc-if>
+<sc-for list="{{ lines }}" as="p" hint-placeholder-count="1">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><span style="flex: 1">{{ p.name }}</span><div style="display: flex; align-items: center; margin: 0 -4px"><button onClick="{{ p.less }}" aria-label="{{ p.name }} kam karein" style="display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: #5c5c5c; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h14"/></svg></button><span style="min-width: 22px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums">{{ p.n }}</span><button onClick="{{ p.more }}" aria-label="{{ p.name }} barhayein" style="display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: #5c5c5c; cursor: pointer; color: #171717"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"/></svg></button></div><span style="min-width: 58px; text-align: right; font-variant-numeric: tabular-nums">{{ p.sum }}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0 18px"><span>Total, cash mein</span><span style="font-size: 28px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums">Rs {{ total }}</span></div>
+<button onClick="{{ confirm }}" disabled="{{ busy }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 18px; border: 0; background: #171717; color: #ffffff; width: 100%; min-height: 50px; opacity: {{ goDim }}">{{ goText }}</button>
+</section>
+</sc-if>
+
+</sc-if>
+<sc-if value="{{ m.ok }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Booking" style="background: #ffffff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(23,23,23,.07), 0 1px 2px rgba(23,23,23,.04), 0 18px 36px -24px rgba(23,23,23,.18); overflow: hidden">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 18px; background: #171717; color: #ffffff"><div><div style="display: flex; align-items: center; gap: 8px; font-size: 15px; color: #d3d3d0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>{{ okText }}</div><div style="padding-top: 16px; font-size: 26px; line-height: 1.15; font-weight: 500; letter-spacing: -.03em">{{ okBig }}</div></div><div style="text-align: right"><div style="font-size: 14px; color: #d3d3d0">Number</div><div style="font-size: 26px; line-height: 1.15; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums">2417</div></div></div>
+<div style="padding: 10px 18px"><div style="display: flex; gap: 12px; padding: 9px 0; line-height: 1.4"><span style="display: flex; padding-top: 2px; color: #5c5c5c"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 21c4-4.500 6.500-7.500 6.500-11a6.500 6.500 0 0 0-13 0c0 3.500 2.500 6.500 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg></span><span style="flex: 1; min-width: 0">{{ f.addr }}<span style="display: block; font-size: 15px; color: #5c5c5c">{{ f.area }}</span></span></div><sc-if value="{{ b.visit }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 12px; padding: 9px 0; line-height: 1.4"><span style="display: flex; padding-top: 2px; color: #5c5c5c"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.7-4 3.500-5.500 7-5.500s6.300 1.500 7 5.500"/></svg></span><span style="flex: 1; min-width: 0">{{ b.items }}<span style="display: block; font-size: 15px; color: #5c5c5c">Technician ka naam yahin aa jayega</span></span></div>
+</sc-if>
+<sc-if value="{{ b.only }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 12px; padding: 9px 0; line-height: 1.4"><span style="display: flex; padding-top: 2px; color: #5c5c5c"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8.500 8.500h.01"/></svg></span><span style="flex: 1; min-width: 0">{{ partLine }}<span style="display: block; font-size: 15px; color: #5c5c5c">Delivery ka din team batayegi</span></span></div>
+</sc-if>
+<div style="display: flex; gap: 12px; padding: 9px 0; line-height: 1.4"><span style="display: flex; padding-top: 2px; color: #5c5c5c"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg></span><span style="flex: 1; min-width: 0">Rs {{ total }}<span style="display: block; font-size: 15px; color: #5c5c5c">Cash, kaam ya delivery ke baad</span></span></div></div>
+<div style="display: flex; gap: 8px; padding: 0 18px 18px"><sc-if value="{{ b.visit }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ askMove }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 16px; border: 1px solid #d9d9d6; background: #ffffff; color: #171717; flex: 1">Waqt badlein</button>
+</sc-if>
+<button onClick="{{ askCancel }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 16px; border: 1px solid #d9d9d6; background: #ffffff; color: #171717; flex: 1">Cancel karein</button></div>
+</section>
+</sc-if>
+<sc-if value="{{ m.cancel }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ m.live }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Cancel karna hai?" style="background: #ffffff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(23,23,23,.07), 0 1px 2px rgba(23,23,23,.04), 0 18px 36px -24px rgba(23,23,23,.18); padding: 18px">
+<strong style="font-size: 18px; font-weight: 500; letter-spacing: -.015em">Booking 2417 cancel karein?</strong>
+<p style="margin: 6px 0 20px; color: #5c5c5c">{{ b.items }}, {{ b.when }}. Koi fee nahi lagegi.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ keepIt }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 18px; border: 0; background: #171717; color: #ffffff; flex: 1">Booking rakhein</button><button onClick="{{ dropIt }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 16px; border: 1px solid #d9d9d6; background: #ffffff; color: #171717; flex: 1; color: #9b2c2c">Cancel karein</button></div>
+</section>
+</sc-if>
+<sc-if value="{{ m.done }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 2px 6px 2px 14px; border: 1px solid #ebebe9; border-radius: 12px"><span style="display: flex; color: #21664a"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ m.t }}</span></div>
+</sc-if>
+
+</sc-if>
+<sc-if value="{{ m.urgent }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Zaroori" style="border-radius: 16px; background: #fbf5f4; box-shadow: 0 0 0 1px #ecd9d6; padding: 18px">
+<div style="display: flex; align-items: center; gap: 10px; color: #9b2c2c; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17h.01"/></svg>Pehle ye karein</div>
+<ol style="display: flex; flex-direction: column; gap: 10px; margin: 14px 0 20px; padding-left: 22px"><li>Dhuan ya aag ho to foran bahar niklein aur 1122 par call karein.</li><li>Warna AC band karein aur uska breaker gira dein.</li><li>Technician ke dekhne tak AC dobara na chalayein.</li></ol>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="tel:1122" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 18px; border: 0; background: #171717; color: #ffffff; flex: 1; background: #9b2c2c"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4h3l1.500 4-2 1.500a11 11 0 0 0 5 5l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z"/></svg>1122</a><a href="tel:03000000000" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 16px; border: 1px solid #d9d9d6; background: #ffffff; color: #171717; flex: 1; border-color: #dcc6c2">Team ko call karein</a></div>
+</section>
+</sc-if>
+<sc-if value="{{ m.svc }}" hint-placeholder-val="{{ false }}">
+<section class="in" aria-label="Kaam chunein" style="background: #ffffff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(23,23,23,.07), 0 1px 2px rgba(23,23,23,.04), 0 18px 36px -24px rgba(23,23,23,.18); padding: 4px 18px">
+<sc-for list="{{ menu }}" as="j" hint-placeholder-count="5">
+<button onClick="{{ j.pick }}" style="display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid {{ j.edge }}; background: transparent; text-align: left; cursor: pointer"><sc-if value="{{ j.art.ac }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 17h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V21a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 32h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 36h40"/><path d="M48 24.500h5"/><path d="M18 46c0 3-3 3.500-3 7M32 46v8M46 46c0 3 3 3.500 3 7" stroke-width="1.300" opacity=".55"/></svg>
+</sc-if>
+<sc-if value="{{ j.art.cool }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M9 11h46a4 4 0 0 1 4 4v14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V15a4 4 0 0 1 4-4z"/><path fill="#f3f3f1" d="M5.500 26h53v3a5 5 0 0 1-5 5H10.500a5 5 0 0 1-5-5z"/><path d="M12 30h40"/><path fill="#ffffff" d="M29 43a3 3 0 0 1 6 0v7.500a5 5 0 1 1-6 0z"/><path d="M32 46v8M39 44h3M39 48h3" stroke-width="1.300"/></svg>
+</sc-if>
+<sc-if value="{{ j.art.gas }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><circle fill="#ffffff" cx="32" cy="25" r="18"/><circle fill="#f3f3f1" cx="32" cy="25" r="13.500"/><path d="M32 25l7-7M32 14v2.500M21 25h2.500M43 25h-2.500M24.500 17.500l1.500 1.500"/><circle cx="32" cy="25" r="1.500"/><path d="M28 43v5h8v-5M32 48v3c0 5 12 1 12 8"/></svg>
+</sc-if>
+<sc-if value="{{ j.art.tap }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><path fill="#ffffff" d="M20 55V25a13 13 0 0 1 26 0v5h-8v-5a5 5 0 0 0-10 0v30z"/><path fill="#f3f3f1" d="M15 55h18v4H15z"/><path fill="#ffffff" d="M37 30h10v4H37z"/><path d="M20 38h-7M11 34v8"/><path d="M42 41c2.500 3.200 3.500 4.800 3.500 6.500a3.500 3.500 0 0 1-7 0c0-1.700 1-3.300 3.500-6.500z"/></svg>
+</sc-if>
+<sc-if value="{{ j.art.wire }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="8" y="13" width="48" height="38" rx="5"/><rect fill="#f3f3f1" x="14" y="20" width="10" height="24" rx="2"/><rect fill="#ffffff" x="27" y="20" width="10" height="24" rx="2"/><path d="M14.500 32h9M27.500 32h9"/><path d="M46 25v5M43 36v4M49 36v4" stroke-width="2.200"/></svg>
+</sc-if>
+<sc-if value="{{ j.art.geyser }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.01" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block"><rect fill="#ffffff" x="18" y="5" width="28" height="43" rx="9"/><path fill="#f3f3f1" d="M18.500 36h27v3a9 9 0 0 1-9 9h-9a9 9 0 0 1-9-9z"/><circle cx="32" cy="42" r="2.500"/><path d="M26 48v11M38 48v11M23.500 53h5M35.500 53h5M27 14h10"/></svg>
+</sc-if>
+<span style="flex: 1">{{ j.name }}</span><span style="color: #5c5c5c; font-variant-numeric: tabular-nums">Rs {{ j.price }}</span></button>
+</sc-for>
+
+</section>
+</sc-if>
+<sc-if value="{{ m.human }}" hint-placeholder-val="{{ false }}">
+<div class="in" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #ebebe9; border-radius: 14px"><span style="flex: 1 1 200px">Jawab isi chat mein aayega.</span><a href="tel:03000000000" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 16px; border: 1px solid #d9d9d6; background: #ffffff; color: #171717"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4h3l1.500 4-2 1.500a11 11 0 0 0 5 5l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z"/></svg>Call karein</a></div>
+</sc-if>
+
+</sc-for>
+</div>
+</main>
+<sc-if value="{{ up }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 20px 22px"><form onSubmit="{{ send }}" style="position: relative; width: 100%; max-width: 680px; margin: 0 auto; box-sizing: border-box">
+<input aria-label="Message likhein" value="{{ draft }}" onChange="{{ type }}" placeholder="{{ hint }}" autocomplete="off" style="display: block; width: 100%; height: 56px; box-sizing: border-box; padding: 0 64px 0 20px; border: 0; border-radius: 18px; background: #ffffff; box-shadow: 0 0 0 1px rgba(23,23,23,.13), 0 2px 4px rgba(23,23,23,.04), 0 20px 40px -26px rgba(23,23,23,.28); font-size: 16px">
+<button type="submit" aria-label="Bhejein" style="position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 13px; background: {{ sendBg }}; color: {{ sendInk }}; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+</form></div>
+</sc-if>
+<sc-if value="{{ down }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 8px 20px 22px"><a href="tel:03000000000" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border-radius: 10px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; min-height: 44px; padding: 0 16px; border: 1px solid #d9d9d6; background: #ffffff; color: #171717; width: 100%; min-height: 50px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4h3l1.500 4-2 1.500a11 11 0 0 0 5 5l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z"/></svg>Team ko call karein</a></div>
+</sc-if>
+
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {"items": [{"k": "user", "t": "AC service karwani hai, aur naya Gree remote bhi chahiye"}, {"k": "work", "t": "Agle khali waqt dekhe"}, {"k": "say", "t": "Ji zaroor. Ye waqt khali hain, jo theek lage chun lein."}, {"k": "slots"}], "busy": false, "draft": "", "svc": "ac", "day": "thu", "t": "3:00 pm", "qty": {"remote": 1}, "f": {"name": "Ahmed", "phone": "0300 0000000", "area": "Hayatabad", "addr": "House 14, Street 6, Phase 3"}, "known": false, "tried": false, "booked": false, "was": "", "wasDay": "thu"};
+  }
+
+  componentWillUnmount() { clearTimeout(this.timer); }
+  add(list) { this.setState((s) => ({ items: [...s.items, ...list] })); }
+  mark(k, extra) { this.setState((s) => { let i = -1; s.items.forEach((x, j) => { if (x.k === k) i = j; }); return { items: s.items.map((x, j) => j === i ? { ...x, done: true, ...extra } : x) }; }); }
+  open(k) { this.setState((s) => { const i = s.items.findIndex((x) => x.k === k); return i < 0 ? {} : { items: s.items.slice(0, i + 1).map((x, j) => j === i ? { ...x, done: false } : x) }; }); }
+  reply(work, next, first = [], also = {}) {
+    clearTimeout(this.timer);
+    this.setState((s) => ({ items: [...s.items.filter((x) => !x.wait), ...first, { k: 'work', t: work, wait: true }], busy: true, draft: '' }));
+    this.timer = setTimeout(() => this.setState((s) => ({ ...also, busy: false, items: [...s.items.filter((x) => !x.wait), { k: 'work', t: work }, ...next] })), 1100);
+  }
+  book(svc, text, qty) {
+    this.setState({ svc, qty: qty || {}, day: 'thu', t: '', booked: false });
+    this.reply('Agle khali waqt dekhe', [{ k: 'say', t: { cool: 'Ji, technician dekh lega. Pehle filter saaf karke dekh lein, kabhi masla wahin hota hai. Kis waqt aayein?' }[svc] || 'Ji zaroor. Ye waqt khali hain, jo theek lage chun lein.' }, { k: 'slots' }], [{ k: 'user', t: text }]);
+  }
+  hear(text) {
+    const q = text.toLowerCase(), u = [{ k: 'user', t: text }], has = (r) => r.test(q);
+    if (has(/\bboo\b|jaln|jal rah|jal gay|smoke|dhuan|dhuwan|\baag\b|spark|current/)) return this.reply('Team ko foran bata diya', [{ k: 'urgent' }, { k: 'say', t: 'Ab yahan team ka banda jawab dega. Aap mehfooz hain?' }], u);
+    if (has(/cancel|khatam|nahi chahiye/)) return this.reply('Booking 2417 dekhi', [{ k: 'cancel' }], u);
+    if (has(/badal|change|subah|shaam ko/)) return this.move(text);
+    if (has(/fee|cash|payment|paise/)) return this.reply('Aangan ke jawab dekhe', [{ k: 'say', t: 'Visit fee Rs 500 hai. Technician ke nikalne se pehle cancel karein to fee nahi lagti. Payment cash mein hoti hai.' }], u);
+    if (has(/area|kahan|kidhar/)) return this.reply('Aangan ke jawab dekhe', [{ k: 'say', t: 'Hum Hayatabad, University Town, Saddar aur Gulbahar mein aate hain.' }], u);
+    if (has(/team|insaan|banda|call/)) return this.reply('Team ko bata diya', [{ k: 'say', t: 'Aap ka paigham team tak pohanch gaya.' }, { k: 'human' }], u);
+    if (has(/geyser|geezer/)) return this.reply('Geyser repair check ki', [{ k: 'say', t: 'Geyser repair ki booking abhi band hai. Team se pooch lein?' }, { k: 'human' }], u);
+    const qty = {}; if (has(/remote/)) qty.remote = 1; if (has(/filter/)) qty.filter = 1; if (has(/capacitor/)) qty.cap = 1;
+    const svc = has(/nal|leak|pipe|tapak/) ? 'tap' : has(/wiring|bijli|switch|short/) ? 'wire' : has(/gas/) ? 'gas' : has(/thanda|cool/) ? 'cool' : has(/service|safai|wash/) ? 'ac' : '';
+    if (svc) return this.book(svc, text, qty);
+    if (qty.remote || qty.filter || qty.cap || has(/part/)) return this.shop(text, qty);
+    this.reply('Services dekhi', [{ k: 'say', t: 'Is mein se kaunsa kaam hai?' }, { k: 'svc' }], u);
+  }
+  shop(text, qty) { this.setState({ svc: '', qty: qty || {}, booked: false }); this.reply('Stock dekha', [{ k: 'say', t: 'Ye parts abhi mil jayenge. Kitne chahiye?' }, { k: 'parts' }], [{ k: 'user', t: text }]); }
+  move(text) { this.setState((s) => ({ svc: s.svc || 'ac', was: s.t || '3:00 pm', wasDay: s.day, t: '', booked: true })); this.reply('Booking 2417 aur khali waqt dekhe', [{ k: 'say', t: 'Bilkul. Naya waqt chun lein, purani booking tab tak pakki hai.' }, { k: 'slots', move: true }], [{ k: 'user', t: text }]); }
+  renderVals() {
+    const s = this.state, fmt = (n) => n.toLocaleString('en-US'), ink = '#171717', set = (o) => this.setState(o);
+    const S = { ac: ['AC service', 2500], cool: ['AC thanda nahi', 2000], gas: ['AC gas refill', 5000], tap: ['Nal ya pipe leak', 1500], wire: ['Wiring check', 1200] };
+    const P = { remote: ['Gree remote', 1200, 6], filter: ['AC filter', 800, 14], cap: ['AC capacitor', 900, 2] };
+    const D = [['thu', 'Thu', '24', 'Thursday 24 December', ['10:00 am', '12:30 pm', '3:00 pm', '4:30 pm']], ['fri', 'Fri', '25', '', []], ['sat', 'Sat', '26', 'Saturday 26 December', ['10:00 am', '11:30 am', '2:00 pm']], ['mon', 'Mon', '28', 'Monday 28 December', ['9:00 am', '12:00 pm', '3:30 pm']]];
+    const d = D.find((x) => x[0] === s.day), sv = S[s.svc], qty = s.qty, moving = s.items.some((x) => x.k === 'slots' && x.move && !x.done);
+    const lines = Object.keys(P).map((k) => { const n = qty[k] || 0, put = (v) => () => set({ qty: { ...qty, [k]: Math.max(0, Math.min(P[k][2], v)) } }); return { k, n, name: P[k][0], art: { [k]: true }, sub: 'Rs ' + fmt(P[k][1]) + (P[k][2] < 4 ? ', sirf ' + P[k][2] + ' baqi' : ''), sum: fmt(n * P[k][1]), less: put(n - 1), more: put(n + 1) }; });
+    const goods = lines.reduce((a, p) => a + p.n * P[p.k][1], 0), total = (sv ? sv[1] + 500 : 0) + goods, bought = lines.filter((p) => p.n), partLine = bought.map((p) => p.name + (p.n > 1 ? ' x ' + p.n : '')).join(', ');
+    const pick = (on) => ({ on, bg: on ? ink : '#ffffff', ink: on ? '#ffffff' : ink, edge: on ? ink : '#d9d9d6' });
+    const formOk = s.f.name.trim() && s.f.addr.trim() && s.f.phone.replace(/\D/g, '').length >= 11, field = (k) => (e) => set({ f: { ...s.f, [k]: e.target.value }, tried: false });
+    const cur = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const toSum = () => this.reply('Total nikala', [{ k: 'say', t: 'Ek nazar dekh lein. Confirm karne tak kuch book nahi hoga.' }, { k: 'sum' }]);
+    const toForm = () => this.reply('Waqt rok liya', [{ k: 'say', t: 'Theek hai. Technician kahan aaye?' }, { k: 'form' }]);
+    return {
+      empty: !s.items.length, talking: s.items.length > 0, up: !s.down, down: !!s.down, busy: s.busy, draft: s.draft, hint: s.items.length ? 'Kuch bhi poochein' : 'Jaise: AC thanda nahi kar raha',
+      type: (e) => set({ draft: e.target.value }), sendBg: s.draft.trim() ? ink : '#efefed', sendInk: s.draft.trim() ? '#ffffff' : '#5c5c5c',
+      send: (e) => { cur(e); const t = s.draft.trim(); if (t) this.hear(t); }, fresh: () => { clearTimeout(this.timer); set({ items: [], busy: false, draft: '', qty: {}, t: '', day: 'thu', booked: false }); },
+      go: { ac: () => this.book('ac', 'AC service karwani hai'), cool: () => this.book('cool', 'AC thanda nahi kar raha'), tap: () => this.book('tap', 'Nal leak kar raha hai'), wire: () => this.book('wire', 'Wiring check karwani hai'), parts: () => this.shop('AC ka part chahiye'), move: () => this.hear('Meri booking ka waqt badalna hai'), fee: () => this.hear('Visit fee kitni hai?'), human: () => this.hear('Team se baat karni hai') },
+      items: s.items.map((m) => ({ ...m, [m.k]: true, ran: m.k === 'work' && !m.wait, live: !m.done, done: !!m.done,
+        keep: () => { if (!s.t) return; this.mark('slots'); if (m.move) this.reply('Booking 2417 badal di', [{ k: 'say', t: 'Ho gaya. Naya waqt pakka hai.' }, { k: 'ok' }]); else if (s.known) toSum(); else toForm(); },
+        keepText: !s.t ? 'Waqt chunein' : d[1] + ' ' + d[2] + ', ' + s.t + (m.move ? ' kar dein' : ' rakhein') })),
+      b: { visit: !!sv, only: !sv, name: sv ? sv[0] : '', price: sv ? fmt(sv[1]) : '', art: { [s.svc]: true }, items: [sv && sv[0], partLine].filter(Boolean).join(', '), when: s.t ? d[1] + ' ' + d[2] + ' Dec, ' + s.t : d[3], line: moving ? 'Abhi ' + (s.wasDay || 'thu').replace(/^./, (c) => c.toUpperCase()) + ', ' + s.was : 'Taqreeban 1.5 ghante', right: moving ? '2417' : sv ? 'Rs ' + fmt(sv[1]) : '' },
+      days: D.map((x) => { const on = x[0] === s.day, off = !x[4].length; return { name: x[1], num: x[2], on, shut: off, cut: off ? 'line-through' : 'none', bg: on ? '#ffffff' : 'transparent', lift: on ? '0 0 0 1px rgba(23,23,23,.08), 0 1px 3px rgba(23,23,23,.10)' : 'none', ink: off ? '#6e6e6e' : on ? ink : '#4a4a4a', pick: () => set({ day: x[0], t: '' }) }; }),
+      slots: d[4].map((t) => { const off = moving && t === s.was && s.day === s.wasDay; return { t, off, ...pick(t === s.t), ...(off ? { ink: '#6e6e6e', bg: '#f5f5f3', edge: '#f5f5f3' } : {}), pick: () => set({ t }) }; }),
+      slotNote: moving ? 'Friday ko chhutti hai' : 'Visit fee Rs 500 alag hai', noTime: !s.t, dim: s.t ? 1 : .45,
+      f: s.f, set: { name: field('name'), phone: field('phone'), addr: field('addr') }, areas: ['Hayatabad', 'University Town', 'Saddar', 'Gulbahar'].map((t) => ({ t, ...pick(t === s.f.area), pick: () => set({ f: { ...s.f, area: t } }) })),
+      err: s.tried && !formOk ? 'Naam, 11 number ka phone aur pata likhein' : 'Number sirf is booking ke liye', errInk: s.tried && !formOk ? '#9b2c2c' : '#5c5c5c',
+      saveForm: () => { if (!formOk) return set({ tried: true }); set({ known: true }); this.mark('form'); toSum(); },
+      editTime: () => { if (!sv) return; this.open('slots'); }, editForm: () => this.open('form'), editParts: () => this.open('parts'),
+      parts: lines, lines: sv || bought.length ? bought : lines, partSum: fmt(goods), noParts: !goods, partDim: goods ? 1 : .45, partLine,
+      orderParts: () => { if (!goods) return; this.mark('parts'); s.known ? toSum() : this.reply('Stock rok liya', [{ k: 'say', t: 'Kahan bhejein?' }, { k: 'form' }]); },
+      total: fmt(total), goText: s.busy ? 'Ho raha hai' : sv ? 'Booking confirm karein' : 'Order confirm karein', goDim: s.busy || !total ? .6 : 1,
+      confirm: () => { if (!total || s.busy) return; clearTimeout(this.timer); set({ busy: true }); this.timer = setTimeout(() => this.setState((q) => ({ busy: false, booked: true, items: [...q.items.filter((x) => x.k !== 'sum'), { k: 'work', t: 'Booking 2417 save ki' }, { k: 'ok' }] })), 1100); },
+      okText: sv ? 'Booking pakki hai' : 'Order mil gaya', okBig: sv ? d[1] + ' ' + d[2] + ', ' + s.t : 'Rs ' + fmt(total),
+      askMove: () => this.move('Waqt badalna hai'), askCancel: () => this.hear('Booking cancel karni hai'),
+      keepIt: () => this.mark('cancel', { t: 'Booking 2417 waise hi pakki hai' }), dropIt: () => this.mark('cancel', { t: 'Booking 2417 cancel ho gayi' }),
+      menu: Object.keys(S).map((k, i, a) => ({ name: S[k][0], price: fmt(S[k][1]), art: { [k]: true }, edge: i === a.length - 1 ? 'transparent' : '#ebebe9', pick: () => this.book(k, S[k][0]) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
