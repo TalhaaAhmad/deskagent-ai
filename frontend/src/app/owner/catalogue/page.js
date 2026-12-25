@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import ItemTable from "@/components/owner/ItemTable";
+import PageHeader from "@/components/owner/PageHeader";
 import Button from "@/components/ui/Button";
-import StatusDot from "@/components/ui/StatusDot";
+import Chip from "@/components/ui/Chip";
+import KindBadge from "@/components/ui/KindBadge";
+import SearchField from "@/components/ui/SearchField";
 import { owner } from "@/lib/api";
 import { hours, rupees } from "@/lib/format";
 
@@ -14,31 +17,36 @@ function matches(item, search) {
   return [item.name, ...item.other_names].some((name) => name.toLowerCase().includes(words));
 }
 
-function status(item) {
-  if (!item.active) return <StatusDot dot="off">Paused</StatusDot>;
-  if (item.stock === 0) return <StatusDot dot="todo">Out of stock</StatusDot>;
-  if (item.stock <= LOW_STOCK) return <StatusDot dot="todo">Low stock</StatusDot>;
-  return <StatusDot dot="ok">On sale</StatusDot>;
+function stock(item) {
+  return (
+    <span className="flex items-center gap-3.5">
+      <strong className="min-w-6 text-lg">{item.stock}</strong>
+      {item.stock <= LOW_STOCK && <span className="text-[15px] text-danger">{item.stock ? "Low" : "Sold out"}</span>}
+    </span>
+  );
 }
 
-const NAMES = { name: "Customers also say", width: "34%", cell: (item) => item.other_names.join(", ") };
-const PRICE = { name: "Price", width: "12%", right: true, cell: (item) => rupees(item.price) };
-const STATUS = { name: "Status", width: "18%", cell: status };
-
-const SERVICE_COLUMNS = [
-  { name: "Service", width: "24%", cell: (item) => item.name },
-  NAMES,
-  { name: "Time", width: "12%", cell: (item) => hours(item.duration_min) },
-  PRICE,
-  STATUS,
-];
-
 const PRODUCT_COLUMNS = [
-  { name: "Product", width: "24%", cell: (item) => (item.size ? `${item.name}, ${item.size}` : item.name) },
-  NAMES,
-  { name: "In stock", width: "12%", right: true, cell: (item) => item.stock },
-  PRICE,
-  STATUS,
+  {
+    name: "Product",
+    width: "46%",
+    cell: (item) => (
+      <span className="flex items-center gap-3 leading-snug">
+        <KindBadge name={item.name} />
+        <span className="min-w-0">
+          <strong className="block">{item.size ? `${item.name}, ${item.size}` : item.name}</strong>
+          <span className="text-[15px] text-grey">{item.other_names.join(", ")}</span>
+        </span>
+      </span>
+    ),
+  },
+  { name: "In stock", width: "20%", cell: stock },
+  { name: "Price", width: "16%", right: true, cell: (item) => <strong>{rupees(item.price)}</strong> },
+  {
+    name: "Status",
+    width: "18%",
+    cell: (item) => (item.active ? <Chip tone="good">On sale</Chip> : <Chip tone="off">Paused</Chip>),
+  },
 ];
 
 export default function CataloguePage() {
@@ -62,50 +70,68 @@ export default function CataloguePage() {
     setAttempt(attempt + 1);
   }
 
+  const found = (items) => items.filter((item) => matches(item, search));
   return (
-    <div className="mx-auto max-w-[1360px] px-4 pt-7 pb-10 sm:px-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[34px] leading-tight font-bold">Catalogue</h1>
-          <p className="pt-1.5 text-lg text-grey">The AI quotes only the prices and stock on this page.</p>
-        </div>
-        <input
-          type="search"
-          aria-label="Search catalogue"
-          placeholder="Service, product or local name"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="h-11 w-full max-w-[420px] rounded-lg border-[1.5px] border-field bg-white px-3.5"
-        />
-      </div>
+    <div className="px-4 pt-7 pb-10 sm:px-9">
+      <PageHeader title="Catalogue" note="The AI quotes only what you set here.">
+        <SearchField label="Search catalogue" placeholder="Name or local word" value={search} onChange={setSearch} />
+      </PageHeader>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-4 pt-7">
+        <div role="alert" className="flex flex-wrap items-center gap-4">
           <p className="text-danger">{error}</p>
           <Button onClick={retry}>Try again</Button>
         </div>
       )}
-      {!data && !error && <p className="pt-7 text-grey">Loading the catalogue</p>}
+      {!data && !error && <p className="text-grey">Loading the catalogue</p>}
       {data && !error && (
         <>
-          <Section title="Services" columns={SERVICE_COLUMNS} items={data.services} search={search} />
-          <Section title="Products" columns={PRODUCT_COLUMNS} items={data.products} search={search} />
+          <Section title="Services" all={data.services} found={found(data.services)}>
+            {(services) => (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-4">
+                {services.map((service) => (
+                  <ServiceCard key={service.id} service={service} />
+                ))}
+              </div>
+            )}
+          </Section>
+          <Section title="Products" all={data.products} found={found(data.products)}>
+            {(products) => <ItemTable label="Products" columns={PRODUCT_COLUMNS} items={products} />}
+          </Section>
         </>
       )}
     </div>
   );
 }
 
-function Section({ title, columns, items, search }) {
-  const found = items.filter((item) => matches(item, search));
+function Section({ title, all, found, children }) {
   return (
-    <section className="pt-7">
-      <h2 className="pb-3 text-[21px] font-semibold">{title}</h2>
+    <section className="pb-[30px]">
+      <h2 className="pb-3.5 text-[19px] font-bold">{title}</h2>
       {found.length ? (
-        <ItemTable label={title} columns={columns} items={found} />
+        children(found)
       ) : (
-        <p className="text-grey">{items.length ? "Nothing matches your search." : "Nothing here yet."}</p>
+        <p className="text-grey">{all.length ? "Nothing matches your search." : "Nothing here yet."}</p>
       )}
     </section>
+  );
+}
+
+function ServiceCard({ service }) {
+  return (
+    <article className="flex flex-col gap-3.5 rounded-[18px] border border-line bg-white p-[18px]">
+      <div className="flex items-center justify-between">
+        <KindBadge kind={service.skill} className="size-[50px]" />
+        {service.active ? <Chip tone="good">Bookable</Chip> : <Chip tone="off">Paused</Chip>}
+      </div>
+      <div className="flex-1 leading-snug">
+        <h3 className="text-lg font-bold">{service.name}</h3>
+        <p className="text-[15px] text-grey">{service.other_names.join(", ")}</p>
+      </div>
+      <p>
+        <strong className="text-xl">{rupees(service.price)}</strong>
+        <span className="text-grey"> / {hours(service.duration_min)}</span>
+      </p>
+    </article>
   );
 }
