@@ -67,7 +67,7 @@ def ask(db, llm, *said, known=(), facts=()):
 
 
 def use(db, name, args, *said):
-    return tools.run(db, tools.Chat(new_chat(db)["id"], list(said)), name, args)[0]
+    return tools.KIT.run(db, tools.Chat(new_chat(db)["id"], list(said)), name, args)[0]
 
 
 def test_loop_uses_a_tool_and_logs_it(db):
@@ -139,7 +139,7 @@ def test_the_ai_never_adds_up_by_itself(db):
     ],
 )
 def test_the_ai_cannot_say_something_happened_when_it_did_not(db, claim, fact):
-    assert ask(db, Script(say(claim)), "haan")[0] == loop.SORRY
+    assert ask(db, Script(say(claim)), "haan")[0] == tools.KIT.sorry
     assert ask(db, Script(say(claim)), "haan", facts=[fact])[0] == claim
 
 
@@ -158,7 +158,7 @@ def test_the_ai_cannot_show_what_is_not_there(db, show):
 def test_the_ai_hears_every_free_time_not_only_the_buttons(db):
     """The buttons are one visit apart, so 10:00 has no button. It is still free."""
     chat = tools.Chat(new_chat(db)["id"], [])
-    result, _ = tools.run(db, chat, "check_slots", {"service_id": 1, "area": "Hayatabad", "date": "2026-12-26"})
+    result, _ = tools.KIT.run(db, chat, "check_slots", {"service_id": 1, "area": "Hayatabad", "date": "2026-12-26"})
     saturday = result["data"][0]
     assert saturday["weekday"] == "Saturday" and saturday["free_starts"][:4] == ["09:00", "09:30", "10:00", "10:30"]
     assert [slot["start_at"] for slot in chat.days[0]["slots"]][:2] == [at(9, day=26), at(10, 30, day=26)]
@@ -175,7 +175,7 @@ def test_a_draft_that_needs_only_a_time_brings_the_free_times(db):
 def test_a_taken_time_saves_the_rest_and_brings_the_free_ones(db):
     said = "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000. Kal shaam 5 baje"
     chat = tools.Chat(new_chat(db)["id"], [said])
-    result, _ = tools.run(db, chat, "create_draft", draft_for(at(17)))  # too late in the day
+    result, _ = tools.KIT.run(db, chat, "create_draft", draft_for(at(17)))  # too late in the day
     assert result["error"]["code"] == "slot_taken" and result["data"]["free_times"][0]["date"] == "2026-12-24"
     assert chat.draft["missing"] == ["start_at"] and chat.draft["customer"]["name"] == "Ahmed"
 
@@ -184,7 +184,7 @@ def test_no_tool_confirms_or_accepts_a_price():
     def names(schema):
         return set(schema.get("properties", {})).union(*[names(part) for part in schema.get("$defs", {}).values()])
 
-    for tool in tools.descriptions():
+    for tool in tools.KIT.descriptions():
         assert "confirm" not in tool["name"]
         assert not names(tool["parameters"]) & {"price", "unit_price", "visit_fee", "discount", "total", "conversation_id"}
         assert tool["parameters"]["additionalProperties"] is False
