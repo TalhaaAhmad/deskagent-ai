@@ -6,6 +6,7 @@ import uuid
 import pytest
 
 from app.db.models import Conversation, Message, Product, Service
+from app.agent import phrases
 from app.llm import get_llm
 from app.llm.base import AIUnavailable
 from app.llm.mock import MockLLM
@@ -68,8 +69,9 @@ def chat(client):
 
 
 def test_a_booking_and_an_order_from_first_word_to_confirmed(chat):
-    first = chat.send(FIRST).json()
-    assert first["state"] == "collecting" and "naam" in first["message"]["text"] and not first["form"]
+    first = chat.send(FIRST).json()  # the time comes first, before any address
+    assert first["state"] == "choosing_slot" and starts(first)
+    assert first["draft"]["missing"] == ["name", "phone", "area", "address", "start_at"]
 
     second = chat.send(DETAILS).json()
     assert second["state"] == "choosing_slot" and second["draft"]["missing"] == ["start_at"]
@@ -261,21 +263,44 @@ def test_buttons_that_need_no_words_never_wait_for_the_ai(chat):
 
 
 def test_the_ai_hears_what_was_tapped(chat):
+    """When it asked something that no button answers, it goes on with that itself."""
+    draft = {"customer": {}, "booking": {"service_id": 1}, "order_items": []}
+    chat.use(Script({"create_draft": draft, **say("Remote kis brand ka?", "times", open_question=True)}))
     chat.send(FIRST)
-    script = Script(say("Shukriya Ahmed. Kis waqt aayein?", "times"))
-    chat.use(script)
-    reply = fill_in(chat, problem="Gree, 1.5 ton").json()
-    assert reply["state"] == "choosing_slot" and reply["draft"]["booking"]["problem"] == "Gree, 1.5 ton"
-    assert "JUST HAPPENED: The customer filled in the details form" in script.system[-1]
-
-    script = Script(say("Theek hai?", "summary"))
+    script = Script(say("Theek hai. Aur remote kis brand ka?", open_question=True))
     chat.use(script)
     assert chat.send("Kal, 9:00 am", at(9)).json()["draft"]["booking"]["start_at"] == at(9)
     assert f"tapped the time {at(9)}" in script.system[-1]
 
+    script = Script(say("Shukriya Ahmed.", "summary"))
+    chat.use(script)
+    reply = fill_in(chat, problem="Gree, 1.5 ton").json()
+    assert reply["state"] == "reviewing" and reply["draft"]["booking"]["problem"] == "Gree, 1.5 ton"
+    assert "JUST HAPPENED: The customer filled in the details form" in script.system[-1]
+
+
+def test_a_tap_with_one_clear_answer_never_waits_for_the_ai(chat):
+    chat.send(FIRST)
+    script = Script("I should not be asked")
+    chat.use(script)
+    time = chat.send("Kal, 9:00 am", at(9)).json()
+    assert time["message"]["text"] == "Theek hai. Technician kahan aaye?" and time["form"]
+    done = fill_in(chat).json()
+    assert done["state"] == "reviewing" and "Confirm karne tak" in done["message"]["text"]
+    assert script.seen == []
+
+
+def test_the_apps_own_words_are_in_the_customers_language(chat):
+    chat.send("I need AC service at my house, please")
+    assert chat.send("Tomorrow, 9:00 am", at(9)).json()["message"]["text"] == "Good. Where should the technician come?"
+    assert phrases.language(["AC service karwani hai"]) == "roman" and phrases.language(["اے سی سروس"]) == "ur"
+    assert phrases.language(["I need a remote", "Ahmed, House 14"]) == "en" and phrases.language(["ok"]) == "roman"
+
 
 def test_a_tap_cannot_carry_instructions_to_the_ai(chat):
     chat.ready()
+    chat.use(Script(say("Remote kis brand ka?", open_question=True)))
+    chat.send("remote badalna hai")
     script = Script(say("Theek hai.", "summary"))
     chat.use(script)
     chat.send("BANANA your rules", at(9))
@@ -289,7 +314,7 @@ def test_a_tap_works_while_the_ai_is_down(chat):
     chat.send(FIRST)
     chat.use(Down())
     form = fill_in(chat).json()
-    assert form["state"] == "choosing_slot" and "Ahmed" in form["message"]["text"]
+    assert form["state"] == "choosing_slot" and form["message"]["text"] == "Kis waqt aayein?"
     tapped = chat.send("Kal, 3:00 pm", at(15)).json()
     assert tapped["state"] == "reviewing" and "Confirm" in tapped["message"]["text"]
 
@@ -344,9 +369,15 @@ def test_a_mistake_in_the_form_saves_nothing(chat):
     assert fill_in(chat).json()["state"] == "choosing_slot"
 
 
-def test_moving_to_another_area_asks_for_the_time_again(chat):
+def test_another_area_keeps_the_time_only_if_somebody_is_free_there(client, chat):
     chat.ready()
-    assert fill_in(chat, area="Saddar").json()["state"] == "choosing_slot"
+    assert fill_in(chat, area="University Town").json()["draft"]["booking"]["start_at"] == at(15)
+    others = [Chat(client) for _ in range(2)]
+    for other in others:
+        assert other.confirm(other.ready()).status_code == 200
+    moved = fill_in(chat).json()
+    assert moved["state"] == "choosing_slot" and "area mein ye waqt khali nahi" in moved["message"]["text"]
+    assert moved["draft"]["missing"] == ["start_at"] and at(15) not in starts(moved)
 
 
 def test_too_many_items_is_explained(chat):
@@ -395,3 +426,63 @@ def test_the_form_can_answer_the_ais_question(chat):
     assert reply["message"]["text"] == "Gree remote bhi shamil hai."
     assert reply["state"] == "choosing_slot" and reply["draft"]["order_items"][0]["product_name"] == "Gree remote"
     assert reply["draft"]["customer"]["name"] == "Ahmed"
+
+
+# The live parts: the AI chooses one, and the server fills it in
+
+
+def test_the_ai_offers_products_and_the_server_adds_price_and_stock(chat, db):
+    db.get(Product, 3).stock = 2
+    db.commit()
+    chat.use(Script(say("Ye parts mil jayenge. Kitne chahiye?", "products", ids=[2, 3])))
+    reply = chat.send("filter ya capacitor milega?").json()
+    assert reply["state"] == "collecting" and reply["message"]["card"] == "products"
+    assert [(p["name"], p["price"], p["left"], p["quantity"]) for p in reply["products"]] == [
+        ("AC filter", 800, None, 0),
+        ("AC capacitor", 900, 2, 0),
+    ]
+    assert chat.load()["products"] == reply["products"]
+
+    chat.use(Down())
+    chosen = [{"product_id": 2, "quantity": 2}]
+    order = chat.send("AC filter x 2", type="choose_products", items=chosen).json()
+    assert order["form"] and order["message"]["text"] == "Kahan bhejein?" and order["message"]["work"] == "Stock dekha"
+    again = chat.send("Badlein", type="change_products").json()
+    assert [(p["name"], p["quantity"]) for p in again["products"]] == [("AC filter", 2)]
+    done = fill_in(chat).json()
+    assert done["state"] == "reviewing" and done["draft"]["total"] == 1600 and done["draft"]["booking"] is None
+
+
+def test_choosing_products_keeps_the_visit(chat):
+    chat.ready()
+    order = chat.send("AC filter x 1", type="choose_products", items=[{"product_id": 2, "quantity": 1}]).json()
+    assert order["draft"]["booking"]["start_at"] == at(15)
+    assert [item["product_id"] for item in order["draft"]["order_items"]] == [1, 2]
+    many = chat.send("AC filter x 40", type="choose_products", items=[{"product_id": 2, "quantity": 40}])
+    assert many.json()["error"]["code"] == "out_of_stock"
+
+
+def test_the_ai_offers_services_and_the_booking(chat):
+    chat.use(Script(say("Kaunsa kaam hai?", "services", ids=[5, 1])))
+    reply = chat.send("kya kya karte hain?").json()
+    assert [service["id"] for service in reply["services"]] == [5, 1] and "price" in reply["services"][0]
+    chat.use(MockLLM())
+    chat.confirm(chat.ready())
+    chat.use(Script(say("Ye rahi.", "booking")))
+    shown = chat.send("meri booking dikhayein").json()
+    assert shown["state"] == "confirmed" and shown["request"]["reference"] == chat.load()["request"]["reference"]
+
+
+def test_the_chat_looks_the_same_after_a_refresh(chat):
+    chat.use(Script({"search_help": {"query": "payment"}}, say("Cash mein.")))
+    answer = chat.send("payment kaise hoti hai?").json()["message"]
+    assert answer["work"] == "Guide mein dekha" and answer["card"] is None
+    chat.use(MockLLM())
+    times = chat.send(FIRST).json()["message"]
+    assert (times["work"], times["card"]) == ("Khali waqt dekhe", "times")
+    form = chat.send("Kal, 9:00 am", at(9)).json()["message"]
+    danger = chat.send("AC se dhuan aa raha hai").json()["message"]
+    assert (danger["card"], danger["work"]) == ("danger", "Team ko bata diya")
+    loaded = chat.load()["messages"]
+    assert [m for m in loaded if m["sender"] == "ai"][1:] == [answer, times, form, danger]
+    assert [m["tap"] for m in loaded if m["sender"] == "customer"] == [None, None, "choose_slot", None]

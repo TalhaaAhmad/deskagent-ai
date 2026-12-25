@@ -129,7 +129,38 @@ def test_what_cannot_change_is_refused(booked, db):
         booked.send("badal dein")
         return script.seen[1]["result"]["error"]["code"]
 
-    assert error("reschedule") == "invalid_input"
+    assert error("reschedule", "kal") == "invalid_input"
     assert error("reschedule", at(3)) == "slot_taken"
     requests.set_status(db, booked.request["id"], "cancelled", booked.request["version"])
     assert error("cancel") == "not_allowed_now"
+
+
+def test_choosing_the_new_time_and_confirming_it_is_one_button(booked, db):
+    args = {"reference": booked.request["reference"], "type": "reschedule"}
+    booked.use(Script({"propose_change": args}, say("Naya waqt chun lein.", "times")))
+    reply = booked.send("waqt badalna hai").json()
+    change = reply["change"]
+    assert reply["state"] == "choosing_slot" and reply["draft"] is None and reply["message"]["card"] == "times"
+    assert change["new_start_at"] is None and change["old_start_at"] == at(15) and reply["days"][0]["slots"]
+    loaded = booked.load()
+    assert (loaded["state"], loaded["change"], loaded["days"]) == ("choosing_slot", change, reply["days"])
+    assert loaded["request"]["booking"]["start_at"] == at(15)  # nothing moved yet
+
+    def press_at(start_at):
+        return booked.call("POST", f"/changes/{change['id']}/confirm", json={"start_at": start_at})
+
+    assert press(booked, change).json()["error"]["code"] == "invalid_input"
+    taken = press_at(at(17)).json()
+    assert taken["error"]["code"] == "slot_taken" and taken["state"] == "choosing_slot"
+    assert taken["change"] == change and taken["days"]
+    done = press_at(at(10, day=26)).json()
+    assert done["request"]["booking"]["start_at"] == at(10, day=26) and press_at(at(9, day=28)).json() == done
+
+
+def test_keeping_the_booking_needs_no_ai(booked):
+    propose(booked, "cancel")
+    script = Script("I should not be asked")
+    booked.use(script)
+    kept = booked.send("Booking rakhein", type="keep").json()
+    assert kept["state"] == "confirmed" and kept["request"]["status"] == "confirmed" and script.seen == []
+    assert booked.request["reference"] in kept["message"]["text"]
