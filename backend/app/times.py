@@ -17,6 +17,22 @@ def to_api(value: datetime | None) -> str | None:
     return value.astimezone(settings.timezone).isoformat(timespec="seconds")
 
 
+def in_words(value: datetime | str | None) -> str | None:
+    """For the owner to read: Thu 24 Dec, 3:00 pm"""
+    if value is None:
+        return None
+    at = from_api(value) if isinstance(value, str) else local(value)
+    return f"{day_in_words(at.date())}, {clock(at.time())}"
+
+
+def day_in_words(value: date) -> str:
+    return f"{value:%a} {value.day} {value:%b}"
+
+
+def clock(value: time) -> str:
+    return f"{value.hour % 12 or 12}:{value:%M} {'am' if value.hour < 12 else 'pm'}"
+
+
 def from_api(value: str) -> datetime:
     """The opposite of to_api. A time without an offset is local time. Raises ValueError."""
     return local(datetime.fromisoformat(value))

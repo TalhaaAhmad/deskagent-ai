@@ -101,17 +101,25 @@ def add_entry(db: Session, technician_id: int, start: datetime, end: datetime, b
 
 
 def set_days(
-    db: Session, technician_ids: list[int], first: date, last: date, hours: tuple[time, time] | None
+    db: Session,
+    technician_ids: list[int],
+    first: date,
+    last: date,
+    hours: tuple[time, time] | None,
+    weekdays: set[int] | None = None,
 ) -> dict:
     """These hours and nothing else on each of these days, for everybody named. None is a day off.
 
-    All of it is saved, or none. Sundays are left out, unless only one day is meant.
+    All of it is saved, or none. weekdays holds the ones that are meant, from 0 for Monday. Without it, Sundays are
+    left out, unless only one day is meant.
     """
     count = (last - first).days + 1
     if not 1 <= count <= LONGEST_LIST:
         raise ApiError("invalid_input", f"Choose up to {LONGEST_LIST} days.", {"last": "Choose another day."})
     days = [first + timedelta(days=n) for n in range(count)]
-    if count > 1:
+    if weekdays is not None:
+        days = [day for day in days if day.weekday() in weekdays]
+    elif count > 1:
         days = [day for day in days if day.weekday() != SUNDAY]
     if hours and hours[0] >= hours[1]:
         raise ApiError("invalid_input", "It must end after it starts.", {"end": "Choose a later time."})

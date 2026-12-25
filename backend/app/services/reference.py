@@ -12,6 +12,7 @@ from threading import Lock
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db.connection import is_together
 from app.db.models import Faq, Product, Service, Technician
 
 SECONDS = 300
@@ -31,16 +32,25 @@ _lock = Lock()
 
 
 def get(db: Session) -> Reference:
+    if is_together(db):  # it may see changes that are undone again, so nobody else may get this copy
+        return _read(db)
     key = str(db.get_bind().url)
     with _lock:
         until, found = _kept.get(key, (0, None))
     if found and time.monotonic() < until:
         return found
+    fresh = _read(db)
+    with _lock:
+        _kept[key] = (time.monotonic() + SECONDS, fresh)
+    return fresh
+
+
+def _read(db: Session) -> Reference:
     services = db.scalars(select(Service).where(Service.active).order_by(Service.id))
     products = db.scalars(select(Product).where(Product.active).order_by(Product.id))
     guide = db.scalars(select(Faq).where(Faq.active).order_by(Faq.id))
     technicians = db.scalars(select(Technician).where(Technician.active).order_by(Technician.id)).all()
-    fresh = Reference(
+    return Reference(
         services=[
             {"id": s.id, "name": s.name, "also": s.other_names, "minutes": s.duration_min}
             | {"price": s.price, "visit_fee": s.visit_fee, "skill": s.skill}
@@ -54,9 +64,6 @@ def get(db: Session) -> Reference:
         technicians=[{"id": t.id, "name": t.name, "skills": t.skills, "areas": t.areas} for t in technicians],
         guide=[{"question": g.question, "answer": g.answer} for g in guide],
     )
-    with _lock:
-        _kept[key] = (time.monotonic() + SECONDS, fresh)
-    return fresh
 
 
 def forget() -> None:

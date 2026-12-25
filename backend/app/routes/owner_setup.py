@@ -1,12 +1,13 @@
 """What the owner sets up: the catalogue, the schedule and the answers. See docs/API.md, sections 6 and 7."""
 
 from datetime import date, datetime, time
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
 from app import times
+from app.fields import Areas, Minutes, MoreStock, Names, Rupees, Skill, Skills, Stock, text
 from app.routes.auth import signed_in
 from app.routes.owner import Db, Limit, Offset
 from app.schemas import (
@@ -24,30 +25,6 @@ from app.schemas import (
 from app.services import catalogue, guide, schedule
 
 router = APIRouter(prefix="/api/owner", tags=["owner setup"], dependencies=[Depends(signed_in)])
-
-
-def text(longest: int):
-    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=longest)]
-
-
-def _once(values: list[str]) -> list[str]:
-    """Without repeating one, whatever the capital letters."""
-    return list({value.lower(): value for value in reversed(values)}.values())[::-1]
-
-
-def _half_hours(minutes: int) -> int:
-    if minutes % 30:
-        raise ValueError("Choose a multiple of 30 minutes, such as 60 or 90.")
-    return minutes
-
-
-Rupees = Annotated[int, Field(ge=0, le=10_000_000)]
-Stock = Annotated[int, Field(ge=0, le=100_000)]
-Minutes = Annotated[int, Field(ge=30, le=480), AfterValidator(_half_hours)]  # visits start on the half hour
-Names = Annotated[list[text(60)], Field(max_length=20), AfterValidator(_once)]
-Skill = Literal["ac", "geyser", "plumbing", "electrical"]
-Skills = Annotated[list[Skill], Field(min_length=1), AfterValidator(_once)]
-Areas = Annotated[list[text(60)], Field(min_length=1, max_length=30), AfterValidator(_once)]
 
 
 class Body(BaseModel):
@@ -101,7 +78,7 @@ class ProductChanges(Changes):
     size: text(40) | None = None
     price: Rupees = None
     stock: Stock = None
-    add_stock: Annotated[int, Field(ge=-1000, le=1000)] = None
+    add_stock: MoreStock = None
     active: bool = None
 
 
