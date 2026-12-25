@@ -10,7 +10,7 @@ from app.llm.base import AIUnavailable, ToolCall
 from app.llm.live import LiveLLM
 
 THINKING = {"type": "thinking", "thinking": "", "signature": "abc"}
-CALL = {"type": "tool_use", "id": "c0", "name": "search_catalog", "input": {"query": "remote"}}
+CALL = {"type": "tool_use", "id": "c0", "name": "search_help", "input": {"query": "remote"}}
 
 
 def live(*answers, status=200, sent=None):
@@ -35,7 +35,7 @@ def test_text_and_tool_calls_are_understood():
     text = live(answer(THINKING, {"type": "text", "text": "Ji zaroor"})).reply(["Rules"], [], [])
     assert text.text == "Ji zaroor" and text.tool_calls == []
     call = live(answer(THINKING, CALL, stop_reason="tool_use")).reply(["Rules"], [], [])
-    assert call.tool_calls == [ToolCall("c0", "search_catalog", {"query": "remote"})]
+    assert call.tool_calls == [ToolCall("c0", "search_help", {"query": "remote"})]
 
 
 def test_a_whole_turn_is_sent_in_claudes_format():
@@ -43,12 +43,12 @@ def test_a_whole_turn_is_sent_in_claudes_format():
     second = {**CALL, "id": "c1"}
     llm = live(answer(THINKING, CALL, second, stop_reason="tool_use"), answer({"type": "text", "text": "ok"}), sent=sent)
     history = [{"role": "ai", "text": "Assalam o alaikum."}, {"role": "customer", "text": "remote"}]
-    tool = {"name": "search_catalog", "description": "Find", "parameters": {"type": "object"}}
-    first = llm.reply(["Rules", "Today is Wednesday"], history, [tool])
+    tool = {"name": "search_help", "description": "Find", "parameters": {"type": "object"}}
+    first = llm.reply(["Rules", "Catalogue", "Today is Wednesday"], history, [tool])
     history.append({"role": "ai", "text": first.text, "tool_calls": first.tool_calls, "raw": first.raw})
     for call, ok in (("c0", True), ("c1", False)):
-        history.append({"role": "tool", "tool_call_id": call, "name": "search_catalog", "result": {"ok": ok}})
-    llm.reply(["Rules", "Today is Wednesday"], history, [tool])
+        history.append({"role": "tool", "tool_call_id": call, "name": "search_help", "result": {"ok": ok}})
+    llm.reply(["Rules", "Catalogue", "Today is Wednesday"], history, [tool])
 
     question, thought, results = sent[1]["messages"]
     assert question == {"role": "user", "content": "remote"}  # Claude can't start with our greeting
@@ -57,7 +57,7 @@ def test_a_whole_turn_is_sent_in_claudes_format():
     assert thought["content"][0]["signature"] == "abc"
     assert [(r["tool_use_id"], r["is_error"]) for r in results["content"]] == [("c0", False), ("c1", True)]
     assert sent[1]["tools"][0]["input_schema"] == {"type": "object"}
-    assert "cache_control" in sent[1]["system"][0] and "cache_control" not in sent[1]["system"][1]
+    assert ["cache_control" in part for part in sent[1]["system"]] == [True, True, False]  # today's part changes
     assert sent[0]["system"] == sent[1]["system"]
 
 

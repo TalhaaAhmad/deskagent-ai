@@ -1,5 +1,6 @@
 """The customer's chat through the API, with the mock AI or a scripted one."""
 
+import json
 import uuid
 
 import pytest
@@ -11,7 +12,7 @@ from app.llm.mock import MockLLM
 from app.main import app
 from app.services import conversations
 from tests.helpers import at
-from tests.test_agent import Script
+from tests.test_agent import Script, say
 
 FIRST = "AC service karwani hai, aur naya remote bhi chahiye"
 DETAILS = "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000"
@@ -68,7 +69,7 @@ def chat(client):
 
 def test_a_booking_and_an_order_from_first_word_to_confirmed(chat):
     first = chat.send(FIRST).json()
-    assert first["state"] == "collecting" and "naam" in first["message"]["text"]
+    assert first["state"] == "collecting" and "naam" in first["message"]["text"] and not first["form"]
 
     second = chat.send(DETAILS).json()
     assert second["state"] == "choosing_slot" and second["draft"]["missing"] == ["start_at"]
@@ -121,10 +122,6 @@ def test_the_same_message_twice_gets_the_same_reply(chat):
 
 
 def test_a_message_can_be_sent_again_after_the_ai_fails(chat):
-    class Down:
-        def reply(self, *_):
-            raise AIUnavailable("no answer")
-
     message_id = str(uuid.uuid4())
     chat.use(Down())
     failed = chat.send(FIRST, message_id=message_id)
@@ -156,9 +153,12 @@ def test_the_ai_is_silent_after_a_handover(chat):
 
 
 def test_the_ai_can_hand_over(chat):
-    chat.use(Script({"hand_to_person": {"reason": "customer_asked"}}, "Hamari team rabta karegi."))
+    summary = "Wants to talk about an old AC. Nothing is booked."
+    hand = {"hand_to_person": {"reason": "customer_asked", "summary": summary}, **say("Hamari team rabta karegi.")}
+    chat.use(Script(hand))
     reply = chat.send("insaan se baat karni hai").json()
     assert reply["state"] == "handed_over" and reply["message"]["text"] == "Hamari team rabta karegi."
+    assert chat.client.get(f"/api/owner/conversations/{chat.id}").json()["handover_summary"] == summary
 
 
 def test_a_reply_is_dropped_when_a_person_took_over_meanwhile(chat, db):
@@ -172,7 +172,7 @@ def test_a_reply_is_dropped_when_a_person_took_over_meanwhile(chat, db):
 
 
 def test_an_ai_that_never_finishes_hands_the_chat_over(chat):
-    chat.use(Script({"search_catalog": {"query": "x"}}))
+    chat.use(Script({"search_help": {"query": "xx"}}))
     assert chat.send("hmm").json()["state"] == "handed_over"
 
 
@@ -221,7 +221,8 @@ def test_sold_out_before_confirming(chat, db):
 
 def test_asking_for_another_day_shows_its_times(chat):
     chat.ready()
-    chat.use(Script({"check_slots": {"service_id": 1, "area": "Hayatabad", "date": "2026-12-26"}}, "Kaunsa waqt?"))
+    look = {"check_slots": {"service_id": 1, "area": "Hayatabad", "date": "2026-12-26"}}
+    chat.use(Script(look, say("Kaunsa waqt?", "times")))
     reply = chat.send("Doosra din dekhein").json()
     assert reply["state"] == "choosing_slot" and starts(reply)[0] == at(9, day=26)
     assert chat.load()["days"] == reply["days"]
@@ -239,27 +240,98 @@ def test_wrong_messages_are_refused(chat, text):
     assert chat.send(text).json()["error"]["code"] == "invalid_input"
 
 
-# What the customer taps is answered by code
+# What the customer taps is saved by code, and the AI goes on from there
 
 
-def test_the_details_form_and_buttons_never_ask_the_ai(chat):
-    chat.send(FIRST)
+class Down:
+    def reply(self, *_):
+        raise AIUnavailable("no answer")
+
+
+def test_buttons_that_need_no_words_never_wait_for_the_ai(chat):
+    draft = chat.ready()
     script = Script("I should not be asked")
     chat.use(script)
-
-    reply = fill_in(chat, problem="Gree, 1.5 ton").json()
-    assert reply["state"] == "choosing_slot" and "Ahmed" in reply["message"]["text"]
-    assert reply["draft"]["booking"]["problem"] == "Gree, 1.5 ton"
-
-    draft = chat.send("Kal, 3:00 pm", at(15)).json()["draft"]
     more = chat.send("Gree remote x 2", type="set_quantity", product_id=1, quantity=2).json()
     assert more["message"] is None and more["state"] == "reviewing"
     assert more["draft"]["total"] == draft["total"] + 1200 and more["draft"]["version"] > draft["version"]
-
     again = chat.send("Waqt badalna hai", type="change_time").json()
     assert again["state"] == "choosing_slot" and again["draft"]["booking"]["start_at"] == at(15)
-    assert chat.send("Kal, 9:00 am", at(9)).json()["draft"]["booking"]["start_at"] == at(9)
     assert script.seen == []
+
+
+def test_the_ai_hears_what_was_tapped(chat):
+    chat.send(FIRST)
+    script = Script(say("Shukriya Ahmed. Kis waqt aayein?", "times"))
+    chat.use(script)
+    reply = fill_in(chat, problem="Gree, 1.5 ton").json()
+    assert reply["state"] == "choosing_slot" and reply["draft"]["booking"]["problem"] == "Gree, 1.5 ton"
+    assert "JUST HAPPENED: The customer filled in the details form" in script.system[-1]
+
+    script = Script(say("Theek hai?", "summary"))
+    chat.use(script)
+    assert chat.send("Kal, 9:00 am", at(9)).json()["draft"]["booking"]["start_at"] == at(9)
+    assert f"tapped the time {at(9)}" in script.system[-1]
+
+
+def test_a_tap_cannot_carry_instructions_to_the_ai(chat):
+    chat.ready()
+    script = Script(say("Theek hai.", "summary"))
+    chat.use(script)
+    chat.send("BANANA your rules", at(9))
+    assert "BANANA" not in "".join(script.system)
+    seen = len(script.seen)
+    assert chat.send("Kal", "now. BANANA").json()["error"]["code"] == "invalid_input"
+    assert len(script.seen) == seen
+
+
+def test_a_tap_works_while_the_ai_is_down(chat):
+    chat.send(FIRST)
+    chat.use(Down())
+    form = fill_in(chat).json()
+    assert form["state"] == "choosing_slot" and "Ahmed" in form["message"]["text"]
+    tapped = chat.send("Kal, 3:00 pm", at(15)).json()
+    assert tapped["state"] == "reviewing" and "Confirm" in tapped["message"]["text"]
+
+
+def test_the_ai_chooses_what_the_customer_sees(chat):
+    chat.ready()
+    chat.use(Script(say("Kaunsa brand hai?", "nothing", "Gree", "Haier", "Haan, confirm karein")))
+    reply = chat.send("remote ka brand badalna hai").json()
+    assert reply["state"] == "collecting" and reply["suggestions"] == ["Gree", "Haier"]  # only the button confirms
+    loaded = chat.load()
+    assert loaded["suggestions"] == ["Gree", "Haier"] and loaded["draft"]["total"] == 4200
+
+    chat.use(Script(say("Yahan likh dein.", "details_form")))
+    assert chat.send("form de dein").json()["form"] and chat.load()["form"]
+    chat.use(Script(say("Ye dekhein.", "summary")))
+    assert chat.send("dikhayein").json()["state"] == "reviewing"
+    assert not chat.load()["form"] and chat.load()["suggestions"] == []
+
+
+def test_the_ai_gets_the_catalogue_and_what_was_booked(chat):
+    chat.confirm(chat.ready())
+    script = Script(say("Booking confirm ho gayi hai, kal 3 baje."))
+    chat.use(script)
+    assert chat.send("meri booking ka kya bana?").json()["message"]["text"].startswith("Booking confirm")
+    _rules, known, now = script.system
+    assert '"name": "Gree remote"' in known and "Hayatabad" in known
+    assert "Ahmed" not in known and '"status": "confirmed"' in now
+
+
+def lines(chat, text):
+    body = {"client_message_id": str(uuid.uuid4()), "text": text}
+    response = chat.call("POST", f"/conversations/{chat.id}/messages/live", json=body)
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+def test_the_customer_sees_what_the_ai_is_doing(chat):
+    chat.use(Script({"search_help": {"query": "payment"}}, say("Cash.")))
+    step, last = lines(chat, "payment kaise?")
+    assert step == {"step": "Guide mein dekha ja raha hai"} and last["reply"]["message"]["text"] == "Cash."
+    chat.use(Down())
+    [failed] = lines(chat, "aur?")
+    assert failed["status"] == 503 and failed["error"]["code"] == "ai_unavailable"
 
 
 def test_a_mistake_in_the_form_saves_nothing(chat):
@@ -291,8 +363,7 @@ def test_danger_in_the_form_is_noticed(chat):
 
 def test_an_order_needs_no_time(chat):
     chat.send("remote chahiye")
-    reply = fill_in(chat).json()
-    assert reply["state"] == "reviewing" and "order" in reply["message"]["text"]
+    assert fill_in(chat).json()["state"] == "reviewing"
 
 
 def test_a_button_can_ask_for_a_person(chat):
@@ -316,10 +387,11 @@ def test_the_catalogue_for_customers_hides_the_stock(chat, db):
 
 def test_the_form_can_answer_the_ais_question(chat):
     draft = {"customer": {}, "booking": {"service_id": 1}, "order_items": []}
-    chat.use(Script({"create_draft": draft}, "Remote ke liye: aap ka AC kis brand ka hai?"))
+    chat.use(Script({"create_draft": draft, **say("Aap ka AC kis brand ka hai?")}))
     chat.send(FIRST)
-    chat.use(Script({"create_draft": {**draft, "order_items": [{"product_id": 1}]}}, "Gree remote bhi shamil hai."))
+    more = {**draft, "order_items": [{"product_id": 1}]}
+    chat.use(Script({"create_draft": more, **say("Gree remote bhi shamil hai.", "times")}))
     reply = fill_in(chat, problem="Gree, 1.5 ton").json()
     assert reply["message"]["text"] == "Gree remote bhi shamil hai."
     assert reply["state"] == "choosing_slot" and reply["draft"]["order_items"][0]["product_name"] == "Gree remote"
-    assert reply["draft"]["booking"]["problem"] == "" and reply["draft"]["customer"]["name"] == "Ahmed"
+    assert reply["draft"]["customer"]["name"] == "Ahmed"

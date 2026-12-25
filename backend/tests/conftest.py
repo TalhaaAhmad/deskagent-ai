@@ -18,6 +18,7 @@ from app.db.models import Base
 from app.db.seed import seed
 from app.main import app
 from app.routes.auth import signed_in
+from app.services import reference
 
 BACKEND = Path(__file__).resolve().parent.parent
 TODAY = date(2026, 12, 23)  # a Wednesday
@@ -95,6 +96,7 @@ def reset(engine) -> str:
 def clean(engine, reset, monkeypatch):
     """The sample data and nothing else, at 1 pm on Wednesday 23 December 2026."""
     monkeypatch.setattr(times, "now", lambda: NOW)
+    reference.forget()
     with engine.connect() as connection:
         with connection.connection.cursor() as cursor:
             cursor.execute(f"BEGIN; {reset} COMMIT;")
