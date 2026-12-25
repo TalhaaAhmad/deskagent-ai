@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<title>Cancel a booking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#2c4a73}a:hover{color:#1f3654}
+button,input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #7f9cc4;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #f4f6fa; color: #1e2a3a; font-family: 'Figtree', system-ui, sans-serif; font-size: 16px; line-height: 1.45; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde4ec">
+<button onClick="{{ again }}" aria-label="Wapas" style="display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: transparent; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">AC and home services</div><div style="font-size: 14px; color: #56657a">AI assistant</div></div>
+<button aria-label="Team se baat karein" style="display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; background: #e4ecf7; color: #2c4a73; font-weight: 600; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>Team</button>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; margin-bottom: auto">
+<div style="align-self: flex-end; max-width: 280px; padding: 11px 15px; border-radius: 18px 18px 5px 18px; background: #2c4a73; color: #ffffff">Booking 2417 cancel karni hai. Mera number 0300 0000000 hai</div>
+<sc-if value="{{ ask }}" hint-placeholder-val="{{ true }}">
+<div style="align-self: flex-start; max-width: 300px; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: #ffffff; box-shadow: 0 1px 2px rgba(30,42,58,.08)">Aap ki ye booking hai. Cancel karein?</div>
+<section aria-label="Booking 2417" style="padding: 18px; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10)"><div style="display: flex; align-items: center; gap: 12px"><span style="display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #dbe8f8; color: #2c4a73"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="5" width="18" height="8" rx="2"/><path d="M6 10h9M7 16c0 2-1.500 2-1.500 4M12 16v4M17 16c0 2 1.500 2 1.500 4"/></svg></span><div style="flex: 1; line-height: 1.35"><strong style="font-size: 18px">AC service aur Gree remote</strong><div style="color: #56657a">Thu 24 Dec, 3:00 pm</div></div></div><p style="margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fae6e4; color: #7d2c30">Service aur remote dono cancel honge.</p></section>
+<a href="NewChange.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 18px; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10); font-weight: 600; text-decoration: none">Cancel ke bajaye waqt badlein <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 5l7 7-7 7"/></svg></a>
+</sc-if>
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 34px 20px; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10); text-align: center"><span style="display: grid; place-items: center; width: 68px; height: 68px; border-radius: 34px; background: #dcefe3; color: #2b6349"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><strong style="font-size: 22px; line-height: 1.25">Booking cancel ho gayi</strong><span style="color: #56657a">Aap ko kuch dena nahi hai.</span></div>
+</sc-if>
+<sc-if value="{{ kept }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-start; max-width: 300px; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: #ffffff; box-shadow: 0 1px 2px rgba(30,42,58,.08)">Theek hai. Aap ki booking waise hi hai.</div>
+</sc-if>
+</div>
+</main>
+<sc-if value="{{ ask }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 20px; background: #ffffff; border-top: 1px solid #dde4ec">
+<button onClick="{{ no }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 18px; box-sizing: border-box; border: 0; background: #2c4a73; color: #ffffff; border-radius: 12px; font-weight: 600; white-space: nowrap; cursor: pointer">Booking rehne dein</button><button onClick="{{ yes }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 0; background: transparent; color: #9a393d; border-radius: 12px; font-weight: 600; white-space: nowrap; cursor: pointer">Haan, cancel karein</button></div>
+</sc-if>
+<sc-if value="{{ over }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 20px; background: #ffffff; border-top: 1px solid #dde4ec">
+<a href="NewWelcome.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 18px; box-sizing: border-box; background: #e4ecf7; color: #2c4a73; border-radius: 12px; font-weight: 600; white-space: nowrap; text-decoration: none">Naya kaam book karein</a></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 0 };
+  }
+  renderVals() {
+    const g = (stage) => () => this.setState({ stage }), s = this.state.stage; return { ask: s === 0, done: s === 1, kept: s === 2, over: s > 0, yes: g(1), no: g(2), again: g(0) };
+  }
+}
+</script>
+</body>
+</html>

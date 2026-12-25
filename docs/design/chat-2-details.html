@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<title>Customer details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#2c4a73}a:hover{color:#1f3654}
+button,input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #7f9cc4;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #f4f6fa; color: #1e2a3a; font-family: 'Figtree', system-ui, sans-serif; font-size: 16px; line-height: 1.45; overflow: hidden">
+<sc-if value="{{ s0 }}" hint-placeholder-val="{{ false }}">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde4ec">
+<span style="display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: #2c4a73; color: #ffffff"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">AC and home services</div><div style="font-size: 14px; color: #56657a">AI assistant</div></div>
+<button aria-label="Team se baat karein" style="display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; background: #e4ecf7; color: #2c4a73; font-weight: 600; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>Team</button>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; padding: 16px">
+<svg aria-hidden="true" viewBox="0 0 342 132" width="342" height="132" style="display: block; width: 100%; height: auto">
+<rect width="342" height="132" rx="22" fill="#dbe8f8"/>
+<rect x="196" y="0" width="146" height="132" rx="22" fill="#cfdff3"/>
+<rect x="30" y="26" width="130" height="40" rx="10" fill="#ffffff"/><path d="M42 54h84" stroke="#9db4d3" stroke-width="4" stroke-linecap="round"/><circle cx="146" cy="40" r="4" fill="#8fc2ab"/>
+<path d="M52 78c0 12-9 12-9 26M82 78v28M112 78c0 12 9 12 9 26" fill="none" stroke="#8fadd2" stroke-width="5" stroke-linecap="round"/>
+<circle cx="262" cy="46" r="17" fill="#f3cdb8"/><path d="M243 43c0-15 9-21 19-21s20 6 20 20l8 2v5h-47z" fill="#2c4a73"/>
+<path d="M226 132c0-34 14-56 36-56s36 22 36 56z" fill="#456a9c"/><path d="M252 77l10 13 10-13" fill="#ffffff"/>
+<path d="M236 100l-22 6" stroke="#456a9c" stroke-width="13" stroke-linecap="round"/><rect x="192" y="94" width="26" height="24" rx="5" fill="#e9b79c"/><path d="M199 94v-5h12v5" fill="none" stroke="#824127" stroke-width="3"/>
+</svg>
+<h1 style="margin: 4px 0 0; font-size: 25px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em">Assalam o alaikum! Aaj kya theek karna hai?</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button onClick="{{ jobA }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 0; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10); text-align: left; cursor: pointer"><span style="display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #dbe8f8; color: #2c4a73"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="5" width="18" height="8" rx="2"/><path d="M6 10h9M7 16c0 2-1.500 2-1.500 4M12 16v4M17 16c0 2 1.500 2 1.500 4"/></svg></span><span><strong style="display: block; font-size: 16px; line-height: 1.25">AC service</strong><span style="font-size: 14px; color: #56657a">Rs 2,500</span></span></button>
+<button onClick="{{ jobB }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 0; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10); text-align: left; cursor: pointer"><span style="display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #dbe8f8; color: #2c4a73"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="3" y="5" width="18" height="8" rx="2"/><path d="M6 10h9M7 16c0 2-1.500 2-1.500 4M12 16v4M17 16c0 2 1.500 2 1.500 4"/></svg></span><span><strong style="display: block; font-size: 16px; line-height: 1.25">AC thanda nahi</strong><span style="font-size: 14px; color: #56657a">Rs 2,000</span></span></button>
+<button onClick="{{ jobC }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 0; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10); text-align: left; cursor: pointer"><span style="display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #d5edea; color: #1c5850"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 3c3.500 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-11z"/><path d="M9 14.500a3 3 0 0 0 3 3"/></svg></span><span><strong style="display: block; font-size: 16px; line-height: 1.25">Nal ya pipe leak</strong><span style="font-size: 14px; color: #56657a">Rs 1,500</span></span></button>
+<button onClick="{{ jobD }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 0; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10); text-align: left; cursor: pointer"><span style="display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #f7ecc8; color: #665010"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg></span><span><strong style="display: block; font-size: 16px; line-height: 1.25">Wiring check</strong><span style="font-size: 14px; color: #56657a">Rs 1,200</span></span></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button onClick="{{ part }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1.5px solid #b9c6d6; background: #ffffff; color: #1e2a3a; border-radius: 12px; font-weight: 600; white-space: nowrap; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M10.500 7h3M10.500 12h.01M13.500 12h.01M10.500 16h.01M13.500 16h.01"/></svg>Part order</button><a href="NewChange.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1.5px solid #b9c6d6; background: #ffffff; color: #1e2a3a; border-radius: 12px; font-weight: 600; white-space: nowrap; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Meri booking</a></div>
+</main>
+<form onSubmit="{{ send }}" style="display: flex; gap: 10px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #dde4ec">
+<input aria-label="Message" placeholder="Ya yahan likhein..." style="flex: 1; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 18px; border: 1.5px solid #b9c6d6; border-radius: 25px; background: #f4f6fa">
+<button type="submit" aria-label="Message bhejein" style="display: grid; place-items: center; width: 50px; height: 50px; border: 0; border-radius: 25px; background: #2c4a73; color: #ffffff; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 12 20 4l-5 16-3.500-6.500z"/></svg></button>
+</form>
+</sc-if>
+<sc-if value="{{ s1 }}" hint-placeholder-val="{{ true }}">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde4ec">
+<button onClick="{{ back }}" aria-label="Wapas" style="display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: transparent; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">AC and home services</div><div style="font-size: 14px; color: #56657a">AI assistant</div></div>
+<button aria-label="Team se baat karein" style="display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; background: #e4ecf7; color: #2c4a73; font-weight: 600; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>Team</button>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; margin-bottom: auto">
+<div style="align-self: flex-end; max-width: 280px; padding: 11px 15px; border-radius: 18px 18px 5px 18px; background: #2c4a73; color: #ffffff">{{ ask }}</div>
+<div style="align-self: flex-start; max-width: 300px; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: #ffffff; box-shadow: 0 1px 2px rgba(30,42,58,.08)">Ji zaroor. Bas ye batayein, phir waqt chunte hain.</div>
+<section aria-label="Aap ki details" style="display: flex; flex-direction: column; gap: 14px; padding: 18px; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10)">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style=""><label for="nm" style="display: block; padding-bottom: 5px; font-size: 15px; font-weight: 600">Naam</label><input id="nm" type="text" value="Ahmed" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 13px; border: 1.5px solid #b9c6d6; border-radius: 12px; background: #ffffff"></div>
+<div style=""><label for="ph" style="display: block; padding-bottom: 5px; font-size: 15px; font-weight: 600">Phone</label><input id="ph" type="tel" value="03000000000" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 13px; border: 1.5px solid #b9c6d6; border-radius: 12px; background: #ffffff"></div>
+</div>
+<div style=""><label for="ar" style="display: block; padding-bottom: 5px; font-size: 15px; font-weight: 600">Area</label><select id="ar" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 10px; border: 1.5px solid #b9c6d6; border-radius: 12px; background: #ffffff"><option>Hayatabad</option><option>University Town</option><option>Saddar</option><option>Gulbahar</option></select></div>
+<div style=""><label for="ad" style="display: block; padding-bottom: 5px; font-size: 15px; font-weight: 600">Ghar ka pata</label><input id="ad" type="text" value="House 14, Street 6, Phase 3" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 13px; border: 1.5px solid #b9c6d6; border-radius: 12px; background: #ffffff"></div>
+<sc-if value="{{ visit }}" hint-placeholder-val="{{ true }}">
+<div style=""><label for="pb" style="display: block; padding-bottom: 5px; font-size: 15px; font-weight: 600">AC ya masla</label><input id="pb" type="text" value="Gree, 1.5 ton" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 13px; border: 1.5px solid #b9c6d6; border-radius: 12px; background: #ffffff"></div>
+</sc-if>
+</section>
+</div>
+</main>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 20px; background: #ffffff; border-top: 1px solid #dde4ec">
+<button onClick="{{ toTime }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 18px; box-sizing: border-box; border: 0; background: #2c4a73; color: #ffffff; border-radius: 12px; font-weight: 600; white-space: nowrap; cursor: pointer">Aage barhein</button></div>
+</sc-if>
+<sc-if value="{{ s2 }}" hint-placeholder-val="{{ false }}">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde4ec">
+<button onClick="{{ back }}" aria-label="Wapas" style="display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: transparent; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">AC and home services</div><div style="font-size: 14px; color: #56657a">AI assistant</div></div>
+<button aria-label="Team se baat karein" style="display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; background: #e4ecf7; color: #2c4a73; font-weight: 600; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>Team</button>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; margin-bottom: auto">
+<div style="align-self: flex-end; max-width: 280px; padding: 11px 15px; border-radius: 18px 18px 5px 18px; background: #2c4a73; color: #ffffff">{{ ask }}</div>
+<div style="align-self: flex-start; max-width: 300px; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: #ffffff; box-shadow: 0 1px 2px rgba(30,42,58,.08)">Shukriya, Ahmed. Technician kis waqt aaye?</div>
+<section aria-label="Waqt chunein" style="padding: 18px 16px; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10)">
+<h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 700">Din</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="4">
+<button onClick="{{ d.pick }}" disabled="{{ d.shut }}" aria-pressed="{{ d.on }}" style="display: flex; flex-direction: column; align-items: center; padding: 9px 0; border: 1.5px solid {{ d.edge }}; border-radius: 14px; background: {{ d.bg }}; color: {{ d.ink }}; line-height: 1.25; cursor: pointer"><span style="font-size: 14px">{{ d.name }}</span><strong style="font-size: 21px">{{ d.num }}</strong><span style="font-size: 13px">{{ d.note }}</span></button>
+</sc-for>
+</div>
+<h2 style="margin: 20px 0 12px; font-size: 18px; font-weight: 700">Waqt</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="4">
+<button onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" style="min-height: 52px; border: 1.5px solid {{ s.edge }}; border-radius: 14px; background: {{ s.bg }}; color: {{ s.ink }}; font-size: 17px; font-weight: 600; cursor: pointer">{{ s.t }}</button>
+</sc-for>
+</div>
+<p style="margin: 14px 0 0; font-size: 15px; color: #56657a">Kaam mein taqreeban 1.5 ghante lagte hain.</p>
+</section>
+</div>
+</main>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 20px; background: #ffffff; border-top: 1px solid #dde4ec">
+<button onClick="{{ toSum }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 18px; box-sizing: border-box; border: 0; background: #2c4a73; color: #ffffff; border-radius: 12px; font-weight: 600; white-space: nowrap; cursor: pointer">{{ timeLabel }}</button></div>
+</sc-if>
+<sc-if value="{{ s3 }}" hint-placeholder-val="{{ false }}">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde4ec">
+<button onClick="{{ back }}" aria-label="Wapas" style="display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: transparent; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">AC and home services</div><div style="font-size: 14px; color: #56657a">AI assistant</div></div>
+<button aria-label="Team se baat karein" style="display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; background: #e4ecf7; color: #2c4a73; font-weight: 600; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>Team</button>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column-reverse">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; margin-bottom: auto">
+<div style="align-self: flex-start; max-width: 300px; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: #ffffff; box-shadow: 0 1px 2px rgba(30,42,58,.08)">Sab theek hai? Confirm karne tak booking pakki nahi hogi.</div>
+<section aria-label="Aap ki request" style="padding: 18px; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10)">
+<sc-if value="{{ visit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid #dde4ec"><div style="flex: none; width: 60px; border-radius: 14px; overflow: hidden; background: #e4ecf7; color: #2c4a73; text-align: center; line-height: 1.2"><div style="padding: 3px 0; background: #2c4a73; color: #ffffff; font-size: 13px; font-weight: 600">{{ day }}</div><div style="padding: 5px 0 6px; font-size: 24px; font-weight: 800">{{ num }}</div></div><div style="flex: 1; line-height: 1.35"><strong style="font-size: 19px">{{ svc }}</strong><div>{{ t }}</div></div><button onClick="{{ toTimeAgain }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 0; background: #e4ecf7; color: #2c4a73; border-radius: 12px; font-weight: 600; white-space: nowrap; cursor: pointer">Badlein</button></div></sc-if>
+<div style="border-bottom: 1px solid #dde4ec"><div style="display: flex; gap: 12px; align-items: center; padding: 10px 0"><span style="color: #2c4a73"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 21c4-4.500 6.500-7.500 6.500-11a6.500 6.500 0 0 0-13 0c0 3.500 2.500 6.500 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg></span><div style="line-height: 1.35"><strong>House 14, Street 6, Phase 3</strong><div style="font-size: 15px; color: #56657a">Hayatabad</div></div></div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 10px 0"><span style="color: #2c4a73"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg></span><div style="line-height: 1.35"><strong>Ahmed</strong><div style="font-size: 15px; color: #56657a">0300 0000000</div></div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #dde4ec"><span style="display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: #e8e1f4; color: #523e7d"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M10.500 7h3M10.500 12h.01M13.500 12h.01M10.500 16h.01M13.500 16h.01"/></svg></span><div style="flex: 1; line-height: 1.35"><strong>Gree remote</strong><div style="font-size: 15px; color: #56657a">Rs 1,200</div></div>
+<div style="display: flex; align-items: center; gap: 4px"><button onClick="{{ less }}" aria-label="Ek remote kam karein" style="display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: #f4f6fa; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h14"/></svg></button><strong style="min-width: 26px; text-align: center">{{ qty }}</strong><button onClick="{{ more }}" aria-label="Ek remote barhayein" style="display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: #e4ecf7; color: #2c4a73; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+<div style="padding-top: 10px"><sc-if value="{{ visit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 5px 0"><span>{{ svc }}</span><span style="font-weight: 600">{{ price }}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 5px 0"><span>Visit fee</span><span style="font-weight: 600">500</span></div>
+</sc-if>
+<sc-if value="{{ has }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 5px 0"><span>Gree remote x {{ qty }}</span><span style="font-weight: 600">{{ parts }}</span></div>
+</sc-if>
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px"><strong style="font-size: 18px">Total</strong><strong style="font-size: 26px; font-weight: 800; color: #2c4a73">Rs {{ total }}</strong></div></div>
+</section>
+</div>
+</main>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 20px; background: #ffffff; border-top: 1px solid #dde4ec">
+<button onClick="{{ confirm }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 0 18px; box-sizing: border-box; border: 0; background: #2c4a73; color: #ffffff; border-radius: 12px; font-weight: 600; white-space: nowrap; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Confirm, Rs {{ total }}</button></div>
+</sc-if>
+<sc-if value="{{ s4 }}" hint-placeholder-val="{{ false }}">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #ffffff; border-bottom: 1px solid #dde4ec">
+<button onClick="{{ back }}" aria-label="Wapas" style="display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: transparent; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">AC and home services</div><div style="font-size: 14px; color: #56657a">AI assistant</div></div>
+<button aria-label="Team se baat karein" style="display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 12px; background: #e4ecf7; color: #2c4a73; font-weight: 600; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>Team</button>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; padding: 26px 16px 18px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center"><span style="display: grid; place-items: center; width: 76px; height: 76px; border-radius: 38px; background: #dcefe3; color: #2b6349"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 800">Booking pakki ho gayi</h1></div>
+<section style="display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-radius: 20px; background: #2c4a73; color: #ffffff"><div style="line-height: 1.3">Aap ka booking number<div style="font-size: 15px; color: #d6e2f2">Screenshot le lein</div></div><strong style="font-size: 34px; font-weight: 800">2417</strong></section>
+<section style="padding: 20px 18px; background: #ffffff; border-radius: 20px; box-shadow: 0 2px 10px rgba(44,74,115,.10)">
+<div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center"><span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; background: #2b6349; color: #ffffff"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><span style="flex: 1; width: 2px; min-height: 16px; background: #dde4ec"></span></div><div style="padding-bottom: 14px; line-height: 1.35"><strong>Booking mil gayi</strong><div style="font-size: 15px; color: #56657a">{{ svc }}{{ plus }}</div></div></div>
+<sc-if value="{{ visit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center"><span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; background: #e4ecf7; color: #2c4a73"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></svg></span><span style="flex: 1; width: 2px; min-height: 16px; background: #dde4ec"></span></div><div style="padding-bottom: 14px; line-height: 1.35"><strong>Technician aayega</strong><div style="font-size: 15px; color: #56657a">{{ dayLong }}, {{ t }}</div></div></div>
+<div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center"><span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; background: #e4ecf7; color: #2c4a73"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></svg></span></div><div style="padding-bottom: 0px; line-height: 1.35"><strong>Cash mein payment</strong><div style="font-size: 15px; color: #56657a">Rs {{ total }}, kaam ke baad</div></div></div>
+</sc-if>
+<sc-if value="{{ only }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center"><span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; background: #e4ecf7; color: #2c4a73"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></svg></span><span style="flex: 1; width: 2px; min-height: 16px; background: #dde4ec"></span></div><div style="padding-bottom: 14px; line-height: 1.35"><strong>Remote deliver hoga</strong><div style="font-size: 15px; color: #56657a">House 14, Street 6, Phase 3</div></div></div>
+<div style="display: flex; gap: 14px"><div style="display: flex; flex-direction: column; align-items: center"><span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px; background: #e4ecf7; color: #2c4a73"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></svg></span></div><div style="padding-bottom: 0px; line-height: 1.35"><strong>Cash mein payment</strong><div style="font-size: 15px; color: #56657a">Rs {{ total }}, delivery par</div></div></div>
+</sc-if>
+</section>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<a href="NewChange.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 18px; box-sizing: border-box; border: 1.5px solid #b9c6d6; background: #ffffff; color: #1e2a3a; border-radius: 12px; font-weight: 600; white-space: nowrap; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Waqt badlein</a><a href="NewCancel.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 18px; box-sizing: border-box; border: 1.5px solid #b9c6d6; background: #ffffff; color: #1e2a3a; border-radius: 12px; font-weight: 600; white-space: nowrap; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancel</a></div>
+</main>
+<form onSubmit="{{ send }}" style="display: flex; gap: 10px; padding: 12px 16px 20px; background: #ffffff; border-top: 1px solid #dde4ec">
+<input aria-label="Message" placeholder="Kuch aur chahiye?" style="flex: 1; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 18px; border: 1.5px solid #b9c6d6; border-radius: 25px; background: #f4f6fa">
+<button type="submit" aria-label="Message bhejein" style="display: grid; place-items: center; width: 50px; height: 50px; border: 0; border-radius: 25px; background: #2c4a73; color: #ffffff; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 12 20 4l-5 16-3.500-6.500z"/></svg></button>
+</form>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 1, day: 'thu', t: '3:00 pm', svc: 'AC service', price: 2500, qty: 1, ask: 'AC service karwani hai, aur naya remote bhi chahiye' };
+  }
+  renderVals() {
+    const s = this.state, set = (o) => this.setState(o), fmt = (n) => n.toLocaleString('en-US');
+    const D = [
+      { id: 'thu', name: 'Thu', long: 'Thursday 24 December', num: '24', note: 'Kal', t: ['10:00 am', '12:30 pm', '3:00 pm', '4:30 pm'] },
+      { id: 'fri', name: 'Fri', long: '', num: '25', note: 'Band', shut: true, t: [] },
+      { id: 'sat', name: 'Sat', long: 'Saturday 26 December', num: '26', note: '3 waqt', t: ['10:00 am', '11:30 am', '2:00 pm'] },
+      { id: 'mon', name: 'Mon', long: 'Monday 28 December', num: '28', note: '3 waqt', t: ['9:00 am', '12:00 pm', '3:30 pm'] }
+    ];
+    const d = D.find((x) => x.id === s.day), visit = !!s.svc, look = (on, shut) => ({ on, bg: on ? '#2c4a73' : shut ? '#eef1f5' : '#ffffff', ink: on ? '#ffffff' : shut ? '#5f6c7e' : '#1e2a3a', edge: on ? '#2c4a73' : shut ? '#eef1f5' : '#b9c6d6' });
+    const go = (svc, price, ask) => () => set({ stage: 1, svc, price, ask, qty: 0 });
+    const order = () => set({ stage: 1, svc: '', price: 0, ask: 'Gree ka naya remote chahiye', qty: 1 });
+    const total = (visit ? s.price + 500 : 0) + s.qty * 1200;
+    return {
+      s0: s.stage === 0, s1: s.stage === 1, s2: s.stage === 2, s3: s.stage === 3, s4: s.stage === 4,
+      ask: s.ask, visit, only: !visit, has: s.qty > 0, svc: s.svc || 'Gree remote', plus: visit && s.qty ? ' aur Gree remote' : '', price: fmt(s.price), qty: s.qty, parts: fmt(s.qty * 1200), total: fmt(total),
+      day: d.name, dayLong: d.long, num: d.num, t: s.t || '', timeLabel: s.t ? d.name + ' ' + d.num + ', ' + s.t + ' rakhein' : 'Pehle waqt chunein',
+      days: D.map((x) => ({ ...x, shut: !!x.shut, ...look(x.id === s.day, x.shut), pick: () => set({ day: x.id, t: '' }) })),
+      slots: d.t.map((t) => ({ t, ...look(t === s.t), pick: () => set({ t }) })),
+      jobA: go('AC service', 2500, 'AC service karwani hai'), jobB: go('AC not cooling', 2000, 'AC thanda nahi kar raha'), jobC: go('Tap or pipe leak', 1500, 'Nal leak kar raha hai'), jobD: go('Wiring check', 1200, 'Wiring check karwani hai'),
+      part: order,
+      back: () => set({ stage: s.stage === 4 ? 0 : s.stage === 3 && !visit ? 1 : s.stage - 1 }),
+      toTime: () => set({ stage: visit ? 2 : 3 }), toTimeAgain: () => set({ stage: 2 }),
+      toSum: () => { if (s.t) set({ stage: 3 }); }, confirm: () => { if (total) set({ stage: 4 }); },
+      less: () => set({ qty: Math.max(visit ? 0 : 1, s.qty - 1) }), more: () => set({ qty: Math.min(6, s.qty + 1) }),
+      send: (e) => { e.preventDefault(); set({ stage: 1, svc: 'AC service', price: 2500, ask: 'AC service karwani hai, aur naya remote bhi chahiye', qty: 1 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

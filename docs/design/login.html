@@ -8,29 +8,40 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
 body{margin:0}
-a{color:#456469}a:hover{color:#344d51}
-button,input,select{font:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #a8695a;outline-offset:2px}
+a{color:#2c4a73}a:hover{color:#1f3654}
+button,input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #7f9cc4;outline-offset:2px}
 .t{border-collapse:separate;border-spacing:0;overflow:clip}
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 </style>
 </helmet>
-<div style="min-height: 100vh; box-sizing: border-box; display: grid; place-items: center; padding: 32px 20px; background: #456469; color: #2b3337; font-family: 'Anek Latin', system-ui, sans-serif; font-size: 17px; line-height: 1.4">
-<main style="width: 100%; max-width: 400px; box-sizing: border-box; padding: 32px; border-radius: 6px; background: #ffffff">
-<h1 style="margin: 0 0 4px; font-size: 30px; line-height: 1.2; font-weight: 700">Sign in to DeskAgent</h1>
-<p style="margin: 0 0 24px; color: #596469">For the owner and office staff.</p>
-<div style="display: flex; flex-direction: column; gap: 18px">
-<div><label for="em" style="display: block; padding-bottom: 6px; font-weight: 600">Email</label><input id="em" type="email" style="width: 100%; height: 50px; box-sizing: border-box; padding: 0 14px; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div>
-<div><label for="pw" style="display: block; padding-bottom: 6px; font-weight: 600">Password</label><input id="pw" type="password" style="width: 100%; height: 50px; box-sizing: border-box; padding: 0 14px; border: 1.5px solid #7f8b90; border-radius: 8px; background: #ffffff; color: #2b3337"></div>
-<a href="Today.dc.html" style="display: grid; place-items: center; min-height: 50px; border-radius: 8px; background: #456469; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 18px">Sign in</a>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; box-sizing: border-box; background: #ffffff; color: #1e2a3a; font-family: 'Figtree', system-ui, sans-serif; font-size: 17px; line-height: 1.45">
+<div style="flex: 1 1 420px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 30px; padding: 48px clamp(24px, 5vw, 80px); background: #e4ecf7">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 800; color: #2c4a73"><span style="display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: #2c4a73; color: #ffffff"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></span>DeskAgent</div>
+<svg aria-hidden="true" viewBox="0 0 342 132" width="342" height="132" style="display: block; width: 100%; height: auto">
+<rect width="342" height="132" rx="22" fill="#dbe8f8"/>
+<rect x="196" y="0" width="146" height="132" rx="22" fill="#cfdff3"/>
+<rect x="30" y="26" width="130" height="40" rx="10" fill="#ffffff"/><path d="M42 54h84" stroke="#9db4d3" stroke-width="4" stroke-linecap="round"/><circle cx="146" cy="40" r="4" fill="#8fc2ab"/>
+<path d="M52 78c0 12-9 12-9 26M82 78v28M112 78c0 12 9 12 9 26" fill="none" stroke="#8fadd2" stroke-width="5" stroke-linecap="round"/>
+<circle cx="262" cy="46" r="17" fill="#f3cdb8"/><path d="M243 43c0-15 9-21 19-21s20 6 20 20l8 2v5h-47z" fill="#2c4a73"/>
+<path d="M226 132c0-34 14-56 36-56s36 22 36 56z" fill="#456a9c"/><path d="M252 77l10 13 10-13" fill="#ffffff"/>
+<path d="M236 100l-22 6" stroke="#456a9c" stroke-width="13" stroke-linecap="round"/><rect x="192" y="94" width="26" height="24" rx="5" fill="#e9b79c"/><path d="M199 94v-5h12v5" fill="none" stroke="#824127" stroke-width="3"/>
+</svg>
+<p style="margin: 0; max-width: 460px; font-size: 26px; line-height: 1.3; font-weight: 700; color: #2c4a73">Every booking, order and chat in one place.</p>
 </div>
+<main style="flex: 1 1 420px; box-sizing: border-box; display: grid; place-items: center; padding: 48px 24px">
+<div style="display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 380px">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.15; font-weight: 800">Welcome back</h1>
+<div style=""><label for="em" style="display: block; padding-bottom: 5px; font-size: 15px; font-weight: 600">Email</label><input id="em" type="email" value="" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 13px; border: 1.5px solid #b9c6d6; border-radius: 12px; background: #ffffff"></div>
+<div style=""><label for="pw" style="display: block; padding-bottom: 5px; font-size: 15px; font-weight: 600">Password</label><input id="pw" type="password" value="" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 13px; border: 1.5px solid #b9c6d6; border-radius: 12px; background: #ffffff"></div>
+<a href="NewToday.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 0 18px; box-sizing: border-box; background: #2c4a73; color: #ffffff; border-radius: 12px; font-weight: 600; white-space: nowrap; text-decoration: none">Sign in</a></div>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":760}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};
