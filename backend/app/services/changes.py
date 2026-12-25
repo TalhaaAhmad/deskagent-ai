@@ -1,0 +1,157 @@
+"""Looking up a confirmed request in the chat, and moving or cancelling it with the customer's Confirm button."""
+
+from datetime import timedelta
+
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from app import times
+from app.config import settings
+from app.db.connection import transaction
+from app.db.models import Change, Conversation, Customer, Message, Request, ToolLog
+from app.errors import ApiError
+from app.services import requests
+
+WRONG_LOOKUPS = 5  # in an hour
+LOOKUPS = ("find_requests", "propose_change")  # the tools that look for a booking
+
+
+def find(
+    db: Session, conversation_id: int, reference: str | None = None, phone: str | None = None, wrong: int = 0
+) -> list[dict]:
+    """Requests this customer may see: the ones from this chat, or another one by its number AND phone.
+
+    Booking numbers follow each other, so they are easy to guess. A wrong pair never says which part is
+    wrong, and after a few of them even a right one is refused. wrong is how many there were in this turn.
+    """
+    if not reference:
+        return requests.of_chat(db, conversation_id)
+    same_number = Request.reference == "".join(filter(str.isdigit, reference))
+    if mine := requests.matching(db, same_number, Request.conversation_id == conversation_id):
+        return mine
+    clean = requests.clean_phone(phone or "")
+    if wrong + _wrong_lookups(db, conversation_id, clean) >= WRONG_LOOKUPS:
+        raise ApiError("too_many_requests", "Too many wrong tries. Hand the chat to a person.")
+    found = clean and requests.matching(db, same_number, Customer.phone == clean)
+    if not found:
+        message = "No booking with this number and phone. Ask for both, exactly as they were given."
+        raise ApiError("not_found", message)
+    return found
+
+
+def _wrong_lookups(db: Session, conversation_id: int, phone: str | None) -> int:
+    """In the last hour, from this chat, or for the same phone number from any chat."""
+    same = ToolLog.conversation_id == conversation_id
+    if phone:
+        digits = func.regexp_replace(ToolLog.input["phone"].astext, r"\D", "", "g")
+        same |= func.right(digits, 10) == phone[-10:]
+    return db.scalar(
+        select(func.count())
+        .select_from(ToolLog)
+        .where(ToolLog.tool.in_(LOOKUPS), ToolLog.result["error"]["code"].astext == "not_found", same)
+        .where(ToolLog.created_at > func.now() - timedelta(hours=1))
+    )
+
+
+def _shape(change: Change, request: dict) -> dict:
+    return {
+        "id": change.id,
+        "request_id": request["id"],
+        "reference": request["reference"],
+        "summary": request["summary"],
+        "skill": request["skill"],
+        "type": change.type,
+        "old_start_at": request["start_at"],
+        "new_start_at": times.to_api(change.new_start_at),
+    }
+
+
+def propose(
+    db: Session,
+    conversation_id: int,
+    reference: str,
+    phone: str | None,
+    type: str,
+    new_start_at: str | None,
+    wrong: int = 0,
+) -> dict:
+    """Prepare a new time or a cancellation. Nothing changes until the customer presses Confirm."""
+    [request] = find(db, conversation_id, reference, phone, wrong)
+    if request["status"] != "confirmed":
+        raise ApiError("not_allowed_now", f"This request is already {request['status']}.")
+    start = None
+    if type == "reschedule":
+        if not request["start_at"]:
+            raise ApiError("not_allowed_now", "This order has no visit to move.")
+        start = requests.clean_start(new_start_at)
+        if start is None:
+            raise ApiError("invalid_input", "Which time? Use check_slots first.", {"new_start_at": "Choose a time."})
+        requests.check_new_time(db, request["id"], start)
+    with transaction(db):
+        change = Change(
+            request_id=request["id"],
+            conversation_id=conversation_id,
+            type=type,
+            new_start_at=start,
+            request_version=request["version"],
+        )
+        db.add(change)
+        db.flush()
+        shape = _shape(change, request)
+    return shape
+
+
+def open_change(db: Session, conversation_id: int) -> dict | None:
+    """The newest one, unless it was confirmed already."""
+    change = db.scalar(
+        select(Change).where(Change.conversation_id == conversation_id).order_by(Change.id.desc()).limit(1)
+    )
+    if change is None or change.confirmed_at:
+        return None
+    [request] = requests.matching(db, Request.id == change.request_id)
+    return _shape(change, request)
+
+
+def conversation_of(db: Session, change_id: int) -> int:
+    conversation_id = db.scalar(select(Change.conversation_id).where(Change.id == change_id))
+    if conversation_id is None:
+        raise ApiError("not_found", "This change doesn't exist.")
+    return conversation_id
+
+
+def _words(change: Change, request: dict) -> str:
+    """What the customer reads afterwards."""
+    number = request["reference"]
+    if change.type == "cancel":
+        return f"Booking {number} cancel ho gayi." if request["booking"] else f"Order {number} cancel ho gaya."
+    when = change.new_start_at.astimezone(settings.timezone)
+    clock = f"{when:%I:%M %p}".lstrip("0").lower()
+    return f"Waqt badal gaya. Booking {number} ab {when:%A} {when.day} {when:%B}, {clock} par hai."
+
+
+def confirm(db: Session, change_id: int) -> tuple[dict, int]:
+    """Do what was proposed, or change nothing. Safe to call twice. Only the customer's button may call this.
+
+    Returns the request, and the id of the message that tells the customer.
+    """
+    with transaction(db, lock=True):
+        change = db.get(Change, change_id, with_for_update=True)
+        if change.confirmed_at:
+            request = requests.get_request(db, change.request_id)
+        elif change.type == "cancel":
+            request = requests.cancel_inside(db, change.request_id, change.request_version)
+        else:
+            request = requests.move_inside(db, change.request_id, change.request_version, change.new_start_at)
+        same = select(Message.id).where(Message.conversation_id == change.conversation_id, Message.sender == "system")
+        text = _words(change, request)
+        message_id = change.confirmed_at and db.scalar(same.where(Message.text == text).order_by(Message.id.desc()))
+        if not change.confirmed_at:
+            change.confirmed_at = times.now()
+            message = Message(conversation_id=change.conversation_id, sender="system", text=text)
+            db.add(message)
+            db.execute(
+                update(Conversation).where(Conversation.id == change.conversation_id).values(state="confirmed")
+            )
+            db.flush()
+            message_id = message.id
+    return request, message_id

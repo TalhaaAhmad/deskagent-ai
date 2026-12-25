@@ -12,7 +12,7 @@ from app import times
 from app.db.connection import transaction
 from app.db.models import Booking, Conversation, Customer, Message, OrderItem, Product, Request, Service, Technician
 from app.errors import ApiError
-from app.services import slots, stock
+from app.services import reference, slots, stock
 
 DETAILS = ("name", "phone", "area", "address")
 MAX_QUANTITY = 50
@@ -210,6 +210,37 @@ def of_customer(db: Session, conversation_id: int, phone: str | None) -> list[di
     return [_row(whole) for whole in _read(db, query)]
 
 
+def matching(db: Session, *where) -> list[dict]:
+    """Confirmed, completed or cancelled requests, newest first, with what is needed to move one. No address."""
+    query = _select().where(Request.status != "draft", *where).order_by(Request.id.desc()).limit(5)
+    return [_to_move(whole) for whole in _read(db, query)]
+
+
+def _to_move(whole: Whole) -> dict:
+    service_id = whole.booking and whole.booking.service_id
+    return {**_row(whole), "version": whole.request.version, "service_id": service_id, "area": whole.customer.area}
+
+
+def of_chat(db: Session, conversation_id: int) -> list[dict]:
+    """The requests made in this chat, with the customer's own details."""
+    query = _select().where(Request.status != "draft", Request.conversation_id == conversation_id)
+    found = _read(db, query.order_by(Request.id.desc()).limit(5))
+    return [{**_to_move(whole), "customer": _shared(whole)["customer"]} for whole in found]
+
+
+def quote(db: Session, service_ids: list[int], items: list[dict]) -> dict:
+    """What it would cost, worked out from today's prices. Saves nothing."""
+    lines = []
+    for service_id in service_ids:
+        service, _ = slots.find_service(db, service_id, None)
+        lines.append({"name": service.name, "price": service.price, "visit_fee": service.visit_fee})
+    for product, quantity in _clean_items(db, items):
+        line = {"name": product.name, "quantity": quantity, "unit_price": product.price}
+        lines.append({**line, "line_total": product.price * quantity})
+    total = sum(line.get("line_total", 0) + line.get("price", 0) + line.get("visit_fee", 0) for line in lines)
+    return {"lines": lines, "total": total}
+
+
 def open_draft(db: Session, conversation_id: int) -> dict | None:
     whole = _latest(db, conversation_id, draft=True)
     return whole and _draft(whole)
@@ -326,7 +357,7 @@ def _clean_items(db: Session, items: list[dict]) -> list[tuple[Product, int]]:
     return [(products[product_id], quantity) for product_id, quantity in wanted.items()]
 
 
-def _clean_start(value: str | None) -> datetime | None:
+def clean_start(value: str | None) -> datetime | None:
     if not value:
         return None
     try:
@@ -367,7 +398,8 @@ def save_draft(db: Session, conversation_id: int, draft: dict) -> dict:
     if not booking and not draft.get("order_items"):
         raise ApiError("invalid_input", "Service ya product batayein.", {"booking": "Choose a service or a product."})
 
-    with transaction(db):
+    # no_autoflush: every change goes to the database once, at the end, instead of before each question.
+    with transaction(db), db.no_autoflush:
         # The row lock makes this wait for a confirmation that is running, and then start a new draft.
         whole = _latest(db, conversation_id, draft=True, lock=True)
         before = whole and _draft(whole)
@@ -381,7 +413,7 @@ def save_draft(db: Session, conversation_id: int, draft: dict) -> dict:
         if booking:
             service, area = slots.find_service(db, booking["service_id"], customer.area)
             customer.area = area
-            start = _clean_start(booking.get("start_at"))
+            start = clean_start(booking.get("start_at"))
             end = start and start + timedelta(minutes=service.duration_min)
             if start and area:
                 slots.check_free(db, service.skill, area, start, end)
@@ -487,6 +519,7 @@ def confirm(db: Session, draft_id: int, version: int) -> dict:
         db.execute(update(Conversation).where(Conversation.id == request.conversation_id).values(state="confirmed"))
         db.flush()
         confirmed = _request(whole)
+    reference.forget()  # the stock changed
     return confirmed
 
 
@@ -539,6 +572,39 @@ def assign(db: Session, request_id: int, technician_id: int | None, version: int
     return assigned
 
 
+def check_new_time(db: Session, request_id: int, start: datetime) -> datetime:
+    """The end of the visit at its new time. Raises slot_taken when it doesn't fit."""
+    whole = _final(db, request_id)
+    end = start + timedelta(minutes=whole.service.duration_min)
+    slots.check_free(db, whole.service.skill, whole.customer.area, start, end, ignore_request=request_id)
+    return end
+
+
+def move_inside(db: Session, request_id: int, version: int, start: datetime) -> dict:
+    """Move a visit. Call it inside the locked transaction. The technician stays if they are free then."""
+    whole = _to_change(db, request_id, version)
+    end = check_new_time(db, request_id, start)
+    booking = whole.booking
+    wanted = slots.Wanted(request_id, whole.service.skill, whole.customer.area, start, end)
+    free = [person["id"] for person in slots.free_for(db, [wanted])[request_id]]
+    if booking.technician_id not in free:
+        booking.technician_id = whole.technician = None
+    booking.start_at, booking.end_at = start, end
+    return _changed(db, whole)
+
+
+def cancel_inside(db: Session, request_id: int, version: int) -> dict:
+    """Cancel a request. Call it inside the locked transaction."""
+    whole = _to_change(db, request_id, version)
+    if whole.request.order_status == "to_pack":
+        stock.put_back(db, {product.id: item.quantity for item, product in whole.items})
+    if whole.booking:
+        whole.booking.technician_id = whole.technician = None
+    whole.request.status = "cancelled"
+    reference.forget()
+    return _changed(db, whole)
+
+
 def pack(db: Session, request_id: int, version: int) -> dict:
     with transaction(db, lock=True):
         whole = _to_change(db, request_id, version)
@@ -552,13 +618,10 @@ def pack(db: Session, request_id: int, version: int) -> dict:
 def set_status(db: Session, request_id: int, status: str, version: int) -> dict:
     """completed or cancelled. Cancelling frees the time and returns stock that isn't packed yet."""
     with transaction(db, lock=True):
-        whole = _to_change(db, request_id, version)
         if status == "cancelled":
-            if whole.request.order_status == "to_pack":
-                stock.put_back(db, {product.id: item.quantity for item, product in whole.items})
-            if whole.booking:
-                whole.booking.technician_id = whole.technician = None
-        elif _needs(whole):
+            return cancel_inside(db, request_id, version)
+        whole = _to_change(db, request_id, version)
+        if _needs(whole):
             raise ApiError("not_allowed_now", "Assign a technician and pack the order first.")
         whole.request.status = status
         done = _changed(db, whole)
