@@ -10,7 +10,7 @@ import IconButton from "@/components/ui/IconButton";
 import Panel from "@/components/ui/Panel";
 import { owner, OWNER_CHANGED } from "@/lib/api";
 import { hoursAround } from "@/lib/day";
-import { amount, day, noon, rupees, time, when } from "@/lib/format";
+import { amount, day, noon, rupees, time, when, whenInText } from "@/lib/format";
 
 const LOW = 3;
 const short = (at) => time(at).replace(":00", "");
@@ -61,8 +61,16 @@ function TeamCard({ team }) {
     <Panel className="animate-in px-[18px] py-5 sm:px-[22px]">
       <h3 className="pb-3 text-sm text-grey">{day(noon(team.date))}</h3>
       {span ? (
-        <div className="relative overflow-x-auto">
-          <div className="min-w-[560px]">
+        <>
+          <ul className="sm:hidden">
+            {people.map((person) => (
+              <li key={person.id} className="flex gap-3 border-t border-line py-2.5 leading-[1.4]">
+                <span className="w-[76px] flex-none break-words">{person.name}</span>
+                <span className="text-grey">{freeWords(person.parts)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="max-sm:hidden">
             <div aria-hidden="true" className="relative ml-[84px] h-[26px] text-sm text-grey tabular-nums">
               {span.hours
                 .filter((_, n) => n % 3 === 0)
@@ -78,7 +86,7 @@ function TeamCard({ team }) {
               ))}
             </ul>
           </div>
-        </div>
+        </>
       ) : (
         <p className="text-grey">Nobody works on this day.</p>
       )}
@@ -87,6 +95,13 @@ function TeamCard({ team }) {
       ))}
     </Panel>
   );
+}
+
+/** "Free 9 am to 3 pm, 4:30 pm to 6 pm": a phone has no room for the drawing. */
+function freeWords(parts) {
+  if (!parts.length) return "Off";
+  const free = parts.filter((part) => !part.visit).map((part) => `${short(part.start_at)} to ${short(part.end_at)}`);
+  return free.length ? `Free ${free.join(", ")}` : "Booked all day";
 }
 
 function PersonRow({ person: { name, parts }, closes, place }) {
@@ -214,7 +229,7 @@ function Order({ order }) {
         <strong className="break-words">{order.parts}</strong>
         <p className="text-grey">
           {order.customer_name}, {order.reference}
-          {order.start_at && `, for the visit ${when(order.start_at)}`}
+          {order.start_at && `, for the visit ${whenInText(order.start_at)}`}
         </p>
         <Problem>{problem}</Problem>
       </div>

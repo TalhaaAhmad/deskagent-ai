@@ -10,7 +10,7 @@ What runs where, why it is there, how to change it, and answers to likely questi
 
 ## The project in 30 seconds
 
-> DeskAgent is an AI receptionist for an AC and home maintenance business. Customers write in Roman Urdu or English. It answers questions, finds free times, and prepares bookings and orders, which the customer confirms with a button. The owner sees everything in a dashboard, and has an AI assistant too. The website runs on Vercel and the backend on AWS. Every change on GitHub's main branch is tested and goes online by itself.
+> DeskAgent is an AI receptionist for an AC and home maintenance business. Customers write in Roman Urdu or English. It answers questions, finds free times, and shows live cards in the chat: free times, prices, a summary to confirm. The customer books with one tap. The owner sees everything in a dashboard, and has an AI there too. The website runs on Vercel and the backend on AWS. Every change on GitHub's main branch is tested and goes online by itself.
 
 ## How it fits together
 
@@ -33,8 +33,35 @@ AWS EC2 in Mumbai: Caddy ──> Docker container: the backend (FastAPI)
 2. The backend loads the chat and asks Claude what to do.
 3. Claude can't touch the database. It can only ask for one of eight tools, such as "find free times" or "work out the price".
 4. Our code runs the tool, checks the rules, and gives Claude the result.
-5. Claude writes the answer, our code checks it, and the customer sees it.
-6. Only the customer's **Confirm** button saves a booking. Then the time, stock and price are checked once more.
+5. Claude writes a short answer and chooses which card to show. Our code checks both, and fills the card with real names, prices and times.
+6. The customer taps a card. A simple tap, such as a time, is answered by our code at once, without waiting for Claude.
+7. Only the customer's **Confirm** button saves a booking. Then the time, stock and price are checked once more.
+
+## Generative UI: the AI builds the screen
+
+Most chatbots answer with text. Here the AI also chooses **what appears**: free times, products, a form, a summary, a booking or a safety warning. The same idea works for the owner: "Who is free tomorrow?" shows the team's day, with buttons that assign a technician.
+
+| | Who decides |
+|---|---|
+| Which card appears, and the words above it | The AI |
+| Every name, price, time and stock count on the card | Our code, from the database |
+| What is saved | The person who presses the button |
+
+So the screen adapts to the conversation, but the AI can't invent a price or book anything.
+
+## The screens
+
+| Page | What it is for |
+|---|---|
+| `/` | The customer's chat with the live cards |
+| `/form` | The same chat without the AI, with taps alone |
+| `/owner` | Home: ask the AI, what needs the owner, and today's visits |
+| `/owner/requests` | Every booking and order. Send a technician, edit, pack, cancel |
+| `/owner/chats` | Read chats and take over from the AI |
+| `/owner/catalogue` | Services, products and the AI's answers |
+| `/owner/schedule` | Who works when |
+
+Every page works on a phone, a tablet and a computer. "Aangan" is a stand-in for the business name, set in one place: `frontend/src/lib/brand.js`, or `NEXT_PUBLIC_BUSINESS_NAME` on Vercel.
 
 ## Every service, and what it does
 
@@ -79,7 +106,7 @@ merge into main ─┬─> Vercel builds the website ─────────
 ```
 
 1. I change the code on a branch and open a **pull request**.
-2. **Check** runs: 306 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
+2. **Check** runs: 327 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
 3. When it is green, I merge it into `main`.
 4. GitHub Actions tests again, builds the Docker image, stores it in ECR, and tells the server to use it.
 5. The new version starts **beside** the old one and takes over only when it is healthy. If it isn't, the old one stays.
@@ -91,8 +118,9 @@ The first real deployment took 3 minutes and 20 seconds, tests included.
 | I want to change | Where | Then |
 |---|---|---|
 | The code | A branch, a pull request, then merge into `main` | Both parts update by themselves |
-| Prices, stock, services | The dashboard, **Catalogue** | Works at once |
-| Technicians, working hours, time off, the AI's answers | The dashboard, **Schedule** | Works at once |
+| Prices, stock, services, the AI's answers | The dashboard, **Catalogue** | Works at once |
+| Technicians, working hours, days off | The dashboard, **Schedule** | Works at once |
+| The business name on the website | Vercel, **Environment Variables**, `NEXT_PUBLIC_BUSINESS_NAME` | Vercel, **Deployments**, **Redeploy** |
 | The AI key or database password | AWS, **Parameter Store**, `/viano-shield/env`, **Edit** | GitHub, **Actions**, **Deploy the backend**, **Run workflow** |
 | The backend's address | Vercel, **Settings**, **Environment Variables**, `BACKEND_URL` | Vercel, **Deployments**, **Redeploy** |
 | The website's address | Vercel, **Settings**, **Domains** | Works at once |
@@ -113,9 +141,9 @@ The first real deployment took 3 minutes and 20 seconds, tests included.
 ## A demo in 6 minutes
 
 1. **Ask:** "AC service kitne ki hai?" It answers with the price from the database.
-2. **Book:** ask for a visit, choose a time, press **Confirm**. Use a made-up name and phone number.
+2. **Book:** ask for a visit, tap a time, fill in the address, press **Confirm**. Use a made-up name and phone number. Point out that each card appears only when it is needed.
 3. **Dashboard:** sign in at `/owner` and show the same booking.
-4. **Owner's AI:** ask "What is on today?"
+4. **Owner's AI:** on Home, ask "Who is free tomorrow?" and send a technician from the card. Then say "Move Ahmed to 5 pm", and show that nothing moves before the button is pressed.
 5. **Change a price** in the Catalogue, then ask the chat for it again. It gives the new price at once.
 6. **Deployment:** open **Actions** on GitHub and show the green steps, then the server in EC2.
 
@@ -151,10 +179,13 @@ With OIDC. GitHub proves which repository and branch it is, and AWS gives it acc
 Through AWS Systems Manager. Port 22 is closed, so nobody can guess a password there.
 
 **What if the AI is down?**
-The chat then offers a link to a booking form, https://deskagent-ai.vercel.app/form. It uses the same rules for prices, times and stock, but no AI. The rest of the dashboard keeps working too.
+The same chat goes on with taps alone, so customers can still book, with the same rules for prices, times and stock. To show it at any time, open https://deskagent-ai.vercel.app/form. The dashboard keeps working too, except for its own AI.
 
 **Can the AI give a wrong price or a false discount?**
 Our code works out every price and total. The AI only passes it on, and its answer is checked first.
+
+**What is generative UI, and why use it?**
+The AI chooses the parts of the screen, not only the words. Tapping a time is faster than typing one, and there is less to misunderstand.
 
 **What if a customer tries to trick the AI?**
 Customer text is treated as untrusted. The AI has no tool to confirm, change a price or write to the database directly, so even a tricked AI can't do that.
@@ -163,7 +194,7 @@ Customer text is treated as untrusted. The AI has no tool to confirm, change a p
 No. When the customer confirms, the time is checked again inside a locked database transaction.
 
 **How do you know that the AI is good?**
-We score it with 60 test conversations. The last run passed 59, with no serious mistake. The owner's assistant passed 12 of 12.
+We score it with 60 test conversations. The last run passed 58, with no serious mistake such as a made-up price. The owner's AI passed 16 of 16.
 
 **What does it cost?**
 About $13 a month for AWS, plus a small amount for each AI answer. Vercel, DuckDNS and Supabase are on free plans.
@@ -175,7 +206,7 @@ It is right for one business. For more, use a larger server first, then several 
 - One server: if it fails, the chat is offline until it restarts.
 - DuckDNS is free, without a guarantee. A real business would use its own domain.
 - Vercel's free plan is for non-commercial use, so a real business needs a paid one.
-- The warranty, return and delivery rules are examples, not a real company's rules. The owner can change them under **Schedule**, **Answers the AI can give**.
+- The warranty, return and delivery rules are examples, not a real company's rules. The owner can change them under **Catalogue**, **Answers**.
 
 **What would you add next?**
 WhatsApp, reminders to customers, monitoring with alerts, and an own domain.
@@ -190,4 +221,5 @@ WhatsApp, reminders to customers, monitoring with alerts, and an own domain.
 | Repository, branch, merge | The project, a separate copy to work on, putting it into the main version |
 | https | An encrypted connection |
 | Region | The place of the data centre. Ours is Mumbai, close to the database and to Pakistan |
+| Generative UI | The AI chooses what appears on the screen |
 | Tool (AI) | A function that the AI may ask our code to run |

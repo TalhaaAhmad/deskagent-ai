@@ -1,9 +1,9 @@
 # Catalogue: `/owner/catalogue`
 
-The services and products the AI may offer, with prices and stock. The owner adds, edits and pauses them here. **Copy how it works for a new page.**
+The services and products the AI may offer, with prices and stock, and the answers it may give. The owner adds, edits and pauses them here. **Copy how it works for a new page.**
 
-- **Design:** `owner-catalogue`, `owner-service-form`, `owner-product-form` in `docs/design/`
-- **Contract:** `docs/API.md`, section 6
+- **Design:** `owner-catalogue.html` and its picture in `docs/design/`
+- **Contract:** `docs/API.md`, sections 6 and 7
 
 ## API
 
@@ -12,6 +12,7 @@ The services and products the AI may offer, with prices and stock. The owner add
 | Opening | `owner.services()`, `owner.products()` | | `items`, `total` | Yes |
 | Add | `owner.addService(service)`, `owner.addProduct(product)` | Every field except `id` and `updated_at` | The saved item | Yes |
 | Edit or pause | `owner.editService(id, changes)`, `owner.editProduct(id, changes)` | Only what changed | The saved item | Yes |
+| Answers | `owner.faqs()`, `owner.addFaq(faq)`, `owner.editFaq(id, changes)` | | The same shapes as above | Yes |
 | + and - | `owner.editProduct(id, { add_stock: 1 })` | Never a new total | The saved item | Yes |
 
 ```json
@@ -24,7 +25,7 @@ The services and products the AI may offer, with prices and stock. The owner add
 
 ## How it works
 
-The forms take the place of the list inside this page. They are in `src/components/owner/CatalogueForms.js`, and `EditForm.js` holds what all the dashboard's forms share.
+A form opens beside the list, and on a phone or tablet in its place (`Split.js`). The forms are in `src/components/owner/CatalogueForms.js`, and `EditForm.js` holds what all the dashboard's forms share.
 
 ## Rules
 
