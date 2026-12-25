@@ -1,7 +1,7 @@
 import Icon from "@/components/ui/Icon";
 
-/** onBack is left out on the first screen and while a person has the chat. */
-export default function ChatHeader({ home, withPerson, busy, onBack, onPerson }) {
+/** onBack is left out on the first screen and while a person has the chat. note replaces the line under the name. */
+export default function ChatHeader({ home, withPerson, note, busy, onBack, onPerson }) {
   return (
     <header className="flex items-center gap-2.5 border-b border-line bg-white px-4 py-3">
       {home && (
@@ -22,7 +22,7 @@ export default function ChatHeader({ home, withPerson, busy, onBack, onPerson })
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-[17px] font-bold">AC and home services</p>
-        <p className="text-sm text-grey">{withPerson ? "Hamari team" : "AI assistant"}</p>
+        <p className="text-sm text-grey">{note ?? (withPerson ? "Hamari team" : "AI assistant")}</p>
       </div>
       <button
         type="button"
