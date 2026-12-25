@@ -19,8 +19,7 @@ To change anything here, tell the other two people first, then edit this file, t
 | POST | `/api/drafts/{id}/confirm` | Confirm a booking, an order or both | Sun |
 | POST | `/api/changes/{id}/confirm` | Confirm a new time or a cancellation | Sun |
 | GET | `/api/catalogue` | Active services, products and areas, for the home screen and forms | Sun |
-| GET | `/api/slots` | Free times for the backup form | Sun |
-| POST | `/api/conversations/{id}/drafts` | Create a draft from the backup form | Sun |
+| GET | `/api/slots` | More free times, without asking the AI | Sun |
 
 ### Owner
 
@@ -118,11 +117,16 @@ Every error has this shape. `code` is for the program and `message` is safe to s
   "id": 31,
   "sender": "ai",
   "text": "Technician kis waqt aaye?",
-  "created_at": "2026-12-23T13:06:00+05:00"
+  "created_at": "2026-12-23T13:06:00+05:00",
+  "work": "Khali waqt dekhe",
+  "card": "times",
+  "tap": null
 }
 ```
 
-`sender` is `customer`, `ai`, `person` or `system`.
+- `sender` is `customer`, `ai`, `person` or `system`.
+- `work` says what the AI did for this answer, and `card` which live part it showed under it: `times`, `details`, `summary`, `change`, `products`, `services`, `booking` or `danger`. Both are `null` when there is nothing to say.
+- `tap` is set when a customer's message was a tap and not words, such as `choose_slot`.
 
 ### Draft
 
@@ -204,7 +208,7 @@ The same fields as a draft without `missing`, plus these:
 
 ### POST `/api/conversations`
 
-Request. `channel` is `web`, or `form` for the backup form.
+Request. `channel` is `web`, or `form` for a chat that was opened to book without the AI.
 
 ```json
 { "channel": "web" }
@@ -252,17 +256,21 @@ When the customer taps a time, send the words they tapped and an action:
 }
 ```
 
-Anything the customer taps is an `action`. Code saves it, and the AI goes on from there. `text` is what the chat shows.
+Anything the customer taps is an `action`, and code saves it. When the next step is clear, code also answers, at once and in the customer's language: first the time, then the address, then the summary. When the AI had asked something that no button answers, such as a brand, the AI goes on from the tap itself. `text` is what the chat shows.
 
 | `action.type` | Other fields | What it does |
 |---|---|---|
-| `choose_slot` | `start_at` | Puts this time in the draft. Without a draft, the AI uses it for the booking that moves |
-| `details` | `customer` (`name`, `phone`, `area`, `address`), `problem` | Saves the details form |
+| `choose_service` | `service_id` | Puts this service in the draft |
+| `choose_products` | `items` (`product_id`, `quantity`) | Puts these products in the draft. A visit in it stays |
+| `choose_slot` | `start_at` | Puts this time in the draft. For a booking that moves, confirm the change with the time instead |
+| `details` | `customer` (`name`, `phone`, `area`, `address`), `problem` (optional) | Saves the name and address. If the chosen time isn't free in that area, it shows other times |
 | `set_quantity` | `product_id`, `quantity` | Changes a quantity. 0 removes the product. `message` is `null`: the AI isn't asked |
-| `change_time` | | Shows the free times again. `message` is `null` too |
+| `change_time`, `change_details`, `change_products` | | Shows that part again. `message` is `null` too |
+| `show_services`, `show_products` | | Everything we do, or have in stock |
+| `keep` | | Leaves the booking as it is, after a cancellation or a new time was proposed |
 | `to_person` | | Hands the chat to a person, without asking the AI |
 
-After `invalid_input` or `out_of_stock` from `details` or `set_quantity`, nothing is saved, not even the message.
+After `invalid_input` or `out_of_stock` from a tap, nothing is saved, not even the message.
 
 - `text`: 1 to 1,000 characters.
 - `client_message_id`: a new random ID for each message. Sending the same ID again returns the first result, so a retry never repeats a message.
@@ -290,11 +298,14 @@ Response `200`
   "draft": null,
   "change": null,
   "suggestions": [],
-  "form": false
+  "form": false,
+  "services": [],
+  "products": [],
+  "request": null
 }
 ```
 
-The AI chooses what to show under its message, and code checks that it can be shown. `suggestions` holds up to four short answers to tap: send the words as an ordinary message. `form` is `true` when the AI offers the details form.
+**Generative UI:** the AI chooses which live part the customer sees under its message. It gives only the ids, and code checks that the part can be shown and fills in every name, price, time and stock. `suggestions` holds up to four short answers to tap: send the words as an ordinary message. `form` is `true` when the AI offers the details form.
 
 `days` holds up to four working days, starting with the first one that has free times. A day with no `slots` is full or closed. `draft` is the open draft in every state except `confirmed` and `handed_over`, and `null` when there is none.
 
@@ -302,11 +313,11 @@ The AI chooses what to show under its message, and code checks that it can be sh
 
 | `state` | Show |
 |---|---|
-| `collecting` | Reply and its `suggestions`, or the details form when `form` is `true` |
-| `choosing_slot` | Reply, the `days` and their times |
+| `collecting` | Reply and its `suggestions`, the address form when `form` is `true`, or the list in `products` or `services` |
+| `choosing_slot` | Reply, the `days` and their times. With a `change`, they are for the booking that moves |
 | `reviewing` | Reply and the `draft` with Confirm and Change |
 | `reviewing_change` | Reply and the `change`, with a button to confirm it |
-| `confirmed` | Reply and the confirmed request |
+| `confirmed` | Reply and the confirmed `request` |
 | `handed_over` | Reply and "A person will contact you" |
 
 - A danger message returns `handed_over` with a fixed safety message, without asking the AI.
@@ -434,11 +445,17 @@ The AI proposes the change in the chat, in this shape:
 }
 ```
 
-`type` is `reschedule` or `cancel`. For `cancel`, `new_start_at` is `null`. There is no request body. The response matches draft confirm. The time is checked again inside the locked transaction. The technician stays if they are free at the new time. Cancelling frees the time and returns unpacked stock.
+`type` is `reschedule` or `cancel`. `new_start_at` is `null` for `cancel`, and also while the customer still has to choose the new time. Then send it with the button, and choosing and confirming are one press:
 
-Errors: `slot_taken`, `request_changed`, `not_allowed_now`. Nothing changed, and `state` is `collecting`.
+```json
+{ "start_at": "2026-12-26T10:00:00+05:00" }
+```
 
-### Backup form
+Otherwise there is no request body. The response matches draft confirm. The time is checked again inside the locked transaction. The technician stays if they are free at the new time. Cancelling frees the time and returns unpacked stock.
+
+Errors: `slot_taken`, `request_changed`, `not_allowed_now`, `invalid_input`. Nothing changed, and `state` is `collecting`. After `slot_taken` for a time the customer chose, it is `choosing_slot`, with other times.
+
+### Catalogue and free times
 
 **GET `/api/catalogue`**
 
@@ -456,7 +473,7 @@ Errors: `slot_taken`, `request_changed`, `not_allowed_now`. Nothing changed, and
 
 **GET `/api/slots?service_id=1&area=Hayatabad&date=2026-12-24`**
 
-The first day with free times from `date` on, and the working days after it: up to four, as `days` in the chat. Without `date`, from today.
+The first day with free times from `date` on, and the working days after it: up to four, as `days` in the chat. Without `date`, from today. Without `area`, the times that are free in every area. On a day without any, those of at least one area: saving the address checks the time again.
 
 ```json
 {
@@ -468,25 +485,6 @@ The first day with free times from `date` on, and the working days after it: up 
   ]
 }
 ```
-
-**POST `/api/conversations/{id}/drafts`** returns `201` with a Draft. Confirm it with `/api/drafts/{id}/confirm`.
-
-```json
-{
-  "customer": {
-    "name": "Ahmed",
-    "phone": "03000000000",
-    "area": "Hayatabad",
-    "address": "House 14, Street 6, Hayatabad Phase 3"
-  },
-  "booking": { "service_id": 1, "start_at": "2026-12-24T10:00:00+05:00", "problem": "" },
-  "order_items": [{ "product_id": 1, "quantity": 1 }]
-}
-```
-
-Send `null` for `booking` or `[]` for `order_items`, but not both. Sending it again changes the same draft. The chat gets a message that says what was asked for, so the team can read it.
-
-Errors: `invalid_input`, `slot_taken`, `out_of_stock`, `too_many_requests`, and `not_allowed_now` while a person has the chat.
 
 ## 5. Owner: requests
 
@@ -803,14 +801,14 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 
 | Tool | Input | `data` |
 |---|---|---|
-| `create_draft` | The whole draft: `customer`, `booking`, `order_items` | A Draft, including `missing`. Also `free_times` when only the time is missing, or when the time isn't free |
-| `check_slots` | `service_id`, `area`, `date` | Up to four working days with every free start time |
+| `create_draft` | The whole draft: `customer`, `booking`, `order_items` | A Draft, including `missing`. Also `free_times` when a visit has no time yet, or when the time isn't free |
+| `check_slots` | `service_id`, `area` (`null` while unknown), `date` | Up to four working days with every free start time |
 | `quote` | `service_ids`, `order_items` | Each price, and the exact `total`. Saves nothing |
 | `search_help` | `query` | The closest approved answers: payment, warranty, delivery, and safe checks at home for a fault |
 | `find_requests` | `reference`, `phone`, both optional | The requests of this chat. For any other, the reference **and** the phone must match |
-| `propose_change` | `reference`, `phone`, `type`, `new_start_at` | A Change to show the customer |
+| `propose_change` | `reference`, `phone`, `type`, `new_start_at` | A Change to show the customer. Without a new time, also the `free_times` |
 | `hand_to_person` | `reason`, `summary` | `state`. The team reads the summary |
-| `reply_to_customer` | `text`, `show`, `suggestions` | Ends the turn. `show` is `nothing`, `times`, `summary`, `details_form` or `change` |
+| `reply_to_customer` | `text`, `show`, `ids`, `suggestions`, `open_question` | Ends the turn. `show` is the live part: `nothing`, `times`, `details_form`, `products`, `services`, `summary`, `booking` or `change`. `ids` says which products or services |
 
 - The AI doesn't search the catalogue: every service and product, with its price and stock, is in its instructions.
 - `create_draft` always sends the whole draft. The server updates the open draft in that chat instead of making another.
@@ -877,4 +875,4 @@ The full tables are in `backend/app/db/models.py`.
 | Assistant | Assistant, and the endpoints of its buttons |
 | Chats | Owner conversations and actions |
 | Schedule | Technicians, availability, FAQs |
-| Backup form | Catalogue, slots, form draft, draft confirm |
+| Booking without the AI (`/form`) | The same as the customer chat, with taps alone |
