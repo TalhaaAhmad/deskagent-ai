@@ -1,6 +1,8 @@
 // Every call to the server. Pages use these functions and never call fetch themselves.
 // The contract is docs/API.md. Endpoints that aren't built yet answer not_found.
 
+import { readLines } from "./lines.js";
+
 export class ApiError extends Error {
   /** code is for the program, message is safe to show, data is the whole response. */
   constructor(status, data) {
@@ -19,22 +21,46 @@ export function goToSignIn({ comeBack = true } = {}) {
   window.location.assign(comeBack ? `/login?next=${here}` : "/login");
 }
 
-async function request(method, path, { body, token } = {}) {
+/** The response itself. A missing connection is an ApiError with status 0. */
+async function call(method, path, { body, token } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["X-Chat-Token"] = token;
 
-  let response;
   try {
-    response = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
+    return await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
   } catch {
     throw new ApiError(0, null);
   }
+}
+
+async function request(method, path, options) {
+  let response = await call(method, path, options);
+  // The website lost its connection to the backend. Reading again is harmless, so try once more.
+  if (method === "GET" && response.status === 500 && !isJson(response)) response = await call(method, path, options);
   if (response.status === 401 && path.startsWith("/owner")) goToSignIn(); // the session ended
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null) throw new ApiError(response.status, data);
   return data;
+}
+
+const isJson = (response) => response.headers.get("Content-Type")?.includes("json") ?? false;
+
+/** Send a message. onStep hears in a few words what the AI is doing, until the reply is ready. */
+async function sendLive(chat, message, onStep) {
+  const response = await call("POST", `/conversations/${chat.id}/messages/live`, { body: message, token: chat.token });
+  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  try {
+    for await (const line of readLines(response.body)) {
+      if (line.reply) return line.reply;
+      if (line.error) throw new ApiError(line.status, line);
+      onStep(line.step);
+    }
+  } catch (problem) {
+    if (problem instanceof ApiError) throw problem;
+  }
+  throw new ApiError(0, null); // the connection ended before the reply
 }
 
 /** Turn { needs: "packing", search: "" } into "?needs=packing". */
@@ -55,7 +81,7 @@ export const customer = {
   health: () => get("/health"),
   startChat: (channel = "web") => post("/conversations", { channel }),
   getChat: (chat, after) => get(`/conversations/${chat.id}${query({ after })}`, { token: chat.token }),
-  sendMessage: (chat, message) => post(`/conversations/${chat.id}/messages`, message, { token: chat.token }),
+  sendMessage: sendLive,
   askForPerson: (chat) => post(`/conversations/${chat.id}/handover`, undefined, { token: chat.token }),
   confirmDraft: (chat, draftId, version) => post(`/drafts/${draftId}/confirm`, { version }, { token: chat.token }),
   confirmChange: (chat, changeId) => post(`/changes/${changeId}/confirm`, undefined, { token: chat.token }),
