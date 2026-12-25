@@ -47,8 +47,22 @@
     { "technician_id": 3, "start_at": "2026-12-26T09:00:00+05:00", "end_at": "2026-12-26T18:00:00+05:00" }
   ],
   "faqs": [
-    { "id": 1, "question": "How can I pay?", "answer": "Cash to the technician or on delivery." },
-    { "id": 2, "question": "Which areas do you cover?", "answer": "Hayatabad, University Town, Saddar and Gulbahar." },
-    { "id": 3, "question": "Is the visit fee charged if I cancel?", "answer": "No, if you cancel before the technician leaves." }
+    { "id": 1, "question": "How can I pay?", "answer": "Cash to the technician after the work, or cash on delivery for an order. There is no online payment yet." },
+    { "id": 2, "question": "Which areas do you cover?", "answer": "Hayatabad, University Town, Saddar and Gulbahar in Peshawar." },
+    { "id": 3, "question": "Is the visit fee charged if I cancel?", "answer": "No, if you cancel before the technician leaves." },
+    { "id": 4, "question": "What are your working hours? Are you open on Sunday?", "answer": "Technicians work Monday to Saturday, 9 am to 6 pm. Sunday is a day off. You can write in this chat at any time." },
+    { "id": 5, "question": "Is there a warranty on the work?", "answer": "The work has a 30 day warranty. If the same fault comes back, the technician returns without a visit fee." },
+    { "id": 6, "question": "What is the visit fee for?", "answer": "It covers the technician's travel and the check of the machine. It is the same for every visit." },
+    { "id": 7, "question": "What is included in an AC service?", "answer": "Cleaning the filters, the indoor and outdoor coils and the drain, and checking the gas pressure and the electrical connections. Gas is not included." },
+    { "id": 8, "question": "How often should an AC be serviced?", "answer": "Once before summer, and once more in the middle of summer if it runs every day." },
+    { "id": 9, "question": "AC is not cooling: what can I check at home?", "answer": "Set the remote to cool mode at 24 to 26 degrees. Clean the filter if it is dusty: slide it out, wash it with water and let it dry. Keep the outdoor unit clear. If it still doesn't cool after an hour, it needs a technician. It is often low gas, a dirty coil or the capacitor." },
+    { "id": 10, "question": "AC is leaking water inside: what can I check?", "answer": "The drain pipe is usually blocked, or the filter is dirty. Switch the AC off and put a towel or bucket under it. An AC service cleans the drain." },
+    { "id": 11, "question": "AC does not turn on: what can I check?", "answer": "Check that the breaker is on, and try new batteries in the remote. If the breaker goes off again, leave it off and book a technician." },
+    { "id": 12, "question": "AC makes a noise: what does it mean?", "answer": "A rattle is often a loose cover or a dirty fan. A loud hum or grinding can be the fan motor. Switch it off if the noise is loud, and book a technician." },
+    { "id": 13, "question": "Geyser is not heating: what can I check?", "answer": "For a gas geyser, check that the gas is on and the pilot flame is lit. Never relight it if you smell gas. For an electric geyser, check the breaker. If it still doesn't heat, it is often the thermostat or the igniter." },
+    { "id": 14, "question": "How do I know which remote fits my AC?", "answer": "Choose the remote of the same brand as the AC. The brand is on the front of the indoor unit." },
+    { "id": 15, "question": "Can the technician bring the part I order?", "answer": "Yes. A part in the same request as a visit comes with the technician, and there is no delivery charge." },
+    { "id": 16, "question": "How long does delivery take?", "answer": "An order without a visit is delivered in 1 to 2 working days, in the areas we cover." },
+    { "id": 17, "question": "Can I return a part?", "answer": "Yes, within 7 days if it is unused and in its box. Electrical cards can't be returned once they are fitted." }
   ]
 }
