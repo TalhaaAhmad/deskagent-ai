@@ -5,54 +5,59 @@ import ItemTable from "@/components/owner/ItemTable";
 import PageHeader from "@/components/owner/PageHeader";
 import RequestForm from "@/components/owner/RequestForm";
 import RequestPanel from "@/components/owner/RequestPanel";
+import Split from "@/components/owner/Split";
+import Tabs from "@/components/owner/Tabs";
 import Button from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
-import KindBadge from "@/components/ui/KindBadge";
+import Dot from "@/components/ui/Dot";
+import Drawing from "@/components/ui/Drawing";
 import SearchField from "@/components/ui/SearchField";
 import { owner, OWNER_CHANGED } from "@/lib/api";
 import { amount, when } from "@/lib/format";
 import { openFirst, useOpenId } from "@/lib/useOpenId";
 
-// The steps of docs/API.md, in the order the owner does them.
-const STEPS = [
-  ["all", "All"],
-  ["assign", "Assign"],
-  ["pack", "Pack"],
-  ["finish", "Going ahead"],
-  ["done", "Finished"],
-];
 const TYPING_PAUSE = 300;
 
-function nextStep({ next_step: step, status, technician }) {
-  if (step === "assign") return <Chip tone="warn">Assign technician</Chip>;
-  if (step === "pack") return <Chip tone="part">Pack order</Chip>;
-  if (step === "finish") return <Chip tone="good">{technician ? `${technician.name} is going` : "Ready"}</Chip>;
-  return <Chip tone="off">{status === "completed" ? "Completed" : "Cancelled"}</Chip>;
+/** The filters, with the server's name for each and how many it counts. */
+const tabs = (counts) => [
+  { key: "", name: "All", count: counts?.all },
+  { key: "you", name: "Needs you", count: counts && counts.assign + counts.pack },
+  { key: "finish", name: "Going ahead", count: counts?.finish },
+  { key: "done", name: "Finished", count: counts?.done },
+];
+
+function status({ next_step: step, status: ended, technician }) {
+  if (step === "assign") return <Dot tone="warn">No technician</Dot>;
+  if (step === "pack") return <Dot tone="warn">To pack</Dot>;
+  if (step === "finish") return <Dot tone="good">{technician ? `${technician.name} is going` : "Ready"}</Dot>;
+  return <Dot tone="idle">{ended === "completed" ? "Finished" : "Cancelled"}</Dot>;
 }
+
+const moment = (item) => (item.start_at ? when(item.start_at) : "Delivery");
 
 const columns = (open) => [
   {
     name: "Request",
     width: "42%",
     cell: (item) => (
-      <button
-        type="button"
-        onClick={() => open(item.id)}
-        className="flex min-h-[46px] w-full items-center gap-3 rounded-lg text-left leading-snug"
-      >
-        <KindBadge kind={item.skill} name={item.summary} />
-        <span className="min-w-0">
-          <strong className="block">{item.summary}</strong>
-          <span className="text-[15px] text-grey">
+      <button type="button" onClick={() => open(item.id)} className="flex w-full items-center gap-3.5 rounded-lg text-left leading-[1.4]">
+        <Drawing skill={item.skill} name={item.summary} size={40} />
+        <span className="min-w-0 flex-1">
+          <strong className="block break-words">{item.summary}</strong>
+          <span className="text-grey">
             {item.customer_name}, {item.reference}
+          </span>
+          {/* On a phone these have no columns of their own. */}
+          <span className="flex flex-wrap justify-between gap-x-3 pt-1 sm:hidden">
+            <span className="text-grey">{moment(item)}</span>
+            {status(item)}
           </span>
         </span>
       </button>
     ),
   },
-  { name: "When", width: "22%", cell: (item) => <span className="whitespace-nowrap">{item.start_at ? when(item.start_at) : "Delivery"}</span> },
-  { name: "Rs", width: "12%", right: true, cell: (item) => amount(item.total) },
-  { name: "Next step", width: "24%", cell: nextStep },
+  { name: "When", width: "23%", from: "sm", cell: (item) => <span className="whitespace-nowrap">{moment(item)}</span> },
+  { name: "Rs", width: "10%", from: "md", right: true, cell: (item) => amount(item.total) },
+  { name: "Status", width: "25%", from: "sm", cell: status },
 ];
 
 export default function RequestsPage() {
@@ -63,10 +68,10 @@ export default function RequestsPage() {
   );
 }
 
-/** ?id=17 opens that request. Without it, the first one opens. */
+/** ?id=17 opens that request. */
 function Requests() {
   const [openId, setOpenId] = useOpenId();
-  const [step, setStep] = useState("all");
+  const [step, setStep] = useState("");
   const [search, setSearch] = useState("");
   const [list, setList] = useState(null);
   const [error, setError] = useState(null);
@@ -75,11 +80,10 @@ function Requests() {
 
   useEffect(() => {
     let current = true;
-    const filters = { step: step === "all" ? "" : step, search: search.trim() };
     const timer = setTimeout(
       () =>
         owner
-          .requests(filters)
+          .requests({ step, search: search.trim() })
           .then((found) => {
             if (!current) return;
             setList(found);
@@ -97,40 +101,42 @@ function Requests() {
 
   const refresh = () => setReload((n) => n + 1);
 
-  if (editing) {
-    const close = () => {
-      setEditing(null);
-      refresh(); // also after Discard: somebody else may have changed it
-    };
-    const saved = () => {
-      window.dispatchEvent(new Event(OWNER_CHANGED)); // it may need a technician again
-      close();
-    };
-    return <RequestForm request={editing} onSaved={saved} onClose={close} />;
+  function open(id) {
+    setEditing(null);
+    setOpenId(id);
+    if (id) window.scrollTo({ top: 0 });
   }
 
-  return (
-    <div className="px-4 pt-7 pb-10 sm:px-9">
-      <PageHeader title="Requests">
-        <SearchField label="Search requests" placeholder="Name, phone or number" value={search} onChange={setSearch} />
-      </PageHeader>
-      <div className="flex flex-wrap gap-2 pb-[18px]">
-        {STEPS.map(([key, name]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === step}
-            onClick={() => setStep(key)}
-            className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold ${
-              key === step ? "bg-brand text-white" : "bg-soft text-brand"
-            }`}
-          >
-            {name}
-            {list && <span className="font-normal">{list.counts[key]}</span>}
-          </button>
-        ))}
-      </div>
+  function closeForm() {
+    setEditing(null);
+    refresh(); // also after Discard: somebody else may have changed it
+  }
 
+  let panel = null;
+  if (openId && editing?.id === openId) {
+    const saved = () => {
+      window.dispatchEvent(new Event(OWNER_CHANGED)); // it may need a technician again
+      closeForm();
+    };
+    panel = <RequestForm key={editing.version} request={editing} onSaved={saved} onClose={closeForm} />;
+  } else if (openId) panel = <RequestPanel key={openId} id={openId} onChange={refresh} onEdit={setEditing} />;
+
+  return (
+    <Split
+      head={
+        <>
+          <PageHeader title="Requests">
+            <SearchField label="Search requests" placeholder="Name, phone or number" value={search} onChange={setSearch} />
+          </PageHeader>
+          <div className="pt-4 pb-[26px]">
+            <Tabs label="Which requests" tabs={tabs(list?.counts)} current={step} onChange={setStep} />
+          </div>
+        </>
+      }
+      panel={panel}
+      back="Requests"
+      onBack={() => open(null)}
+    >
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-4 pb-5">
           <p className="text-danger">{error}</p>
@@ -139,30 +145,23 @@ function Requests() {
       )}
       {!list && !error && <p className="text-grey">Loading the requests</p>}
       {list && (
-        <div className="flex flex-wrap items-start gap-5">
-          <div className="min-w-0 flex-[999_1_540px]">
-            {list.items.length ? (
-              <ItemTable label="Requests" columns={columns(setOpenId)} items={list.items} current={openId} />
-            ) : (
-              <p className="rounded-[18px] border border-line bg-white px-5 py-[26px] text-grey">
-                {list.counts.all
-                  ? "Nothing matches. Try another name or filter."
-                  : "No requests yet. They appear here when a customer presses Confirm."}
-              </p>
-            )}
-            {list.total > list.items.length && (
-              <p className="pt-3 text-grey">
-                Showing the newest {list.items.length} of {list.total}. Search to find older ones.
-              </p>
-            )}
-          </div>
-          {openId && (
-            <div className="min-w-0 flex-[1_1_310px]">
-              <RequestPanel key={openId} id={openId} onChange={refresh} onEdit={setEditing} />
-            </div>
+        <>
+          {list.items.length ? (
+            <ItemTable label="Requests" columns={columns(open)} items={list.items} current={openId} />
+          ) : (
+            <p className="py-5 text-grey">
+              {list.counts.all
+                ? "Nothing matches. Try a name, a phone number or a request number."
+                : "No requests yet. They appear here when a customer confirms."}
+            </p>
           )}
-        </div>
+          {list.total > list.items.length && (
+            <p className="pt-3 text-grey">
+              Showing the newest {list.items.length} of {list.total}. Search to find older ones.
+            </p>
+          )}
+        </>
       )}
-    </div>
+    </Split>
   );
 }
