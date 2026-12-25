@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import times
 from app.config import settings
-from app.db.connection import get_db
+from app.db.connection import get_db, make_engine
 from app.db.models import Base
 from app.db.seed import seed
 from app.main import app
@@ -50,13 +50,12 @@ def alembic_config(database_url):
 @pytest.fixture(scope="session")
 def engine(alembic_config, database_url):
     """The tests empty this database, so ask the server which one answered before anything else."""
-    engine = create_engine(database_url, pool_size=1, max_overflow=4, connect_args={"connect_timeout": 30})
+    engine = make_engine(database_url, pool_size=1, max_overflow=4, connect_args={"connect_timeout": 30})
 
     @event.listens_for(engine, "connect")
     def give_up_after_a_dropped_connection(connection, _):
         """Otherwise it could keep a table locked for the next run."""
         connection.execute("SET idle_in_transaction_session_timeout = '30s'")
-        connection.commit()
 
     try:
         with engine.connect() as connection:
@@ -98,8 +97,7 @@ def clean(engine, reset, monkeypatch):
     monkeypatch.setattr(times, "now", lambda: NOW)
     with engine.connect() as connection:
         with connection.connection.cursor() as cursor:
-            cursor.execute(reset)
-        connection.connection.commit()
+            cursor.execute(f"BEGIN; {reset} COMMIT;")
 
 
 @pytest.fixture

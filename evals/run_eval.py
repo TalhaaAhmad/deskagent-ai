@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app import times  # noqa: E402
 from app.agent import checks, prompts, tools  # noqa: E402
 from app.config import settings  # noqa: E402
+from app.db.connection import make_engine  # noqa: E402
 from app.db.models import Base, Conversation, Product, Request, Service, ToolLog  # noqa: E402
 from app.llm.base import AIUnavailable, LLMReply, ToolCall  # noqa: E402
 from app.services import requests  # noqa: E402
@@ -261,7 +262,7 @@ def prepare(engine_url):
             connection.execute(text(f"CREATE DATABASE {DATABASE}"))
     admin.dispose()
     url = engine_url.set(database=DATABASE)
-    engine = create_engine(url, pool_size=AT_ONCE, max_overflow=2, pool_pre_ping=True, connect_args={"connect_timeout": 30})
+    engine = make_engine(url, pool_size=AT_ONCE, max_overflow=2, connect_args={"connect_timeout": 30})
     with Session(engine) as db:
         name = db.scalar(text("SELECT current_database()"))
         if name != DATABASE:

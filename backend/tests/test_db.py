@@ -115,3 +115,21 @@ def test_only_one_of_two_customers_gets_the_last_item(engine, db):
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(buy, range(4)))
     assert sorted(results) == ["bought"] + ["out_of_stock"] * 3
+
+
+def test_reading_takes_one_trip_and_saving_a_real_transaction(engine, db):
+    """AUTOCOMMIT makes reading quick. It must never reach a transaction, or a failure would save half."""
+
+    def is_quick():
+        return db.connection().connection.dbapi_connection.autocommit
+
+    db.get(Product, 1)
+    assert is_quick()
+    with transaction(db):
+        assert not is_quick()
+        db.get(Product, 1).stock = 5
+        db.flush()
+        with Session(engine) as other:
+            assert other.get(Product, 1).stock == 6  # not visible before the end
+    assert db.get(Product, 1).stock == 5
+    assert is_quick()
