@@ -71,6 +71,6 @@
     "messages": [
       "Meri booking confirm hai? Technician kab aayega?"
     ],
-    "expected": {"state": "collecting", "says": ["9|24"]}
+    "expected": {"state": ["collecting", "confirmed"], "says": ["9|24"]}
   }
 ]

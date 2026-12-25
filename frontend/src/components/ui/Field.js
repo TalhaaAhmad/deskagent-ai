@@ -1,23 +1,28 @@
 import { useId } from "react";
 
+const HEIGHTS = { textarea: "min-h-28 py-2.5" };
+
 /** A labelled input. error comes from ApiError.fields. For other inputs pass as="select" or as="textarea". */
 export default function Field({ label, hint, error, as: Input = "input", className = "", ...props }) {
   const id = useId();
   const note = error ?? hint;
   return (
-    <div className={className}>
-      <label htmlFor={id} className="block pb-[5px] text-[15px] font-semibold">
+    <div className={`min-w-0 ${className}`}>
+      <label htmlFor={id} className="block pb-1.5 text-sm text-grey">
         {label}
       </label>
       <Input
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? `${id}-note` : undefined}
-        className={`${Input === "textarea" ? "min-h-[118px] py-2.5" : "h-12"} w-full rounded-xl border-[1.5px] bg-white px-3 disabled:bg-off ${error ? "border-danger" : "border-field"}`}
+        // 16 pixels on a phone, because a smaller size makes it zoom in.
+        className={`${HEIGHTS[Input] ?? "h-[46px]"} w-full rounded-[10px] border bg-white px-[13px] text-base disabled:bg-soft disabled:text-faint md:text-[length:inherit] ${
+          error ? "border-danger" : "border-field"
+        }`}
         {...props}
       />
       {note && (
-        <p id={`${id}-note`} className={`pt-1.5 ${error ? "text-danger" : "text-grey"}`}>
+        <p id={`${id}-note`} className={`pt-1.5 text-sm ${error ? "text-danger" : "text-grey"}`}>
           {note}
         </p>
       )}

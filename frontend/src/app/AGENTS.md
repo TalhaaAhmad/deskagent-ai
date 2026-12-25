@@ -1,90 +1,57 @@
 # Customer chat: `/`
 
-The customer picks a job or writes in Roman Urdu or English. The AI leads: it asks, advises, and chooses what appears under its message. The customer can tap that or write anything else, and only a button confirms.
+The customer writes in Roman Urdu, Urdu or English, and the AI answers with words **and live parts**: times to choose, an address form, products with stock, the summary to confirm, the booking itself. This is generative UI: the AI picks the part, and the server fills in every name, price, time and stock.
 
-- **Design:** `chat-1-home` to `chat-7-cancel` in `docs/design/`. Unlike the pictures, the message box is always there, and the AI asks for the details in the chat
+- **Design:** `chat.html` and its pictures in `docs/design/`
 - **Contract:** `docs/API.md`, sections 3 and 4
-- **Components:** `src/components/chat/`, one for each step
+- **Components:** `src/components/chat/`. `ChatView.js` holds the page, and each live part has its own file
 
 `layout.js` and `globals.css` here are shared by every page.
 
-## What the page does
+## From the server's answer to the screen
 
-1. On the first visit, start a chat and keep `{ id, token }` in `localStorage`. On later visits, load that chat. If the answer is `not_found`, start a new one.
-2. Show the customer's message at once, then the reply.
-3. Show the step that `state` says. `stepOf` in `page.js` decides:
+`src/lib/thread.js` decides both halves, and has tests:
 
-| `state` | Step | Main button |
+- `threadOf` turns the saved messages into lines: words, what the AI did, finished parts folded into one line, danger, and the booking where the chat last spoke of it.
+- `partOf` says which part is live under them:
+
+| Answer | Live part | File |
 |---|---|---|
-| `collecting`, nothing asked yet | Home: jobs with prices | |
-| `collecting`, and `form` is true | Details form | Aage barhein |
-| `choosing_slot` | Days and times, from `days` | Keep this time |
-| `reviewing` | Summary of the `draft`, with + and - | Confirm |
-| `reviewing_change` | The `change`: a new time, or a cancellation | Waqt badal dein, or keep it |
-| `confirmed` | The `request` with its number | |
-| `handed_over`, or `collecting` | Messages, and the AI's `suggestions` to tap | |
+| `choosing_slot` | Days and times. With a `change`, for the booking that moves | `Times.js` |
+| `collecting` with `form` | Name, phone, area and address | `Details.js` |
+| `collecting` with `products` | Products, price, stock, + and - | `Products.js` |
+| `collecting` with `services` | Services to choose one from | `Services.js` |
+| `reviewing` | The draft and its Confirm button | `Summary.js` |
+| `reviewing_change` | A cancellation, or an exact new time | `Change.js` |
+| `confirmed` | The booking, to move or cancel | `Booking.js` |
+| `handed_over` | A person answers. After danger, first the safety steps | `Help.js` |
 
-A tap sends an `action` with its message: code saves it, and the AI goes on. While the AI works, the page shows what it is doing.
+Before the first message, `Welcome.js` shows the question, four jobs and three questions.
 
-## API
+## Writing and tapping
 
-| When | Function | Send | Get back |
-|---|---|---|---|
-| First visit | `customer.startChat()` | | `id`, `token`, `state`, `messages` |
-| Opening | `customer.catalogue()` | | `services`, `products`, `areas` |
-| Reload | `customer.getChat(chat)` | | The same, with `messages` and `request` |
-| Send | `customer.sendMessage(chat, message, onStep)` | See below | `message`, `state`, `days`, `draft`, `change`, `suggestions`, `form` |
-| Talk to a person | `customer.askForPerson(chat)` | | `message`, `state` |
-| Confirm | `customer.confirmDraft(chat, draft.id, draft.version)` | The `version` on screen | `message`, `state`, `request` |
-| Confirm a change | `customer.confirmChange(chat, change.id)` | | Same as Confirm |
-
-A typed message, then a tapped time:
+- `write(words)` sends words. They appear at once, and the AI answers. `sendMessage` reports what it is doing meanwhile.
+- `tap(words, action)` sends a tap. The part stays until the server has saved it, and then folds into a line. So a mistake is shown in the part, and nothing that was typed is lost.
+- `run(call)` is for the buttons that confirm, move or cancel, and for the team.
 
 ```json
-{ "client_message_id": "a new crypto.randomUUID()", "text": "AC service karwani hai", "action": null }
-```
-
-```json
-{
-  "client_message_id": "another new id",
-  "text": "Kal, 3:00 pm",
-  "action": { "type": "choose_slot", "start_at": "2026-12-24T15:00:00+05:00" }
-}
-```
-
-The reply:
-
-```json
-{
-  "message": { "id": 33, "sender": "ai", "text": "Technician kis waqt aaye?", "created_at": "2026-12-23T13:07:00+05:00" },
-  "state": "choosing_slot",
-  "days": [{ "date": "2026-12-24", "slots": [{ "start_at": "2026-12-24T15:00:00+05:00", "end_at": "2026-12-24T16:30:00+05:00" }] }],
-  "draft": { "id": 17, "missing": ["start_at"] },
-  "change": null,
-  "suggestions": [],
-  "form": false
-}
+{ "client_message_id": "a new crypto.randomUUID()", "text": "Thu 24 Dec, 3:00 pm", "action": { "type": "choose_slot", "start_at": "2026-12-24T15:00:00+05:00" } }
 ```
 
 ## Errors
 
-| Code | Do this |
+| Code | What happens |
 |---|---|
-| `ai_unavailable` | Offer to try again with the **same** `client_message_id`, and link to `/form` |
-| `draft_changed`, `price_changed`, `slot_taken`, `out_of_stock` | Show the message, then update the screen from `error.data.state`, `days` and `draft` |
-| `too_many_requests` | Show the message and keep what the customer typed |
+| `ai_unavailable` | The customer can try again with the **same** `client_message_id`, or go on with the list of jobs, which needs no AI |
+| `draft_changed`, `price_changed`, `slot_taken`, `out_of_stock` | The message is shown, and the screen follows `state`, `days` and `draft` of the error |
+| `invalid_input` | Shown in the part, beside the field |
+| `too_many_requests` | Shown, and what the customer typed stays |
 
 ## Rules
 
 - Only the Confirm button confirms. Typing "haan" is an ordinary message.
-- Show Confirm only when `draft.missing` is empty.
-- `message` is `null` after a handover. Call `getChat(chat, lastMessageId)` every 3 seconds to show a person's replies, and every 10 seconds before that, because a person can take over at any time.
-- **Waqt badlein** and **Cancel** on a confirmed booking send ordinary words. The AI proposes the change, and a button confirms it.
-- `sender` can be `customer`, `ai`, `person` or `system`.
-
-## Done when
-
-- [ ] The chat is still there after a refresh
-- [ ] Pressing Confirm twice makes one request
-- [ ] A taken time shows new times, not a broken page
-- [ ] It works at 390 px wide
+- Never add up a price here. The products part has no total: the summary shows the server's.
+- `message` is `null` after a handover. The page looks for a person's replies every 3 seconds, and every 10 seconds before that, because a person can take over at any time.
+- The danger steps are fixed words in `Help.js`, in Roman Urdu and English. They never wait for the AI.
+- The business name and phone number are in `src/lib/brand.js`. Without a phone number, no button offers to call the team.
+- It works from 320 px wide. Try a phone, a tablet and a computer.

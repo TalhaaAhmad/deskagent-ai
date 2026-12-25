@@ -95,48 +95,70 @@ def _visits(db: Session, begins: datetime, ends: datetime) -> list[Visit]:
     return [Visit(*row) for row in rows]
 
 
-def _diary(db: Session, skill: str, area: str, first: date, days: int) -> Diary:
+def _diaries(db: Session, skill: str, area: str | None, first: date, days: int) -> list[Diary]:
+    """One for this area. Without an area, one for each area we visit."""
     begins, ends = times.day_range(first, days)
-    rows = db.execute(
-        select(Technician.id, Technician.name, Availability)
+    query = (
+        select(Technician, Availability)
         .join(Availability, Availability.technician_id == Technician.id)
-        .where(Technician.active, skill == any_(Technician.skills), area == any_(Technician.areas))
+        .where(Technician.active, skill == any_(Technician.skills))
         .where(Availability.start_at < ends, Availability.end_at > begins)
-    ).all()
-    return Diary({row.id: row.name for row in rows}, [row.Availability for row in rows], _visits(db, begins, ends))
+    )
+    if area:
+        query = query.where(area == any_(Technician.areas))
+    rows, visits = db.execute(query).all(), _visits(db, begins, ends)
+    areas = [area] if area else sorted({name for row in rows for name in row.Technician.areas})
+    return [
+        Diary(
+            {row.Technician.id: row.Technician.name for row in rows if name in row.Technician.areas},
+            [row.Availability for row in rows if name in row.Technician.areas],
+            visits,
+        )
+        for name in areas
+    ]
 
 
-def free_slots(db: Session, service_id: int, area: str, day: date) -> list[dict]:
+def _free_times(diaries: list[Diary], day: date, length: timedelta, step: timedelta | None = None) -> list[dict]:
+    """While the area is unknown: the times that are free in every area, so they still hold when the customer says
+    where they live. On a day without any, those of at least one area. Saving the area checks the time again."""
+    each = [diary.free_times(day, length, step) for diary in diaries]
+    if len(each) <= 1:
+        return each[0] if each else []
+    all_slots = sorted({slot["start_at"]: slot for free in each for slot in free}.values(), key=lambda s: s["start_at"])
+    return [slot for slot in all_slots if all(slot in free for free in each)] or all_slots
+
+
+def free_slots(db: Session, service_id: int, area: str | None, day: date) -> list[dict]:
     """Free times on this day only."""
     service, area = find_service(db, service_id, area)
-    return _diary(db, service.skill, area, day, 1).free_times(day, timedelta(minutes=service.duration_min))
+    return _free_times(_diaries(db, service.skill, area, day, 1), day, timedelta(minutes=service.duration_min))
 
 
-def every_start(db: Session, service_id: int, area: str, day: date | None = None) -> list[dict]:
+def every_start(db: Session, service_id: int, area: str | None, day: date | None = None) -> list[dict]:
     """The same days as next_free_days, and in "starts" also every other time a visit may begin, such as "10:00"."""
     return _free_days(db, service_id, area, day)
 
 
-def next_free_days(db: Session, service_id: int, area: str, day: date | None = None) -> list[dict]:
-    """The first day with free times, from this day on, and the working days after it.
+def next_free_days(db: Session, service_id: int, area: str | None, day: date | None = None) -> list[dict]:
+    """The first day with free times, from this day on, and the working days after it. area may still be unknown.
 
     A later day can have no free times left. Its slots are then empty.
     """
     return [{"date": found["date"], "slots": found["slots"]} for found in _free_days(db, service_id, area, day)]
 
 
-def _free_days(db: Session, service_id: int, area: str, day: date | None) -> list[dict]:
+def _free_days(db: Session, service_id: int, area: str | None, day: date | None) -> list[dict]:
     service, area = find_service(db, service_id, area)
     today = times.now().date()
     first = min(max(day or today, today), today + FURTHEST_DAY)
-    diary = _diary(db, service.skill, area, first, LOOK_AHEAD_DAYS)
+    diaries = _diaries(db, service.skill, area, first, LOOK_AHEAD_DAYS)
     found = []
     for n in range(LOOK_AHEAD_DAYS):
         current = first + timedelta(days=n)
         length = timedelta(minutes=service.duration_min)
-        slots = diary.free_times(current, length)
-        if slots or (found and diary.is_working_day(current)):
-            starts = [slot["start_at"][11:16] for slot in diary.free_times(current, length, HALF_HOUR)]
+        slots = _free_times(diaries, current, length)
+        if slots or (found and any(diary.is_working_day(current) for diary in diaries)):
+            starts = [slot["start_at"][11:16] for slot in _free_times(diaries, current, length, HALF_HOUR)]
             found.append({"date": current.isoformat(), "slots": slots, "starts": starts})
         if len(found) == DAYS_SHOWN:
             break
@@ -144,13 +166,14 @@ def _free_days(db: Session, service_id: int, area: str, day: date | None) -> lis
 
 
 def check_free(
-    db: Session, skill: str, area: str, start: datetime, end: datetime, ignore_request: int | None = None
+    db: Session, skill: str, area: str | None, start: datetime, end: datetime, ignore_request: int | None = None
 ) -> None:
     """Raises slot_taken when the visit doesn't fit. ignore_request: the visit that would move."""
     first = start.astimezone(times.now().tzinfo).date()
-    diary = _diary(db, skill, area, first, 1)
-    diary.visits = [visit for visit in diary.visits if visit.request_id != ignore_request]
-    if not diary.has_room(start, end):
+    diaries = _diaries(db, skill, area, first, 1)
+    for diary in diaries:
+        diary.visits = [visit for visit in diary.visits if visit.request_id != ignore_request]
+    if not any(diary.has_room(start, end) for diary in diaries):
         raise ApiError("slot_taken", "Ye waqt ab available nahi hai. Dusra waqt chun lein.")
 
 

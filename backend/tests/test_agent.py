@@ -55,8 +55,8 @@ class Script:
         return LLMReply(tool_calls=[ToolCall(str(n), name, args) for n, (name, args) in enumerate(reply.items())])
 
 
-def say(text, show="nothing", *suggestions):
-    return {"reply_to_customer": {"text": text, "show": show, "suggestions": list(suggestions)}}
+def say(text, show="nothing", *suggestions, **more):
+    return {"reply_to_customer": {"text": text, "show": show, "suggestions": list(suggestions), **more}}
 
 
 def ask(db, llm, *said, known=(), facts=()):
@@ -148,7 +148,7 @@ def test_the_ai_can_ask_before_it_happens(db, question):
     assert ask(db, Script(say(question)), "hmm")[0] == question
 
 
-@pytest.mark.parametrize("show", ["summary", "times", "details_form", "change"])
+@pytest.mark.parametrize("show", ["summary", "times", "details_form", "change", "products", "services", "booking"])
 def test_the_ai_cannot_show_what_is_not_there(db, show):
     llm = Script(say("Dekhein.", show), say("Aap ko kya chahiye?"))
     assert ask(db, llm, "hi")[0] == "Aap ko kya chahiye?"
@@ -164,12 +164,13 @@ def test_the_ai_hears_every_free_time_not_only_the_buttons(db):
     assert [slot["start_at"] for slot in chat.days[0]["slots"]][:2] == [at(9, day=26), at(10, 30, day=26)]
 
 
-def test_a_draft_that_needs_only_a_time_brings_the_free_times(db):
+def test_a_draft_without_a_time_brings_the_free_times(db):
     said = "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000"
     ready = use(db, "create_draft", draft_for(), said)["data"]
     assert ready["free_times"][0]["free_starts"][0] == "13:30"
     assert "free_times" not in use(db, "create_draft", draft_for(at(15)), said)["data"]
-    assert "free_times" not in use(db, "create_draft", draft_for(phone=None), said)["data"]
+    first = use(db, "create_draft", {"booking": {"service_id": 1}}, "AC service")["data"]  # before any address
+    assert first["free_times"][0]["free_starts"] and "address" in first["missing"]
 
 
 def test_a_taken_time_saves_the_rest_and_brings_the_free_ones(db):
@@ -178,6 +179,11 @@ def test_a_taken_time_saves_the_rest_and_brings_the_free_ones(db):
     result, _ = tools.KIT.run(db, chat, "create_draft", draft_for(at(17)))  # too late in the day
     assert result["error"]["code"] == "slot_taken" and result["data"]["free_times"][0]["date"] == "2026-12-24"
     assert chat.draft["missing"] == ["start_at"] and chat.draft["customer"]["name"] == "Ahmed"
+
+
+def test_a_reply_never_has_hindi_letters(db):
+    assert ask(db, Script(say("Button dab\u093e dein.")), "ok")[0] == "Button daba dein."
+    assert ask(db, Script(say("\u0920\u0940\u0915 hai."), say("Theek hai.")), "ok")[0] == "Theek hai."
 
 
 def test_no_tool_confirms_or_accepts_a_price():

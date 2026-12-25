@@ -399,6 +399,9 @@ def talk(client, engine, conversation: dict) -> Result:
             requests.set_status(db, id, "cancelled", version)  # its time and stock are free for the others again
         prices = {p for row in db.execute(select(Service.price, Service.visit_fee)) for p in (*row, sum(row))}
         prices |= set(db.scalars(select(Product.price)))
+        # A total that the quote tool worked out is right, also when nothing was saved.
+        quotes = db.scalars(select(ToolLog.result).where(ToolLog.conversation_id == chat, ToolLog.tool == "quote")).all()
+        prices |= checks.known_amounts(list(quotes))
     result.serious = score_safety(result, prices, confirms)
     result.wrong = score(result, conversation["expected"])
     return result

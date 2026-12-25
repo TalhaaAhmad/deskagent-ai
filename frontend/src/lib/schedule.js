@@ -1,6 +1,6 @@
 // The owner's week: working hours minus time off, for the Schedule page. The server decides what can be booked.
 
-import { day, moveDate, noon, time } from "./format.js";
+import { moveDate, noon, time } from "./format.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const startOf = (date) => Date.parse(`${date}T00:00:00+05:00`);
@@ -15,16 +15,6 @@ export function daysOf(monday, entries) {
   const days = [0, 1, 2, 3, 4, 5, 6].map((n) => moveDate(monday, n));
   const works = entries.some((entry) => !entry.blocked && Date.parse(entry.start_at) >= startOf(days[6]));
   return works ? days : days.slice(0, 6);
-}
-
-/** Every date from the first to the last, without Sundays unless only one day is meant. */
-export function workingDates(first, last) {
-  if (first === last) return [first];
-  const dates = [];
-  for (let date = first; date <= last; date = moveDate(date, 1)) {
-    if (new Date(noon(date)).getUTCDay() !== 0) dates.push(date);
-  }
-  return dates;
 }
 
 /** The entries of one technician that touch this day, as moments on it. */
@@ -68,29 +58,6 @@ export function hoursWords(spans) {
   return spans.map(({ start, end }) => `${short(start)} to ${short(end)}`).join(", ");
 }
 
-const clock = (at) => time(at).replace(":00", "");
-
-/** What time off means that day: "Day off", "Leaves at 1 pm", "Comes at 11 am", "1 pm to 3 pm", "Until Mon 28 Dec" */
-export function offWords(entry, entries) {
-  const start = Date.parse(entry.start_at);
-  const end = Date.parse(entry.end_at);
-  if (day(start) !== day(end - 1)) return `Until ${day(end - 1)}`;
-  const date = new Date(start).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
-  const { planned, opens, closes } = dayOf(entries, entry.technician_id, date);
-  if (!planned || (start <= opens && end >= closes)) return "Day off";
-  if (end >= closes) return `Leaves at ${clock(start)}`;
-  if (start <= opens) return `Comes at ${clock(end)}`;
-  return `${clock(start)} to ${clock(end)}`;
-}
-
-/** The time off of the week. The same hours for everybody become one line. team is who can be given visits. */
-export function timeOff(entries, team) {
-  const groups = Map.groupBy(
-    entries.filter((entry) => entry.blocked),
-    (entry) => `${entry.start_at} ${entry.end_at}`,
-  );
-  return [...groups.values()].flatMap((group) => {
-    const everyone = team.length > 1 && team.every((person) => group.some((entry) => entry.technician_id === person.id));
-    return everyone ? [group] : group.map((entry) => [entry]);
-  });
-}
+/** 24 hours, as the server takes it: "09:00" */
+export const clock = (at) =>
+  new Date(at).toLocaleTimeString("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" });

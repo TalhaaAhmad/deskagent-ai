@@ -180,6 +180,7 @@ def test_the_list_can_be_filtered_and_searched(db):
     assert ids() == [order["id"], both["id"]]
     assert ids(step="assign") == [both["id"]]
     assert ids(step="pack") == [order["id"]]
+    assert set(ids(step="you")) == {both["id"], order["id"]}  # everything that waits for the owner
     assert ids(search="nad") == ids(search="0311 1111") == ids(search=order["reference"]) == [order["id"]]
     assert ids(search="%") == ids(step="done") == []
     assert requests.list_requests(db)["items"][0]["summary"] == "AC filter x2"

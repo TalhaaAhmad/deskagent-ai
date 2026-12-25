@@ -4,22 +4,49 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
+import Logo from "@/components/ui/Logo";
 import { auth, goToSignIn, owner, OWNER_CHANGED } from "@/lib/api";
+import { BUSINESS } from "@/lib/brand";
 
 const COUNT_EVERY = 15000; // so a dangerous chat is noticed on any page
 
 const PAGES = [
-  ["/owner", "Today", "home"],
-  ["/owner/assistant", "Assistant", "spark"],
+  ["/owner", "Home", "home"],
   ["/owner/requests", "Requests", "list"],
   ["/owner/chats", "Chats", "chat"],
   ["/owner/catalogue", "Catalogue", "tag"],
   ["/owner/schedule", "Schedule", "calendar"],
 ];
 
+export function SignOut({ className = "", labelClass = "" }) {
+  const [failed, setFailed] = useState(false);
+  const words = failed ? "Sign out failed. Try again" : "Sign out";
+
+  async function signOut() {
+    try {
+      await auth.logout();
+      goToSignIn({ comeBack: false });
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      title={words}
+      onClick={signOut}
+      className={`flex min-h-[42px] items-center gap-[11px] rounded-[10px] text-left text-grey ${className}`}
+    >
+      <Icon name="leave" size={19} />
+      <span className={labelClass}>{words}</span>
+    </button>
+  );
+}
+
+/** Beside the page on a computer, only icons on a tablet, and a bar at the bottom of a phone. */
 export default function OwnerNav() {
   const path = usePathname();
-  const [failed, setFailed] = useState(false); // signing out
   const [waiting, setWaiting] = useState({}); // how many need the owner, for each page
 
   useEffect(() => {
@@ -42,57 +69,63 @@ export default function OwnerNav() {
     };
   }, [path]);
 
-  async function signOut() {
-    try {
-      await auth.logout();
-      goToSignIn({ comeBack: false });
-    } catch {
-      setFailed(true);
-    }
-  }
-
+  const counted = PAGES.map(([href, name, icon]) => ({ href, name, icon, here: path === href, waits: waiting[name] ?? 0 }));
   return (
-    <header className="flex flex-[1_1_212px] flex-col gap-[22px] bg-side px-4 py-[22px] text-white">
-      <div className="flex items-center gap-3 px-1.5 text-[21px] font-extrabold">
-        <span className="grid size-10 place-items-center rounded-[13px] bg-white text-brand">
-          <Icon name="chat" size={24} />
-        </span>
-        DeskAgent
-      </div>
-      <nav aria-label="Main" className="flex flex-wrap gap-1.5">
-        {PAGES.map(([href, name, icon]) => {
-          const here = path === href;
-          return (
+    <>
+      <header className="sticky top-0 hidden h-dvh flex-none flex-col gap-0.5 overflow-y-auto border-r border-line bg-side px-3 py-[22px] md:flex lg:w-56 lg:px-3.5">
+        <p className="flex items-center gap-2.5 px-2.5 pb-5 text-[17px] font-medium tracking-[-0.02em]">
+          <Logo />
+          <span className="sr-only lg:not-sr-only">{BUSINESS}</span>
+        </p>
+        <nav aria-label="Main" className="flex flex-col gap-0.5">
+          {counted.map(({ href, name, icon, here, waits }) => (
             <Link
               key={href}
               href={href}
+              title={name}
               aria-current={here ? "page" : undefined}
-              className={`flex min-h-12 flex-[1_1_150px] items-center gap-3 rounded-xl px-3.5 font-semibold ${
-                here ? "bg-white text-brand" : "text-side-ink"
+              className={`relative flex min-h-[42px] items-center justify-center gap-[11px] rounded-[10px] px-3 lg:justify-start ${
+                here ? "bg-here font-medium text-ink" : "text-text"
               }`}
             >
-              <Icon name={icon} />
-              {name}
-              {waiting[name] > 0 && (
-                <span
-                  className={`ml-auto min-w-6 rounded-xl px-1.5 py-0.5 text-center text-sm ${here ? "bg-soft" : "bg-side-count text-white"}`}
-                >
-                  {waiting[name]}
+              <Icon name={icon} size={19} />
+              <span className="sr-only flex-1 lg:not-sr-only">{name}</span>
+              {waits > 0 && (
+                <span className="absolute top-1 right-1.5 text-xs font-normal text-grey tabular-nums lg:static lg:text-[length:inherit]">
+                  {waits}
                   <span className="sr-only"> waiting</span>
                 </span>
               )}
             </Link>
-          );
-        })}
-      </nav>
-      <button
-        type="button"
-        onClick={signOut}
-        className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-left text-side-ink"
+          ))}
+        </nav>
+        <SignOut className="mt-[18px] justify-center px-3 lg:justify-start" labelClass="sr-only lg:not-sr-only" />
+      </header>
+
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white px-2 pt-1.5 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden"
       >
-        <Icon name="leave" />
-        {failed ? "Sign out failed. Try again" : "Sign out"}
-      </button>
-    </header>
+        {counted.map(({ href, name, icon, here, waits }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={here ? "page" : undefined}
+            className={`relative flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-[13px] ${
+              here ? "font-medium text-ink" : "text-grey"
+            }`}
+          >
+            <Icon name={icon} size={22} />
+            {name}
+            {waits > 0 && (
+              <span className="absolute top-1 left-1/2 ml-3 min-w-[18px] rounded-full bg-ink px-1 text-center text-[11px] leading-[18px] font-medium text-white tabular-nums">
+                {waits}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 }

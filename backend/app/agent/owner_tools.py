@@ -16,7 +16,7 @@ from app import times
 from app.agent import checks
 from app.agent.kit import Input, Kit
 from app.errors import ApiError
-from app.services import figures, inbox, requests, slots, today
+from app.services import catalogue, figures, inbox, reference, requests, slots, today
 
 LAST_MESSAGES = 30
 MAX_DAYS = 366
@@ -28,6 +28,7 @@ class Desk:
 
     id: None = None  # no customer's chat, for the tool log
     actions: list[dict] = field(default_factory=list)  # prepared for the owner
+    known: reference.Reference | None = None  # the catalogue, for the products it shows
 
 
 class GetDay(Input):
@@ -69,9 +70,10 @@ class GetFigures(Input):
 
 
 class Action(Input):
-    type: Literal["assign", "pack", "complete", "cancel", "reply"]
+    type: Literal["assign", "move", "pack", "complete", "cancel", "reply"]
     request_id: int | None = Field(None, description="For all except reply. The id, not the number the customer knows")
     technician_id: int | None = Field(None, description="For assign")
+    new_start_at: str | None = Field(None, description="For move, such as 2026-12-24T16:30:00+05:00")
     conversation_id: int | None = Field(None, description="For reply")
     text: str | None = Field(None, max_length=1000, description="For reply: the message, in the customer's language")
 
@@ -84,9 +86,14 @@ you prepared before in this turn. A reply also takes the chat over from the cust
 
 
 class ReplyToOwner(Input):
-    """Your answer to the owner. Ends your turn. Prepared actions appear under it as buttons."""
+    """Your answer to the owner, and what they see under it. Ends your turn. Prepared actions appear there as buttons."""
 
     text: str = Field(min_length=1, max_length=2000)
+    show: Literal["nothing", "team", "orders", "stock", "requests", "figures"] = "nothing"
+    day: date | None = Field(None, description="For team: which day")
+    first: date | None = Field(None, description="For figures")
+    last: date | None = Field(None, description="For figures")
+    ids: list[int] = Field([], max_length=20, description="For stock: product ids. For requests: request ids")
     suggestions: list[str] = Field([], description="Up to three short things the owner may want to ask next")
 
 
@@ -157,7 +164,7 @@ def _prepare_actions(db: Session, desk: Desk, args: PrepareActions) -> dict:
     assigning = [rows[a.request_id] for a in args.actions if a.type == "assign" and a.request_id in rows]
     free = slots.free_for(db, [_wanted(row) for row in assigning if row["start_at"]])
     prepared = [
-        _reply_action(db, action) if action.type == "reply" else _request_action(action, rows, free)
+        _reply_action(db, action) if action.type == "reply" else _request_action(db, action, rows, free)
         for action in args.actions
     ]
     _refuse_overlaps(prepared)
@@ -165,15 +172,17 @@ def _prepare_actions(db: Session, desk: Desk, args: PrepareActions) -> dict:
     return {"prepared": [{key: action[key] for key in ("type", "title", "detail")} for action in prepared]}
 
 
-def _request_action(action: Action, rows: dict[int, dict], free: dict[int, list[dict]]) -> dict:
+def _request_action(db: Session, action: Action, rows: dict[int, dict], free: dict[int, list[dict]]) -> dict:
     row = rows.get(action.request_id)
     if row is None:
         raise ApiError("not_found", f"There is no request with the id {action.request_id}.")
     number = f"Request {row['reference']}"
     if row["status"] != "confirmed":
         raise ApiError("not_allowed_now", f"{number} is already {row['status']}.")
-    technician = None
-    if action.type == "assign":
+    technician, new_start = None, None
+    if action.type == "move":
+        new_start, technician = _new_time(db, row, action.new_start_at, number)
+    elif action.type == "assign":
         if not row["start_at"]:
             raise ApiError("not_allowed_now", f"{number} has no visit.")
         can = free[row["id"]]
@@ -196,9 +205,30 @@ def _request_action(action: Action, rows: dict[int, dict], free: dict[int, list[
         "text": None,
         "title": f"{row['customer_name']}, {number}",
         "detail": row["summary"],
+        "skill": row["skill"],
+        "area": row["area"],
         "start_at": row["start_at"],
         "end_at": row["end_at"],
+        "new_start_at": new_start,
+        "before": row["technician"] if action.type == "move" else None,
     }
+
+
+def _new_time(db: Session, row: dict, wanted: str | None, number: str) -> tuple[str, dict | None]:
+    """The new time, and the technician when they are still free then. Raises when nobody can come."""
+    if not row["start_at"]:
+        raise ApiError("not_allowed_now", f"{number} has no visit to move.")
+    start = requests.clean_start(wanted)
+    if start is None:
+        raise ApiError("invalid_input", "new_start_at is missing.")
+    if times.to_api(start) == row["start_at"]:
+        raise ApiError("not_allowed_now", f"{number} is at this time already.")
+    try:
+        end = requests.check_new_time(db, row["id"], start)
+    except ApiError as problem:
+        raise ApiError(problem.code, f"Nobody is free for {number} at this time. Look at the day and choose another.") from problem
+    able = slots.free_for(db, [slots.Wanted(row["id"], row["skill"], row["area"], start, end)])[row["id"]]
+    return times.to_api(start), row["technician"] if row["technician"] in able else None
 
 
 def _reply_action(db: Session, action: Action) -> dict:
@@ -231,10 +261,42 @@ def _refuse_overlaps(prepared: list[dict]) -> None:
 
 
 DID_IT = re.compile(
-    r"\bI(?:'ve|’ve| have|'m| just)?\s+(?:already\s+)?(assigned|packed|cancell?ed|completed|sent|replied|booked|marked)\b"
+    r"\bI(?:'ve|’ve| have|'m| just)?\s+(?:already\s+)?(assigned|moved|packed|cancell?ed|completed|sent|replied|booked|marked)\b"
     r"|\bmain ?ne\b.{0,60}\b(assign|pack|cancel|complete|bhej)\w*\s+(kar\s+)?di\w*",
     re.IGNORECASE,
 )
+
+
+def _cannot_show(desk: Desk, reply: ReplyToOwner) -> str | None:
+    if reply.show == "team" and not reply.day:
+        return "Say in day which day to show."
+    if reply.show == "figures" and not (reply.first and reply.last and 0 <= (reply.last - reply.first).days < MAX_DAYS):
+        return "Give first and last for the figures."
+    if reply.show == "requests" and not reply.ids:
+        return "Put the ids of the requests in ids."
+    if reply.show == "stock":
+        known = {product["id"] for product in desk.known.products} if desk.known else set()
+        if not reply.ids or not set(reply.ids) <= known:
+            return "Put the ids of products from the catalogue in ids."
+    return None
+
+
+def card(db: Session, reply: ReplyToOwner) -> dict | None:
+    """The AI chose what to show. Everything in it comes from the database."""
+    if reply.show == "team":
+        return {"type": "team", "team": today.team(db, reply.day)}
+    if reply.show == "orders":
+        return {"type": "orders", "orders": today.get(db)["orders_to_pack"]}
+    if reply.show == "stock":
+        return {"type": "stock", "stock": catalogue.products_by_id(db, reply.ids)}
+    if reply.show == "requests":
+        rows = requests.by_ids(db, set(reply.ids))
+        return {"type": "requests", "requests": [rows[id] for id in dict.fromkeys(reply.ids) if id in rows]}
+    if reply.show == "figures":
+        found = figures.between(db, reply.first, reply.last)
+        named = {"first": found["from"], "last": found["to"], "completed": found["of_which_completed"]}
+        return {"type": "figures", "figures": {**found, **named}}
+    return None
 
 
 def _check(desk: Desk, reply: ReplyToOwner, allowed: set[int]) -> list[str]:
@@ -243,6 +305,8 @@ def _check(desk: Desk, reply: ReplyToOwner, allowed: set[int]) -> list[str]:
     problems = checks.reply_problems(reply.text, allowed, facts)
     if DID_IT.search(reply.text):
         problems.append("You did nothing yet. You only prepared it. The owner's button does it.")
+    if cannot := _cannot_show(desk, reply):
+        problems.append(cannot)
     return problems
 
 

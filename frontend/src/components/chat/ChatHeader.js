@@ -1,38 +1,27 @@
+import IconButton from "@/components/ui/IconButton";
 import Icon from "@/components/ui/Icon";
+import Logo from "@/components/ui/Logo";
+import { BUSINESS } from "@/lib/brand";
 
-/** onBack is left out on the first screen and while a person has the chat. note replaces the line under the name. */
-export default function ChatHeader({ home, withPerson, note, busy, onBack, onPerson }) {
+/** onNew starts a new chat, and is left out while there is nothing to leave. */
+export default function ChatHeader({ withPerson, busy, onNew, onPerson }) {
   return (
-    <header className="flex items-center gap-2.5 border-b border-line bg-white px-4 py-3">
-      {home && (
-        <span className="grid size-[42px] place-items-center rounded-[14px] bg-brand text-white">
-          <Icon name="home" />
-        </span>
-      )}
-      {onBack && (
-        <button
-          type="button"
-          aria-label="Wapas"
-          disabled={busy}
-          onClick={onBack}
-          className="-ml-2.5 grid size-11 place-items-center rounded-xl disabled:opacity-60"
-        >
-          <Icon name="back" size={24} />
-        </button>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[17px] font-bold">AC and home services</p>
-        <p className="text-sm text-grey">{note ?? (withPerson ? "Hamari team" : "AI assistant")}</p>
-      </div>
+    <header className="flex items-center gap-2.5 py-2.5 pr-3 pl-5 lg:px-7 lg:py-4">
+      <Logo />
+      <span className="min-w-0 flex-1 truncate text-[17px] font-medium tracking-[-0.02em]">
+        {BUSINESS}
+        {withPerson && <span className="text-[15px] font-normal text-grey"> · Hamari team</span>}
+      </span>
+      {onNew && <IconButton icon="write" size={20} label="Nayi baat shuru karein" disabled={busy} onClick={onNew} />}
       <button
         type="button"
         aria-label="Team se baat karein"
         disabled={busy || withPerson}
         onClick={onPerson}
-        className="flex min-h-11 items-center gap-[7px] rounded-xl bg-soft px-[13px] font-semibold text-brand disabled:opacity-60"
+        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-grey disabled:opacity-40 lg:px-3"
       >
-        <Icon name="person" size={20} />
-        Team
+        <Icon name="person" size={21} />
+        <span className="hidden lg:inline">Team se baat karein</span>
       </button>
     </header>
   );

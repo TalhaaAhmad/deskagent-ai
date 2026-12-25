@@ -1,141 +1,137 @@
+import Link from "next/link";
 import { useState } from "react";
-import Button from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
 import { nameOf } from "@/components/owner/ChatList";
-import { daysAway, time, when } from "@/lib/format";
+import AskBox from "@/components/ui/AskBox";
+import Button, { ButtonLink } from "@/components/ui/Button";
+import Drawing from "@/components/ui/Drawing";
+import Icon from "@/components/ui/Icon";
+import IconButton from "@/components/ui/IconButton";
+import Pill from "@/components/ui/Pill";
+import { daysAway, phone, time, when } from "@/lib/format";
+import { ownerThread } from "@/lib/ownerThread";
 
 const REASONS = {
-  danger: "Possible danger",
+  danger: "It may be dangerous",
   customer_asked: "The customer asked for a person",
-  unclear: "The AI didn't understand",
+  unclear: "It didn’t understand",
   unusual_request: "An unusual request",
 };
-const QUICK = ["Technician 30 minute mein aa raha hai", "Kya dhuan nazar aa raha hai?", "Main aap ko call kar raha hoon"];
-const SENDERS = { ai: "AI", system: "AI", person: "You" };
-const MAX_LENGTH = 1000;
+const READY = {
+  danger: ["Kya sab mehfooz hain?", "Technician aaj hi bhej rahe hain", "Hum abhi call karte hain"],
+  other: ["Ek minute, dekh kar batate hain", "Hum abhi call karte hain"],
+};
 
-function bar({ status, handover_reason: reason }) {
-  if (status === "person") return ["bg-good text-good-ink", "You are replying", "AI is paused"];
-  if (status === "waiting") {
-    const colours = reason === "danger" ? "bg-danger text-white" : "bg-electrical text-electrical-ink";
-    return [colours, REASONS[reason] ?? "Needs a person", "AI is paused"];
-  }
-  if (status === "finished") return ["bg-soft text-brand", "Booking made", "The AI answers if the customer writes again"];
-  return ["bg-soft text-brand", "AI is replying", "You can take over at any time"];
-}
+const moment = (at) => (daysAway(at) === 0 ? time(at) : when(at));
 
-/** One chat. onSend returns a promise that is true when the reply was sent. */
-export default function ChatThread({ chat, busy, error, onTakeOver, onGiveBack, onSend }) {
+/** One chat. Sending takes it over from the AI. onSend returns a promise that is true when the reply was sent. */
+export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGiveBack, onSend }) {
   const [text, setText] = useState("");
-  const [colours, title, note] = bar(chat);
-  const mine = chat.status === "person";
+  const { customer, handover_reason: reason, status } = chat;
+  const mine = status === "person";
   const name = nameOf(chat);
+  const ready = mine || status === "waiting" ? READY[reason === "danger" ? "danger" : "other"] : [];
 
-  async function submit(event) {
-    event.preventDefault();
-    const words = text.trim();
-    if (words && !busy && (await onSend(words))) setText("");
+  async function send(words) {
+    if (await onSend(words)) setText("");
   }
 
   return (
-    <section aria-label={`Chat with ${name}`} className="flex min-w-0 flex-[999_1_460px] flex-col bg-thread">
-      <div className={`flex flex-wrap items-center gap-3 px-[18px] py-3.5 ${colours}`}>
-        <Icon name={chat.status === "waiting" ? "warning" : "chat"} />
-        <div className="flex-[1_1_200px] leading-snug">
-          <strong>{title}</strong>
-          <p className="text-[15px]">{note}</p>
+    <section aria-label={`Chat with ${name}`} className="flex h-full min-w-0 flex-1 flex-col">
+      <header className="flex items-center gap-2 border-b border-line py-3 pr-5 pl-2 md:py-[18px] lg:gap-2.5 lg:px-7">
+        <IconButton icon="back" label="All chats" onClick={onBack} className="text-ink lg:hidden" />
+        <div className="min-w-0 flex-1 leading-[1.35]">
+          <h2 className="truncate text-lg font-medium tracking-[-0.02em]">{name}</h2>
+          <p className="truncate text-grey">
+            {customer.address && <span className="hidden sm:inline">{customer.address}, </span>}
+            {[customer.area, customer.phone && phone(customer.phone)].filter(Boolean).join(", ") || "No phone number yet"}
+          </p>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={mine ? onGiveBack : onTakeOver}
-          className="min-h-[46px] rounded-xl bg-white px-[18px] font-semibold text-brand disabled:opacity-60"
-        >
+        {customer.phone && (
+          <ButtonLink href={`tel:${customer.phone}`} aria-label={`Call ${name}`} title={`Call ${name}`} className="w-[46px] flex-none !px-0">
+            <Icon name="phone" size={18} />
+          </ButtonLink>
+        )}
+        <Button look={mine ? "line" : "fill"} disabled={busy} onClick={mine ? onGiveBack : onTakeOver} className="flex-none">
           {mine ? "Give back to AI" : "Take over"}
-        </button>
-      </div>
-
-      {chat.handover_summary && (
-        <p className="border-b border-line bg-white px-[18px] py-3 break-words">
-          <strong>What the AI says: </strong>
-          {chat.handover_summary}
-        </p>
-      )}
+        </Button>
+      </header>
 
       {/* Reversed, so the newest message stays in view without any script. */}
-      <div className="flex h-[min(520px,60dvh)] flex-col-reverse overflow-y-auto">
-        <div role="log" aria-label="Messages" className="mb-auto flex flex-col gap-3 px-[18px] py-[22px]">
-          {chat.messages.map((message, i) => (
-            <Bubble key={message.id} message={message} last={chat.messages[i + 1]?.sender !== message.sender} />
-          ))}
+      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-width:thin]">
+        <div role="log" aria-label="Messages" className="mb-auto flex flex-col gap-3 px-5 py-6 lg:px-7">
+          {ownerThread(chat).map(({ key, kind, message, request }) => {
+            if (kind === "request") return <Request key={key} request={request} />;
+            if (kind === "message") return <Words key={key} message={message} />;
+            return (
+              <div key={key} className={`self-center py-1 text-center text-sm text-balance ${reason === "danger" ? "text-danger" : "text-grey"}`}>
+                <p>The AI stopped at {moment(chat.waiting_since)} and called you</p>
+                {/* The words that sounded dangerous are right above. */}
+                <p>{(reason !== "danger" && chat.handover_summary) || REASONS[reason]}</p>
+              </div>
+            );
+          })}
+          {mine && <p className="self-center py-1 text-center text-sm text-grey">You are replying now. The AI stays silent.</p>}
         </div>
       </div>
 
-      <div className="border-t border-line bg-white px-[18px] py-3.5">
+      <div className="px-5 pb-4 lg:px-7 lg:pb-6">
         {error && (
           <p role="alert" className="pb-3 text-danger">
             {error}
           </p>
         )}
-        {mine ? (
-          <>
-            <div className="flex flex-wrap gap-2 pb-3">
-              {QUICK.map((words) => (
-                <button
-                  key={words}
-                  type="button"
-                  onClick={() => setText(words)}
-                  className="min-h-11 rounded-full bg-soft px-3.5 text-left font-medium text-brand"
-                >
-                  {words}
-                </button>
-              ))}
-            </div>
-            <form onSubmit={submit} className="flex gap-2.5">
-              <input
-                aria-label={`Reply to ${name}`}
-                placeholder={`Reply to ${name}`}
-                autoComplete="off"
-                maxLength={MAX_LENGTH}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                className="h-[50px] min-w-0 flex-1 rounded-[14px] border-[1.5px] border-field bg-white px-4"
-              />
-              <Button look="fill" type="submit" disabled={busy || !text.trim()} className="min-h-[50px]">
-                <Icon name="send" size={20} />
-                Send
-              </Button>
-            </form>
-          </>
-        ) : (
-          <p className="py-1 text-grey">
-            {chat.status === "waiting"
-              ? "Take over to reply. The AI stays silent until you do."
-              : "Take over to reply. The AI is silent while you do."}
-          </p>
+        {ready.length > 0 && (
+          <div role="group" aria-label="Ready replies" className="no-bar -mx-5 flex gap-2 overflow-x-auto px-5 pt-px pb-3 lg:mx-0 lg:flex-wrap lg:px-0">
+            {ready.map((words) => (
+              <Pill key={words} onClick={() => setText(words)}>
+                {words}
+              </Pill>
+            ))}
+          </div>
         )}
+        <AskBox
+          label={`Reply to ${name}`}
+          sendLabel="Send"
+          placeholder={mine ? `Reply to ${name}` : "Write here to take over"}
+          value={text}
+          busy={busy}
+          onChange={setText}
+          onSend={send}
+        />
       </div>
     </section>
   );
 }
 
-function Bubble({ message, last }) {
-  const { sender, text, created_at: at } = message;
-  const customer = sender === "customer";
-  const look = customer
-    ? "rounded-bl-[5px] bg-white"
-    : sender === "person"
-      ? "rounded-br-[5px] bg-brand text-white"
-      : "rounded-br-[5px] bg-ai-bubble";
+const LOOKS = {
+  customer: ["self-start bg-bubble", null],
+  ai: ["self-end ring-1 ring-frame ring-inset", "The AI: "],
+  person: ["self-end bg-ink text-white", "You: "],
+};
+
+function Words({ message: { sender, text, created_at: at } }) {
+  if (sender === "system") return <p className="self-center py-1 text-center text-sm text-balance text-grey">{text}</p>;
+  const [look, who] = LOOKS[sender];
   return (
-    <div className={`flex flex-col gap-1 ${customer ? "items-start" : "items-end"}`}>
-      <p className={`max-w-[min(440px,88%)] rounded-[18px] px-4 py-3 break-words whitespace-pre-line ${look}`}>{text}</p>
-      {last && (
-        <p className="text-sm text-grey">
-          {customer ? "" : `${SENDERS[sender]}, `}
-          {daysAway(at) === 0 ? time(at) : when(at)}
-        </p>
-      )}
-    </div>
+    <p title={moment(at)} className={`max-w-[85%] rounded-[20px] px-4 py-2.5 break-words whitespace-pre-line md:max-w-[78%] ${look}`}>
+      {who && <span className="sr-only">{who}</span>}
+      {text}
+    </p>
+  );
+}
+
+const ENDED = { completed: "finished", cancelled: "cancelled" };
+
+/** What came out of the chat. It opens the request. */
+function Request({ request }) {
+  const { id, reference, skill, start_at: at, status, summary } = request;
+  return (
+    <Link href={`/owner/requests?id=${id}`} className="flex w-[min(340px,90%)] items-center gap-3.5 self-end rounded-2xl bg-white px-[18px] py-3.5 leading-[1.4] shadow-card">
+      <Drawing skill={skill} name={summary} size={40} />
+      <span className="min-w-0 flex-1">
+        <strong className="block break-words">{summary}</strong>
+        <span className="text-grey">{[reference, at ? when(at) : "delivery", ENDED[status]].filter(Boolean).join(", ")}</span>
+      </span>
+    </Link>
   );
 }
