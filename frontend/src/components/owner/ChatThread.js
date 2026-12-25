@@ -55,6 +55,13 @@ export default function ChatThread({ chat, busy, error, onTakeOver, onGiveBack, 
         </button>
       </div>
 
+      {chat.handover_summary && (
+        <p className="border-b border-line bg-white px-[18px] py-3 break-words">
+          <strong>What the AI says: </strong>
+          {chat.handover_summary}
+        </p>
+      )}
+
       {/* Reversed, so the newest message stays in view without any script. */}
       <div className="flex h-[min(520px,60dvh)] flex-col-reverse overflow-y-auto">
         <div role="log" aria-label="Messages" className="mb-auto flex flex-col gap-3 px-[18px] py-[22px]">
