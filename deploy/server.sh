@@ -89,7 +89,11 @@ if [ "$(docker inspect -f '{{.Config.Image}} {{.State.Running}}' caddy 2> /dev/n
 else
   docker rm -f caddy > /dev/null 2>&1 || true
   docker run -d --name caddy --network viano-shield --restart unless-stopped -p "$HTTP_PORT:80" -p "$HTTPS_PORT:443" \
-    -v "$HOME_DIR/caddy:/etc/caddy:ro" -v caddy_data:/data --log-opt max-size=10m --log-opt max-file=3 "$CADDY" > /dev/null
+    -v "$HOME_DIR/caddy:/etc/caddy:ro" -v caddy_data:/data --log-opt max-size=10m --log-opt max-file=3 "$CADDY" > /dev/null || {
+    echo "Who uses port $HTTP_PORT or $HTTPS_PORT:" >&2
+    ss -tanp "sport = :$HTTP_PORT or sport = :$HTTPS_PORT" >&2 || true
+    fail "Caddy didn't start."
+  }
 fi
 sleep 3
 
