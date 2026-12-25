@@ -15,6 +15,13 @@ engine = create_engine(
 
 BOOKING_LOCK = 1
 
+# If our connection drops while we hold the lock, the database gives it up by itself,
+# so one lost connection can't stop every other customer from booking.
+TAKE_LOCK = text(
+    "SELECT set_config('idle_in_transaction_session_timeout', '15s', true),"
+    " set_config('lock_timeout', '20s', true), pg_advisory_xact_lock(:key)"
+)
+
 
 def get_db() -> Iterator[Session]:
     """FastAPI dependency: one session for each request."""
@@ -31,7 +38,7 @@ def transaction(db: Session, lock: bool = False) -> Iterator[None]:
     """
     try:
         if lock:
-            db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": BOOKING_LOCK})
+            db.execute(TAKE_LOCK, {"key": BOOKING_LOCK})
             db.expire_all()  # forget anything read before we had the lock
         yield
         db.commit()
