@@ -38,7 +38,7 @@ Also set an alarm for costs: search for **Budgets**, **Create budget**, and use 
 
 ### 2. Give the server a name
 
-1. Sign in to [DuckDNS](https://www.duckdns.org) and add a name, such as `viano-shield`.
+1. Sign in to [DuckDNS](https://www.duckdns.org), complete its reCaptcha, and add a name, such as `viano-shield`.
 2. In **current ip**, enter `ServerAddress` from the Outputs tab, and press **update ip**.
 
 Your backend is now `viano-shield.duckdns.org`. The steps below call it `YOUR-NAME.duckdns.org`.
@@ -66,7 +66,7 @@ On GitHub, open the repository, then **Settings**, **Secrets and variables**, **
 
 ### 5. Deploy the backend
 
-1. On GitHub, open **Actions**, **Deploy the backend**, **Run workflow**, on `main`. It takes 5 to 10 minutes.
+1. On GitHub, open **Actions**, **Deploy the backend**, **Run workflow**, on `main`. It takes about 4 minutes.
 2. When it is green, open `https://YOUR-NAME.duckdns.org/api/health`. It says `"status": "ok"` and `"ai_mode": "live"`.
 
 The first deployment also creates the tables and loads the sample data, including the help guide in `backend/app/db/sample_data.json`. Its warranty, return and delivery rules are made up, so correct them before this step.
@@ -74,7 +74,7 @@ The first deployment also creates the tables and loads the sample data, includin
 ### 6. Deploy the website
 
 1. On Vercel: **Add New**, **Project**, and import this repository. If it isn't listed, press **Adjust GitHub App Permissions**.
-2. **Root Directory:** press **Edit** and choose `frontend`. Vercel then recognises Next.js.
+2. Vercel finds two apps. Next to **frontend**, press **Import single project**. **Root Directory** then says `frontend`, and the preset **Next.js**.
 3. **Environment Variables:** add `BACKEND_URL` with the value `https://YOUR-NAME.duckdns.org`.
 4. Press **Deploy**. After a minute or two, open the address it shows, and write in the chat.
 

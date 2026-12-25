@@ -111,6 +111,7 @@ Run `uv run pytest` in `backend/`. Run `pnpm lint` and `pnpm test` in `frontend/
 | [PLANNER.md](PLANNER.md) | Design, tools, data, risks and limitations |
 | [docs/API.md](docs/API.md) | Every endpoint, data shape and AI tool |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | Putting it online on AWS and Vercel, updated by every push to `main` |
+| [docs/PRESENTATION.md](docs/PRESENTATION.md) | What runs where, how to change it, and answers for the presentation |
 | [docs/design/](docs/design/README.md) | A picture and the source of every screen |
 | [AGENTS.md](AGENTS.md) | Instructions for coding agents. Most folders have their own |
 | [MILESTONES-AND-ISSUES.md](MILESTONES-AND-ISSUES.md) | Every task, its owner and its finish check |
