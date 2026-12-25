@@ -290,6 +290,53 @@ class Product(BaseModel):
     updated_at: str
 
 
+class Technician(BaseModel):
+    id: int
+    name: str
+    phone: str
+    skills: list[str]
+    areas: list[str]
+    active: bool
+
+
+class TechnicianList(BaseModel):
+    items: list[Technician]
+    total: int
+
+
+class Availability(BaseModel):
+    """Working hours, or time off when blocked is true."""
+
+    id: int
+    technician_id: int
+    start_at: str
+    end_at: str
+    blocked: bool
+
+
+class AvailabilityList(BaseModel):
+    items: list[Availability]
+    total: int
+
+
+class Answer(BaseModel):
+    id: int
+    question: str
+    answer: str
+    active: bool
+
+
+class AnswerList(BaseModel):
+    items: list[Answer]
+    total: int
+
+
+class Days(BaseModel):
+    """Free times for the booking form, as in the chat."""
+
+    days: list[Day]
+
+
 class ServiceChoice(BaseModel):
     id: int
     name: str

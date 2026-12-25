@@ -3,12 +3,13 @@
 import { Suspense, useEffect, useState } from "react";
 import ItemTable from "@/components/owner/ItemTable";
 import PageHeader from "@/components/owner/PageHeader";
+import RequestForm from "@/components/owner/RequestForm";
 import RequestPanel from "@/components/owner/RequestPanel";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import KindBadge from "@/components/ui/KindBadge";
 import SearchField from "@/components/ui/SearchField";
-import { owner } from "@/lib/api";
+import { owner, OWNER_CHANGED } from "@/lib/api";
 import { amount, when } from "@/lib/format";
 import { openFirst, useOpenId } from "@/lib/useOpenId";
 
@@ -70,6 +71,7 @@ function Requests() {
   const [list, setList] = useState(null);
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
+  const [editing, setEditing] = useState(null); // the request whose form is open
 
   useEffect(() => {
     let current = true;
@@ -94,6 +96,18 @@ function Requests() {
   }, [step, search, reload]);
 
   const refresh = () => setReload((n) => n + 1);
+
+  if (editing) {
+    const close = () => {
+      setEditing(null);
+      refresh(); // also after Discard: somebody else may have changed it
+    };
+    const saved = () => {
+      window.dispatchEvent(new Event(OWNER_CHANGED)); // it may need a technician again
+      close();
+    };
+    return <RequestForm request={editing} onSaved={saved} onClose={close} />;
+  }
 
   return (
     <div className="px-4 pt-7 pb-10 sm:px-9">
@@ -144,7 +158,7 @@ function Requests() {
           </div>
           {openId && (
             <div className="min-w-0 flex-[1_1_310px]">
-              <RequestPanel key={openId} id={openId} onChange={refresh} />
+              <RequestPanel key={openId} id={openId} onChange={refresh} onEdit={setEditing} />
             </div>
           )}
         </div>

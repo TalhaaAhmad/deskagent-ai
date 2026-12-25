@@ -1,6 +1,6 @@
 # Catalogue: `/owner/catalogue`
 
-The services and products the AI may offer, with prices and stock. **The list is finished, so copy how it works.** Adding, editing and pausing are still to build.
+The services and products the AI may offer, with prices and stock. The owner adds, edits and pauses them here. **Copy how it works for a new page.**
 
 - **Design:** `owner-catalogue`, `owner-service-form`, `owner-product-form` in `docs/design/`
 - **Contract:** `docs/API.md`, section 6
@@ -10,8 +10,9 @@ The services and products the AI may offer, with prices and stock. **The list is
 | When | Function | Send | Get back | Built |
 |---|---|---|---|---|
 | Opening | `owner.services()`, `owner.products()` | | `items`, `total` | Yes |
-| Add | `owner.addService(service)`, `owner.addProduct(product)` | Every field except `id` and `updated_at` | The saved item | |
-| Edit or pause | `owner.editService(id, changes)`, `owner.editProduct(id, changes)` | Only what changed | The saved item | |
+| Add | `owner.addService(service)`, `owner.addProduct(product)` | Every field except `id` and `updated_at` | The saved item | Yes |
+| Edit or pause | `owner.editService(id, changes)`, `owner.editProduct(id, changes)` | Only what changed | The saved item | Yes |
+| + and - | `owner.editProduct(id, { add_stock: 1 })` | Never a new total | The saved item | Yes |
 
 ```json
 { "id": 1, "name": "AC service", "other_names": ["AC ki safai", "AC wash"], "skill": "ac", "duration_min": 90, "price": 2500, "visit_fee": 500, "active": true, "updated_at": "2026-12-23T09:00:00+05:00" }
@@ -21,15 +22,13 @@ The services and products the AI may offer, with prices and stock. **The list is
 { "id": 1, "name": "Gree remote", "other_names": ["AC ka remote"], "size": null, "price": 1200, "stock": 6, "active": true, "updated_at": "2026-12-23T09:00:00+05:00" }
 ```
 
-## What to build next
+## How it works
 
-1. **Add service** and **Add product** buttons beside each heading.
-2. Item names become buttons that open the same form, filled in.
-3. The forms open inside this page and live in `src/components/owner/`.
+The forms take the place of the list inside this page. They are in `src/components/owner/CatalogueForms.js`, and `EditForm.js` holds what all the dashboard's forms share.
 
 ## Rules
 
-- "Customers also say" is one text box. Split it at commas to make `other_names`, and drop empty parts.
+- "Words customers use" is one text box. Split it at commas to make `other_names`, and drop empty parts.
 - Send numbers as numbers, never as text such as `"2,500"`.
 - `skill` is `ac`, `geyser`, `plumbing` or `electrical`.
 - Pausing sends `{ "active": false }`. There is no delete.
@@ -37,6 +36,6 @@ The services and products the AI may offer, with prices and stock. **The list is
 
 ## Done when
 
-- [ ] A new price is what the AI quotes in the next chat
-- [ ] A paused item is no longer offered
-- [ ] A negative price or stock shows a message beside the field
+- [x] A new price is what the AI quotes in the next chat
+- [x] A paused item is no longer offered
+- [x] A negative price or stock shows a message beside the field

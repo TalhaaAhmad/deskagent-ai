@@ -5,7 +5,7 @@ import { longDay, rupees, time } from "@/lib/format";
 
 const ENDED = { cancelled: "Ye request cancel ho chuki hai", completed: "Ye kaam mukammal ho chuka hai" };
 
-/** The confirmed request. onAsk gets the words to send to the AI, which can move or cancel it. */
+/** The confirmed request. onAsk gets the words to send to the AI, which can move or cancel it. The form has no AI. */
 export default function Confirmed({ request, busy, onAsk }) {
   const { booking, order_items: items, reference, status, total } = request;
   const what = booking ? "booking" : "order";
@@ -40,7 +40,7 @@ export default function Confirmed({ request, busy, onAsk }) {
               <Next last title="Cash mein payment" note={`${rupees(total)}, ${booking ? "kaam ke baad" : "delivery par"}`} />
             </ol>
           </Card>
-          <div className={`grid gap-3 ${booking ? "grid-cols-2" : ""}`}>
+          <div hidden={!onAsk} className={`gap-3 ${onAsk ? "grid" : ""} ${booking ? "grid-cols-2" : ""}`}>
             {booking && (
               <Button disabled={busy} onClick={() => onAsk(`Booking ${reference} ka waqt badalna hai`)}>
                 <Icon name="calendar" size={20} />

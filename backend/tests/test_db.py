@@ -1,9 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from alembic import command
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -58,6 +58,24 @@ def test_seed_twice_changes_nothing(db):
     seed(db, TODAY)
     assert before == [db.scalar(select(func.count()).select_from(m)) for m in models]
     assert db.get(Service, 1).price == 9999
+
+
+def test_a_later_seed_adds_weeks_but_nothing_the_owner_removed(db):
+    """Every deployment runs it."""
+
+    def rows(blocked):
+        return select(func.count()).select_from(Availability).where(Availability.blocked == blocked)
+
+    off, first_day = db.scalar(rows(True)), select(Availability).where(~Availability.blocked).order_by(Availability.id)
+    assert off > 0
+    db.execute(delete(Availability).where(Availability.blocked))
+    db.delete(db.scalars(first_day).first())
+    db.commit()
+    before = db.scalar(rows(False))
+    seed(db, TODAY)
+    assert (db.scalar(rows(False)), db.scalar(rows(True))) == (before, 0)
+    seed(db, TODAY + timedelta(weeks=1))
+    assert (db.scalar(rows(False)), db.scalar(rows(True))) == (before + 3 * 6, 0)
 
 
 def test_new_items_can_be_added_after_the_sample_data(db):

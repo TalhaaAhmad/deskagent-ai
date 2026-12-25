@@ -279,6 +279,37 @@ def ask_for_person(db: Session, conversation_id: int) -> dict:
     return {"message": shape, "state": "handed_over"}
 
 
+# The booking form, for when the AI is off
+
+
+def fill_form(db: Session, conversation_id: int, draft: dict, limit: int) -> dict:
+    """The whole draft at once, from the form. The team reads in the chat what was asked for."""
+    if handled_by(db, conversation_id) != "ai":
+        raise ApiError("not_allowed_now", "Hamari team is chat ko dekh rahi hai. Woh aap se rabta karegi.")
+    recent = Message.created_at > func.now() - timedelta(hours=1)
+    mine = (Message.conversation_id == conversation_id, Message.sender == "customer")
+    if db.scalar(select(func.count()).select_from(Message).where(*mine, recent)) >= limit:
+        raise ApiError("too_many_requests", "Bohat zyada koshishein ho gayin. Thori dair baad koshish karein.")
+    saved = requests.save_draft(db, conversation_id, draft)
+    with transaction(db):
+        db.get(Conversation, conversation_id).state = "reviewing"
+        text = f"Booking form: {_in_words(saved)}"
+        if db.scalar(select(Message.text).where(*mine).order_by(Message.id.desc()).limit(1)) != text:
+            _add(db, conversation_id, "customer", text)
+    return saved
+
+
+def _in_words(draft: dict) -> str:
+    booking, customer = draft["booking"], draft["customer"]
+    words = []
+    if booking:
+        start = times.from_api(booking["start_at"])
+        clock = f"{start:%I:%M %p}".lstrip("0").lower()
+        words += [booking["service_name"], booking["problem"], f"{start:%a} {start.day} {start:%b}, {clock}"]
+    words += [f"{item['product_name']} x {item['quantity']}" for item in draft["order_items"]]
+    return ", ".join(filter(None, [*words, customer["name"], customer["phone"], customer["address"], customer["area"]]))
+
+
 # The Confirm button
 
 FIXABLE = ("draft_changed", "draft_incomplete", "price_changed", "slot_taken", "out_of_stock")

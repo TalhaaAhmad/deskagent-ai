@@ -1,5 +1,6 @@
 """Endpoints the customer's chat and the backup form use. See docs/API.md, section 4."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query
@@ -13,8 +14,8 @@ from app.db.connection import get_db
 from app.llm import get_llm
 from app.llm.base import LLM
 from app.routes import live
-from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, HandedOver, NewConversation
-from app.services import catalogue, conversations
+from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, Days, Draft, HandedOver, NewConversation
+from app.services import catalogue, conversations, slots
 
 router = APIRouter(prefix="/api", tags=["customer"])
 
@@ -73,6 +74,23 @@ class SendMessage(BaseModel):
     action: Annotated[ChooseSlot | Details | SetQuantity | Tap, Field(discriminator="type")] | None = None
 
 
+class FormBooking(BaseModel):
+    service_id: int
+    start_at: str = Field(min_length=1, max_length=40)
+    problem: str = Field("", max_length=200)
+
+
+class FormItem(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1, le=50)
+
+
+class Form(BaseModel):
+    customer: CustomerDetails
+    booking: FormBooking | None = None
+    order_items: list[FormItem] = Field([], max_length=30)
+
+
 class ConfirmDraft(BaseModel):
     version: int
 
@@ -120,6 +138,21 @@ def send_message_live(
 @router.post("/conversations/{id}/handover")
 def ask_for_person(chat_id: ChatId, db: Db) -> HandedOver:
     return conversations.ask_for_person(db, chat_id)
+
+
+@router.get("/slots")
+def list_slots(
+    db: Db,
+    service_id: int,
+    area: Annotated[str, Query(min_length=1, max_length=60)],
+    day: Annotated[date | None, Query(alias="date")] = None,
+) -> Days:
+    return {"days": slots.next_free_days(db, service_id, area, day)}
+
+
+@router.post("/conversations/{id}/drafts", status_code=201)
+def fill_form(chat_id: ChatId, body: Form, db: Db) -> Draft:
+    return conversations.fill_form(db, chat_id, body.model_dump(), settings.rate_limit_per_hour)
 
 
 @router.post("/drafts/{id}/confirm")

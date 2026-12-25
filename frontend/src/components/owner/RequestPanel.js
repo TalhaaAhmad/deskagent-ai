@@ -10,8 +10,8 @@ import { amount, phone, rupees, when } from "@/lib/format";
 
 const ENDED = { completed: "Completed. Nothing left to do.", cancelled: "Cancelled. Nothing left to do." };
 
-/** One request, with the one thing to do next. onChange runs after every change. */
-export default function RequestPanel({ id, onChange }) {
+/** One request, with the one thing to do next. onChange runs after every change, and onEdit gets the request. */
+export default function RequestPanel({ id, onChange, onEdit }) {
   const [request, setRequest] = useState(null);
   const [free, setFree] = useState([]);
   const [choice, setChoice] = useState(null); // a technician's id
@@ -184,7 +184,10 @@ export default function RequestPanel({ id, onChange }) {
           >
             {next.words}
           </Button>
-          <div className="flex justify-between gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-x-5 pt-2">
+            <TextButton className="text-brand" disabled={saving} onClick={() => onEdit(request)}>
+              Edit
+            </TextButton>
             {request.technician && (
               <TextButton className="text-brand" onClick={() => setReassigning(!reassigning)}>
                 {reassigning ? "Keep technician" : "Change technician"}

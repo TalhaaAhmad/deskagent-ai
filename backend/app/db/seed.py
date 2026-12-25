@@ -41,6 +41,15 @@ def seed(db: Session, today: date | None = None) -> None:
     hours = data["working_hours"]
     opens, closes = time.fromisoformat(hours["start"]), time.fromisoformat(hours["end"])
 
+    first_time = db.scalar(select(Technician.id).limit(1)) is None
+    rows = db.execute(
+        select(Availability.technician_id, func.max(Availability.start_at))
+        .where(~Availability.blocked)
+        .group_by(Availability.technician_id)
+    )
+    planned = {technician_id: last.astimezone(settings.timezone).date() for technician_id, last in rows}
+
+    # Later it only adds the weeks that nobody planned yet. What the owner removed stays removed.
     working = [
         {
             "technician_id": technician["id"],
@@ -50,6 +59,7 @@ def seed(db: Session, today: date | None = None) -> None:
         }
         for day in _working_days(today, hours["weeks"], hours["days_off"])
         for technician in data["technicians"]
+        if technician["id"] not in planned or day > planned[technician["id"]]
     ]
     time_off = [
         {
@@ -59,13 +69,15 @@ def seed(db: Session, today: date | None = None) -> None:
             "blocked": True,
         }
         for off in data["time_off"]
+        if first_time
     ]
 
     with transaction(db):
         for model in (Service, Product, Technician, Faq):
             _add(db, model, data[model.__tablename__])
             _count_on_from_sample_ids(db, model)
-        _add(db, Availability, working + time_off)
+        if working or time_off:
+            _add(db, Availability, working + time_off)
 
 
 if __name__ == "__main__":

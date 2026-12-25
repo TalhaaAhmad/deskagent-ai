@@ -11,6 +11,7 @@ from app.db.models import Availability, Booking, Customer, Request, Service, Tec
 from app.errors import ApiError
 
 LOOK_AHEAD_DAYS = 14
+FURTHEST_DAY = timedelta(days=365)
 DAYS_SHOWN = 4
 HALF_HOUR = timedelta(minutes=30)
 
@@ -126,7 +127,8 @@ def next_free_days(db: Session, service_id: int, area: str, day: date | None = N
 
 def _free_days(db: Session, service_id: int, area: str, day: date | None) -> list[dict]:
     service, area = find_service(db, service_id, area)
-    first = max(day or times.now().date(), times.now().date())
+    today = times.now().date()
+    first = min(max(day or today, today), today + FURTHEST_DAY)
     diary = _diary(db, service.skill, area, first, LOOK_AHEAD_DAYS)
     found = []
     for n in range(LOOK_AHEAD_DAYS):

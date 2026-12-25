@@ -4,7 +4,7 @@ Owner: Isam. Talha writes the routes and AI tools that call these functions.
 
 Bookings, orders, prices and stock are decided here and nowhere else. Routes and AI tools both call these functions, so the rules are the same for both.
 
-Every function takes `db`, a SQLAlchemy session, first and returns plain dictionaries in the shapes of `docs/API.md`. `catalogue.py`, `slots.py`, `stock.py`, `requests.py`, `conversations.py`, `inbox.py`, `accounts.py`, `today.py`, `changes.py`, `reference.py` and `guide.py` exist; functions marked *later* and the other files are still the plan. Tell Talha before changing a name, an input or an error, because the routes depend on them.
+Every function takes `db`, a SQLAlchemy session, first and returns plain dictionaries in the shapes of `docs/API.md`. `catalogue.py`, `slots.py`, `stock.py`, `requests.py`, `conversations.py`, `inbox.py`, `accounts.py`, `today.py`, `changes.py`, `reference.py`, `guide.py`, `schedule.py` and `rows.py` hold them. Tell Talha before changing a name, an input or an error, because the routes depend on them.
 
 ## `catalogue.py`: services and products
 
@@ -13,9 +13,9 @@ Every function takes `db`, a SQLAlchemy session, first and returns plain diction
 | `list_services(db, limit, offset)` | `items`, `total` | GET `/api/owner/services` | Yes |
 | `list_products(db, limit, offset)` | `items`, `total` | GET `/api/owner/products` | Yes |
 | `for_customers(db)` | `services`, `products`, `areas` | GET `/api/catalogue` | Yes |
-| `add_...`, `edit_...` | The saved item | POST and PATCH | |
+| `save_service`, `save_product(db, values, id=None)` | The saved item. Without an id it adds one | POST and PATCH | Yes |
 
-Pause an item with `active = 0`. Never delete one, because old requests still use it. Set `updated_at` on every edit, and call `reference.forget()`, because the catalogue is kept in memory.
+Pause an item with `active = false`. Never delete one, because old requests still use it. Call `reference.forget()` after every edit, because the catalogue is kept in memory. `rows.py` holds what all these small tables share.
 
 ## `slots.py`: free times
 
@@ -49,7 +49,7 @@ A draft is a row in `requests` with status `draft`, so `draft.id` becomes `reque
 | `confirm(db, draft_id, version)` | Makes the draft final | See below |
 | `list_requests(db, step, search)`, `get_request(db, id)` | For the owner. Drafts are never listed | `not_found` |
 | `assign(db, id, technician_id, version)` | Sets or removes the technician | `technician_busy`, `request_changed`, `not_allowed_now` |
-| `edit(db, id, version, changes)` *(later)* | Changes time, address, phone, problem or items | `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now` |
+| `edit(db, id, version, changes)` | Changes time, address, phone, problem or items | `slot_taken`, `out_of_stock`, `request_changed`, `not_allowed_now` |
 | `set_status(db, id, status, version)` | `completed` or `cancelled` | `request_changed`, `not_allowed_now` |
 | `pack(db, id, version)` | Sets `order_status` to `packed` | `request_changed`, `not_allowed_now` |
 
@@ -77,11 +77,12 @@ If any step fails, nothing is saved.
 | `changes.py` | Finding a request by reference **and** phone, then moving or cancelling it. Limits failed lookups. Built |
 | `reference.py` | The catalogue, areas and help guide, kept in memory for the AI. Saving never trusts it. Built |
 | `figures.py` | Sales and other numbers over some days, for the owner's AI. Built |
-| `guide.py` | Searching the help guide, which is the `faqs` table. Built |
+| `guide.py` | Searching the help guide, which is the `faqs` table, and saving an answer. Built |
 | `conversations.py` | The customer's side of a chat: messages, the screen's state, handover. Built |
 | `accounts.py` | Passwords, signing in and the session token. Built |
 | `inbox.py` | The owner's side: the list, take-over, give-back and replies. Built |
-| `schedule.py` | Technicians, working hours and time off. Refuse time off that overlaps an assigned visit |
+| `schedule.py` | Technicians, working hours and time off. Nothing may be removed that an assigned visit needs. Built |
+| `rows.py` | Listing, adding and editing rows of the small tables. Built |
 | `today.py` | Everything on the Today screen. Built |
 
 ## Tests every rule needs

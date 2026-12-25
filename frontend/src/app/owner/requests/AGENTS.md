@@ -49,9 +49,7 @@ The server works out `next_step`. The list, the filters and the main button all 
 
 **Cancel request** must be pressed twice. After a change, send the `OWNER_CHANGED` event so the menu counts again.
 
-**Still to build:** Edit.
-
-The edit form can change `start_at`, `address`, `phone`, `problem` and `order_items`. `order_items` replaces the whole list. Open the form inside this page, not at a new address.
+**Edit** opens `src/components/owner/RequestForm.js`. It can change `start_at`, `address`, `phone`, `problem` and `order_items`. `order_items` replaces the whole list. Only what changed is sent.
 
 ## Errors
 
@@ -70,6 +68,6 @@ The edit form can change `start_at`, `address`, `phone`, `problem` and `order_it
 
 ## Done when
 
-- [ ] A request confirmed in the chat appears here
-- [ ] Each button updates both the open request and its row
-- [ ] Two windows editing the same request can't overwrite each other
+- [x] A request confirmed in the chat appears here
+- [x] Each button updates both the open request and its row
+- [x] Two windows editing the same request can't overwrite each other

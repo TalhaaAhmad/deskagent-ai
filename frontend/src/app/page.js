@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ChangeCard from "@/components/chat/ChangeCard";
 import ChatHeader from "@/components/chat/ChatHeader";
@@ -14,21 +15,13 @@ import Welcome from "@/components/chat/Welcome";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { customer } from "@/lib/api";
+import { savedChat, saveChat } from "@/lib/chat";
 import { day, rupees, time } from "@/lib/format";
 
-const SAVED_CHAT = "deskagent-chat";
 const LOOK_WITH_PERSON = 3000;
 const LOOK_WITH_AI = 10000;
 const PLACEHOLDERS = { home: "Ya yahan likhein...", confirmed: "Kuch aur chahiye?", talk: "Message likhein" };
 const NOTHING_SHOWN = { days: [], draft: null, change: null, suggestions: [], form: false };
-
-function savedChat() {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_CHAT));
-  } catch {
-    return null;
-  }
-}
 
 async function openChat() {
   const saved = savedChat();
@@ -40,7 +33,7 @@ async function openChat() {
     }
   }
   const { id, token, ...started } = await customer.startChat();
-  localStorage.setItem(SAVED_CHAT, JSON.stringify({ id, token }));
+  saveChat({ id, token });
   return { chat: { id, token }, request: null, ...NOTHING_SHOWN, ...started };
 }
 
@@ -87,7 +80,7 @@ export default function ChatPage() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [doing, setDoing] = useState(null); // what the AI is doing now, in a few words
-  const [error, setError] = useState(null); // { message, fields, retry }
+  const [error, setError] = useState(null); // { message, fields, retry, aiIsOff }
   const [attempt, setAttempt] = useState(0);
   const thread = useRef(null);
 
@@ -153,7 +146,7 @@ export default function ChatPage() {
       show(await customer.sendMessage(chat, message, setDoing));
     } catch (problem) {
       if (problem.status === 0 || problem.status >= 500) {
-        setError({ message: problem.message, retry: message }); // the same id, so it is never saved twice
+        setError({ message: problem.message, retry: message, aiIsOff: problem.code === "ai_unavailable" }); // the same id, so it is never saved twice
       } else {
         // Nothing was saved. Give the customer their words back.
         setScreen((old) => ({ ...old, messages: old.messages.filter((m) => m.id !== message.client_message_id) }));
@@ -234,6 +227,11 @@ export default function ChatPage() {
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="text-danger">{error.message}</p>
           {error.retry && !busy && <Button onClick={retry}>Dobara koshish karein</Button>}
+          {error.aiIsOff && (
+            <Link href="/form?chat=off" className="font-semibold text-brand underline underline-offset-4">
+              Form se booking karein
+            </Link>
+          )}
         </div>
       )}
     </>

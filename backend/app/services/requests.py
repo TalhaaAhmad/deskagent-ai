@@ -334,6 +334,14 @@ def clean_phone(value: str) -> str | None:
     return digits if re.fullmatch(r"03\d{9}", digits) else None
 
 
+def owner_phone(value: str) -> str:
+    """The same, with an error in the owner's language."""
+    phone = clean_phone(value)
+    if phone is None:
+        raise ApiError("invalid_input", "Check the phone number.", {"phone": "Enter 11 digits, starting with 03."})
+    return phone
+
+
 def _clean_customer(values: dict) -> dict:
     """Only the details that were given."""
     given = {detail: " ".join(str(values[detail]).split()) for detail in DETAILS if values.get(detail)}
@@ -589,14 +597,104 @@ def check_new_time(db: Session, request_id: int, start: datetime) -> datetime:
 def move_inside(db: Session, request_id: int, version: int, start: datetime) -> dict:
     """Move a visit. Call it inside the locked transaction. The technician stays if they are free then."""
     whole = _to_change(db, request_id, version)
+    _move(db, whole, start)
+    return _changed(db, whole)
+
+
+def _move(db: Session, whole: Whole, start: datetime) -> None:
+    request_id, booking = whole.request.id, whole.booking
     end = check_new_time(db, request_id, start)
-    booking = whole.booking
     wanted = slots.Wanted(request_id, whole.service.skill, whole.customer.area, start, end)
     free = [person["id"] for person in slots.free_for(db, [wanted])[request_id]]
     if booking.technician_id not in free:
         booking.technician_id = whole.technician = None
     booking.start_at, booking.end_at = start, end
-    return _changed(db, whole)
+
+
+def edit(db: Session, request_id: int, version: int, changes: dict) -> dict:
+    """The owner corrects a request: start_at, address, phone, problem or order_items. Only what is given changes.
+
+    What the customer agreed to pay stays: an item they already had keeps its price.
+    """
+    if "phone" in changes:
+        changes = {**changes, "phone": owner_phone(changes["phone"])}
+    with transaction(db, lock=True):
+        whole = _to_change(db, request_id, version)
+        booking, customer = whole.booking, whole.customer
+        before = _request(whole)
+        if booking is None and ("start_at" in changes or "problem" in changes):
+            raise ApiError("not_allowed_now", "This order has no visit.")
+        if "start_at" in changes and changes["start_at"] != booking.start_at:
+            _move_for_owner(db, whole, changes["start_at"])
+        if "problem" in changes:
+            booking.problem = changes["problem"]
+        if "phone" in changes:
+            customer.phone = changes["phone"]
+        if "address" in changes:
+            customer.address = changes["address"]
+            if booking:
+                booking.address = changes["address"]
+        if "order_items" in changes:
+            _replace_items(db, whole, {item["product_id"]: item["quantity"] for item in changes["order_items"]})
+        after = _request(whole)
+        edited = after if after == before else _changed(db, whole)
+    if "order_items" in changes:
+        reference.forget()  # the stock changed
+    return edited
+
+
+def _move_for_owner(db: Session, whole: Whole, start: datetime) -> None:
+    if start.minute not in (0, 30) or start.second or start.microsecond:
+        fields = {"start_at": "Choose a time on the hour or half hour."}
+        raise ApiError("invalid_input", "Visits start on the hour or half hour.", fields)
+    try:
+        _move(db, whole, start)
+    except ApiError as problem:
+        if problem.code != "slot_taken":
+            raise
+        raise ApiError("slot_taken", "Nobody is free then. Choose another time.") from problem
+
+
+def _replace_items(db: Session, whole: Whole, wanted: dict[int, int]) -> None:
+    """The whole list, as {product_id: quantity}. Takes from the stock, or gives back, only the difference."""
+    request = whole.request
+    had = {product.id: (item, product) for item, product in whole.items}
+    if wanted == {id: item.quantity for id, (item, _) in had.items()}:
+        return
+    if request.order_status == "packed":
+        raise ApiError("not_allowed_now", "This order is packed already, so its items can't change.")
+    if not wanted and whole.booking is None:
+        raise ApiError("invalid_input", "Keep at least one product, or cancel the request.")
+    new = db.scalars(select(Product).where(Product.id.in_(wanted.keys() - had.keys()), Product.active))
+    products = {product.id: product for product in new} | {id: product for id, (_, product) in had.items()}
+    if wanted.keys() - products.keys():
+        raise ApiError("invalid_input", "This product isn't in the catalogue.", {"order_items": "Choose another one."})
+
+    items = []
+    for id, product in products.items():
+        item = had[id][0] if id in had else OrderItem(request_id=request.id, product_id=id, unit_price=product.price)
+        _change_stock(db, product, wanted.get(id, 0) - (item.quantity or 0))
+        if id not in wanted:
+            db.delete(item)
+            continue
+        item.quantity = wanted[id]
+        db.add(item)
+        items.append((item, product))
+    db.flush()
+    whole.items = sorted(items, key=lambda pair: pair[0].id)
+    visit = whole.booking.price + whole.booking.visit_fee if whole.booking else 0
+    request.total = visit + sum(item.quantity * item.unit_price for item, _ in items)
+    request.order_status = "to_pack" if items else None
+
+
+def _change_stock(db: Session, product: Product, more: int) -> None:
+    if more > product.stock:
+        left = f"only {product.stock} more in stock" if product.stock else "none in stock"
+        raise ApiError("out_of_stock", f"{product.name}: {left}.")
+    if more > 0:
+        stock.take(db, {product.id: more})
+    elif more < 0:
+        stock.put_back(db, {product.id: -more})
 
 
 def cancel_inside(db: Session, request_id: int, version: int) -> dict:

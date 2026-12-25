@@ -19,8 +19,12 @@ def to_api(value: datetime | None) -> str | None:
 
 def from_api(value: str) -> datetime:
     """The opposite of to_api. A time without an offset is local time. Raises ValueError."""
-    parsed = datetime.fromisoformat(value)
-    return parsed.replace(tzinfo=settings.timezone) if parsed.tzinfo is None else parsed.astimezone(settings.timezone)
+    return local(datetime.fromisoformat(value))
+
+
+def local(value: datetime) -> datetime:
+    """The same moment on the business's clock. A time without an offset is already local."""
+    return value.replace(tzinfo=settings.timezone) if value.tzinfo is None else value.astimezone(settings.timezone)
 
 
 def day_range(first: date, days: int = 1) -> tuple[datetime, datetime]:
