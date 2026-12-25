@@ -48,7 +48,7 @@ def get_today(db: Db, day: Annotated[date | None, Query(alias="date")] = None) -
 @router.get("/requests")
 def list_requests(
     db: Db,
-    step: Literal["assign", "pack", "finish", "done"] | None = None,
+    step: Literal["you", "assign", "pack", "finish", "done"] | None = None,
     search: Annotated[str | None, Query(max_length=100)] = None,
     limit: Limit = 50,
     offset: Offset = 0,

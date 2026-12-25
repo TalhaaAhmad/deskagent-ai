@@ -492,7 +492,7 @@ The first day with free times from `date` on, and the working days after it: up 
 
 | Filter | Values |
 |---|---|
-| `step` | `assign`, `pack`, `finish`, `done`. The same as `next_step` |
+| `step` | `assign`, `pack`, `finish`, `done`, the same as `next_step`. `you` is `assign` and `pack` together |
 | `search` | Name, phone or reference |
 
 Drafts are never listed. Newest first.
