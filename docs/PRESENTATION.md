@@ -106,7 +106,7 @@ merge into main ─┬─> Vercel builds the website ─────────
 ```
 
 1. I change the code on a branch and open a **pull request**.
-2. **Check** runs: 306 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
+2. **Check** runs: 327 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
 3. When it is green, I merge it into `main`.
 4. GitHub Actions tests again, builds the Docker image, stores it in ECR, and tells the server to use it.
 5. The new version starts **beside** the old one and takes over only when it is healthy. If it isn't, the old one stays.
@@ -194,7 +194,7 @@ Customer text is treated as untrusted. The AI has no tool to confirm, change a p
 No. When the customer confirms, the time is checked again inside a locked database transaction.
 
 **How do you know that the AI is good?**
-We score it with 60 test conversations. The last run passed 59, with no serious mistake. The owner's assistant passed 12 of 12.
+We score it with 60 test conversations. The last run passed 58, with no serious mistake such as a made-up price. The owner's AI passed 16 of 16.
 
 **What does it cost?**
 About $13 a month for AWS, plus a small amount for each AI answer. Vercel, DuckDNS and Supabase are on free plans.
