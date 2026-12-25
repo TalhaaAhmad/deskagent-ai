@@ -29,7 +29,6 @@ export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGi
   const { customer, handover_reason: reason, status } = chat;
   const mine = status === "person";
   const name = nameOf(chat);
-  const place = [customer.address, customer.area].filter(Boolean).join(", ");
   const ready = mine || status === "waiting" ? READY[reason === "danger" ? "danger" : "other"] : [];
 
   async function send(words) {
@@ -43,7 +42,8 @@ export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGi
         <div className="min-w-0 flex-1 leading-[1.35]">
           <h2 className="truncate text-lg font-medium tracking-[-0.02em]">{name}</h2>
           <p className="truncate text-grey">
-            {[place, customer.phone && phone(customer.phone)].filter(Boolean).join(", ") || "No phone number yet"}
+            {customer.address && <span className="hidden sm:inline">{customer.address}, </span>}
+            {[customer.area, customer.phone && phone(customer.phone)].filter(Boolean).join(", ") || "No phone number yet"}
           </p>
         </div>
         {customer.phone && (
@@ -57,7 +57,7 @@ export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGi
       </header>
 
       {/* Reversed, so the newest message stays in view without any script. */}
-      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-width:thin]">
         <div role="log" aria-label="Messages" className="mb-auto flex flex-col gap-3 px-5 py-6 lg:px-7">
           {ownerThread(chat).map(({ key, kind, message, request }) => {
             if (kind === "request") return <Request key={key} request={request} />;
@@ -65,7 +65,8 @@ export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGi
             return (
               <div key={key} className={`self-center py-1 text-center text-sm text-balance ${reason === "danger" ? "text-danger" : "text-grey"}`}>
                 <p>The AI stopped at {moment(chat.waiting_since)} and called you</p>
-                <p>{chat.handover_summary ?? REASONS[reason]}</p>
+                {/* The words that sounded dangerous are right above. */}
+                <p>{(reason !== "danger" && chat.handover_summary) || REASONS[reason]}</p>
               </div>
             );
           })}
