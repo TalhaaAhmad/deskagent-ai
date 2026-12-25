@@ -178,12 +178,13 @@ def _saved_screen(db: Session, conversation_id: int, state: str) -> dict:
         change = changes.open_change(db, conversation_id)
         return _show(state if change else "collecting", draft, change=change)
     last = last_answer(db, conversation_id)
+    shown = last.get("days") or []
+    first = date.fromisoformat(shown[0]["date"]) if shown else None  # the day the customer was looking at
     if state == "choosing_slot" and is_moving(last.get("change")):
         change = changes.open_change(db, conversation_id)
-        return screen(db, draft, "times" if change else None, change=change)
+        days = change and _days_for(db, None, first, change)
+        return screen(db, draft, "times" if change else None, days, change)
     if state == "choosing_slot":
-        shown = last.get("days") or []
-        first = date.fromisoformat(shown[0]["date"]) if shown else None
         # Without a draft, the times are for a booking that moves. They are checked again when one is chosen.
         return _show(state, draft, _days_for(db, draft, first) or shown)
     if state == "collecting" and last.get("state") == state:

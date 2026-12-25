@@ -164,3 +164,11 @@ def test_keeping_the_booking_needs_no_ai(booked):
     kept = booked.send("Booking rakhein", type="keep").json()
     assert kept["state"] == "confirmed" and kept["request"]["status"] == "confirmed" and script.seen == []
     assert booked.request["reference"] in kept["message"]["text"]
+
+
+def test_a_refresh_keeps_the_day_the_customer_looks_at(booked):
+    move = {"propose_change": {"reference": booked.request["reference"], "type": "reschedule"}}
+    look = {"check_slots": {"service_id": 1, "area": "Hayatabad", "date": "2026-12-26"}}
+    booked.use(Script(move, look, say("Saturday ko kis waqt?", "times")))
+    reply = booked.send("Saturday ko kar dein").json()
+    assert reply["days"][0]["date"] == "2026-12-26" and booked.load()["days"] == reply["days"]
