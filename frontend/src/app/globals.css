@@ -1,58 +1,98 @@
 @import "tailwindcss";
 
-/* Colours of the New design. Use the names: bg-brand, text-grey, border-line. */
+/* Colours of the Premium design. Use the names: bg-brand, text-grey, border-line. */
 @theme {
-  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
 
-  --color-brand: #2c4a73;
-  --color-brand-dark: #1f3654;
-  --color-soft: #e4ecf7;
-  --color-ink: #1e2a3a;
-  --color-grey: #56657a;
-  --color-line: #dde4ec;
-  --color-field: #b9c6d6;
-  --color-grid: #e8edf3;
-  --color-page: #f4f6fa;
-  --color-picked: #eef3fa;
-  --color-focus: #7f9cc4;
-  --color-thread: #edf1f7;
-  --color-ai-bubble: #d7e2f1;
+  --color-ink: #171717;
+  --color-text: #3d3d3d;
+  --color-grey: #5c5c5c;
+  --color-faint: #6e6e6e;
+  --color-line: #ebebe9;
+  --color-edge: #e2e2df;
+  --color-field: #d9d9d6;
+  --color-frame: #cfcfcb; /* around a visit or free time */
 
-  /* The dashboard's menu */
-  --color-side: #243c5e;
-  --color-side-ink: #dfe8f5;
-  --color-side-count: #3d5a83;
+  --color-page: #ffffff;
+  --color-side: #fafaf9;
+  --color-soft: #f5f5f3;
+  --color-bubble: #f1f1ef;
+  --color-picked: #f6f6f4;
+  --color-here: #ededeb;
+  --color-busy: #e9e9e6;
+  --color-idle: #c9c9c6;
 
-  /* Kinds of work: a pale background and dark ink of the same colour */
-  --color-ac: #dbe8f8;
-  --color-ac-ink: #2c4a73;
-  --color-plumbing: #d5edea;
-  --color-plumbing-ink: #1c5850;
-  --color-electrical: #f7ecc8;
-  --color-electrical-ink: #665010;
-  --color-geyser: #fae0d3;
-  --color-geyser-ink: #824127;
-  --color-part: #e8e1f4;
-  --color-part-ink: #523e7d;
+  /* The main button and what is chosen */
+  --color-brand: #171717;
 
   /* What a word means */
-  --color-danger: #9a393d;
-  --color-warn: #fae6e4;
-  --color-warn-ink: #8a2f33;
-  --color-warn-deep: #6f2529;
-  --color-good: #dcefe3;
-  --color-good-ink: #2b6349;
-  --color-off: #edf1f5;
-  --color-off-ink: #7b8798;
+  --color-danger: #9b2c2c;
+  --color-danger-soft: #fbf5f4;
+  --color-danger-edge: #ecd9d6;
+  --color-good: #21664a;
+  --color-warn: #875510;
 
-  --shadow-card: 0 2px 10px rgb(44 74 115 / 0.1);
-  --shadow-bubble: 0 1px 2px rgb(30 42 58 / 0.08);
+  /* Names of the earlier design. Each page drops them when it is rebuilt, and then they go. */
+  --color-off: #f1f1ef;
+  --color-off-ink: #c9c9c6;
+  --color-good-ink: #21664a;
+  --color-warn-ink: #9b2c2c;
+  --color-warn-deep: #9b2c2c;
+  --color-focus: #171717;
+  --color-grid: #ebebe9;
+  --color-thread: #ffffff;
+  --color-ai-bubble: #ffffff;
+  --color-side-ink: #4d4d4d;
+  --color-side-count: #5c5c5c;
+  --color-ac: #f5f5f3;
+  --color-ac-ink: #171717;
+  --color-plumbing: #f5f5f3;
+  --color-plumbing-ink: #171717;
+  --color-electrical: #f5f5f3;
+  --color-electrical-ink: #171717;
+  --color-geyser: #f5f5f3;
+  --color-geyser-ink: #171717;
+  --color-part: #f5f5f3;
+  --color-part-ink: #171717;
+  --shadow-bubble: none;
+
+  --shadow-card: 0 0 0 1px rgb(23 23 23 / 0.07), 0 1px 2px rgb(23 23 23 / 0.04), 0 18px 36px -24px rgb(23 23 23 / 0.18);
+  --shadow-ask: 0 0 0 1px rgb(23 23 23 / 0.13), 0 2px 4px rgb(23 23 23 / 0.04), 0 20px 40px -26px rgb(23 23 23 / 0.28);
+  --shadow-lift: 0 0 0 1px rgb(23 23 23 / 0.08), 0 1px 3px rgb(23 23 23 / 0.1);
+
+  --animate-in: in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-wait: wait 1.3s ease-in-out infinite;
+
+  @keyframes in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes wait {
+    50% {
+      opacity: 0.45;
+    }
+  }
 }
 
 body {
   background: var(--color-page);
   color: var(--color-ink);
-  line-height: 1.45;
+  letter-spacing: -0.006em;
+  line-height: 1.5;
+}
+
+@layer base {
+  strong {
+    font-weight: 500;
+  }
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-faint);
+  opacity: 1;
 }
 
 button,
@@ -62,6 +102,12 @@ select {
 }
 
 :is(button, a, input, select, textarea):focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
 }

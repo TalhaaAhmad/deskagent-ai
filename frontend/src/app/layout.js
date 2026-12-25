@@ -1,7 +1,7 @@
-import { Figtree } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata = {
   title: "DeskAgent",
@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html lang="en" className={geist.variable}>
       <body className="font-sans">{children}</body>
     </html>
   );
