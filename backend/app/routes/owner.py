@@ -1,22 +1,41 @@
 """Endpoints the owner's dashboard uses. See docs/API.md, sections 5 to 8.
-
-There is no login yet, so run this on your own computer only.
 """
 
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, StringConstraints
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db.connection import get_db
-from app.schemas import ProductList, ServiceList
-from app.services import catalogue
+from app.routes.auth import signed_in
+from app.schemas import (
+    ChatList,
+    ChatRow,
+    Message,
+    OwnerChat,
+    ProductList,
+    Request,
+    RequestList,
+    ServiceList,
+    TechnicianNames,
+    Today,
+)
+from app.services import catalogue, inbox, requests, slots, today
 
-router = APIRouter(prefix="/api/owner", tags=["owner"])
+# Nobody gets past this line without signing in.
+router = APIRouter(prefix="/api/owner", tags=["owner"], dependencies=[Depends(signed_in)])
 
 Db = Annotated[Session, Depends(get_db)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
+
+
+@router.get("/today")
+def get_today(db: Db, day: Annotated[date | None, Query(alias="date")] = None) -> Today:
+    return today.get(db, day)
 
 
 @router.get("/services")
@@ -27,3 +46,83 @@ def list_services(db: Db, limit: Limit = 50, offset: Offset = 0) -> ServiceList:
 @router.get("/products")
 def list_products(db: Db, limit: Limit = 50, offset: Offset = 0) -> ProductList:
     return catalogue.list_products(db, limit, offset)
+
+
+@router.get("/requests")
+def list_requests(
+    db: Db,
+    step: Literal["assign", "pack", "finish", "done"] | None = None,
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    limit: Limit = 50,
+    offset: Offset = 0,
+) -> RequestList:
+    return requests.list_requests(db, step, search, limit, offset)
+
+
+@router.get("/requests/{id}")
+def get_request(id: int, db: Db) -> Request:
+    return requests.get_request(db, id)
+
+
+@router.get("/requests/{id}/technicians")
+def free_technicians(id: int, db: Db) -> TechnicianNames:
+    return {"items": slots.free_technicians(db, id)}
+
+
+class Assign(BaseModel):
+    technician_id: int | None
+    version: int
+
+
+@router.put("/requests/{id}/technician")
+def assign(id: int, body: Assign, db: Db) -> Request:
+    return requests.assign(db, id, body.technician_id, body.version)
+
+
+class Version(BaseModel):
+    version: int
+
+
+class SetStatus(Version):
+    status: Literal["completed", "cancelled"]
+
+
+@router.post("/requests/{id}/pack")
+def pack(id: int, body: Version, db: Db) -> Request:
+    return requests.pack(db, id, body.version)
+
+
+@router.post("/requests/{id}/status")
+def set_status(id: int, body: SetStatus, db: Db) -> Request:
+    return requests.set_status(db, id, body.status, body.version)
+
+
+@router.get("/conversations")
+def list_chats(db: Db, limit: Limit = 50, offset: Offset = 0) -> ChatList:
+    return inbox.list_chats(db, limit, offset)
+
+
+@router.get("/conversations/{id}")
+def get_chat(id: int, db: Db, after: Offset = 0) -> OwnerChat:
+    return inbox.get_chat(db, id, after)
+
+
+@router.post("/conversations/{id}/take-over")
+def take_over(id: int, db: Db) -> ChatRow:
+    return inbox.take_over(db, id)
+
+
+@router.post("/conversations/{id}/give-back")
+def give_back(id: int, db: Db) -> ChatRow:
+    return inbox.give_back(db, id)
+
+
+class Reply(BaseModel):
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=settings.max_message_chars)
+    ]
+
+
+@router.post("/conversations/{id}/messages", status_code=201)
+def reply(id: int, body: Reply, db: Db) -> Message:
+    return inbox.reply(db, id, body.text)

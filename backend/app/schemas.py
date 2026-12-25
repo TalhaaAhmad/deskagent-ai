@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 State = Literal["collecting", "choosing_slot", "reviewing", "reviewing_change", "confirmed", "handed_over"]
+NextStep = Literal["assign", "pack", "finish", "done"]
 MissingField = Literal["name", "phone", "area", "address", "start_at"]
 
 
@@ -20,6 +21,13 @@ class Slot(BaseModel):
     end_at: str
 
 
+class Day(BaseModel):
+    """slots is empty when nobody is free that day."""
+
+    date: str
+    slots: list[Slot]
+
+
 class Customer(BaseModel):
     name: str | None
     phone: str | None
@@ -30,6 +38,7 @@ class Customer(BaseModel):
 class Booking(BaseModel):
     service_id: int
     service_name: str
+    skill: str
     problem: str
     start_at: str | None
     end_at: str | None
@@ -67,6 +76,7 @@ class Request(BaseModel):
     status: Literal["confirmed", "completed", "cancelled"]
     type: Literal["visit", "order", "both"]
     needs: list[Literal["technician", "packing"]]
+    next_step: NextStep
     order_status: Literal["to_pack", "packed"] | None
     customer: Customer
     booking: Booking | None
@@ -91,9 +101,143 @@ class ChatReply(BaseModel):
 
     message: Message | None
     state: State
-    slots: list[Slot]
+    days: list[Day]
     draft: Draft | None
     change: Change | None
+
+
+class User(BaseModel):
+    """Who is signed in to the dashboard."""
+
+    id: int
+    name: str
+    email: str
+    role: Literal["owner", "staff"]
+
+
+class NewConversation(BaseModel):
+    id: int
+    token: str
+    state: State
+    messages: list[Message]
+
+
+class Conversation(BaseModel):
+    id: int
+    state: State
+    messages: list[Message]
+    days: list[Day]
+    draft: Draft | None
+    change: Change | None
+    request: Request | None
+
+
+class HandedOver(BaseModel):
+    message: Message
+    state: State
+
+
+class Confirmed(BaseModel):
+    message: Message
+    state: State
+    request: Request
+
+
+class RequestRow(BaseModel):
+    """One line of the owner's list."""
+
+    id: int
+    reference: str
+    customer_name: str
+    summary: str
+    skill: str | None
+    type: Literal["visit", "order", "both"]
+    start_at: str | None
+    technician: TechnicianName | None
+    total: int
+    status: Literal["confirmed", "completed", "cancelled"]
+    needs: list[Literal["technician", "packing"]]
+    next_step: NextStep
+
+
+class StepCounts(BaseModel):
+    all: int
+    assign: int
+    pack: int
+    finish: int
+    done: int
+
+
+class RequestList(BaseModel):
+    items: list[RequestRow]
+    total: int
+    counts: StepCounts
+
+
+class ChatRow(BaseModel):
+    """One chat in the owner's list."""
+
+    id: int
+    customer_name: str | None
+    last_message: str
+    last_message_at: str
+    status: Literal["ai", "waiting", "person", "finished"]
+    handover_reason: Literal["danger", "unclear", "customer_asked", "unusual_request"] | None
+    waiting_since: str | None
+
+
+class ChatList(BaseModel):
+    items: list[ChatRow]
+    total: int
+    waiting: int
+
+
+class OwnerChat(ChatRow):
+    customer: Customer
+    messages: list[Message]
+    requests: list[RequestRow]
+
+
+class TechnicianNames(BaseModel):
+    items: list[TechnicianName]
+
+
+class TodayRow(RequestRow):
+    version: int
+    area: str
+    end_at: str | None
+    parts: str
+
+
+class VisitToAssign(TodayRow):
+    free: list[TechnicianName]
+
+
+class TodayTechnician(BaseModel):
+    id: int
+    name: str
+    skills: list[str]
+    off: bool
+
+
+class TodayCounts(BaseModel):
+    visits: int
+    unassigned: int
+    orders_to_pack: int
+    waiting_chats: int
+
+
+class Today(BaseModel):
+    date: str
+    is_today: bool
+    opens_at: str | None
+    closes_at: str | None
+    counts: TodayCounts
+    technicians: list[TodayTechnician]
+    visits: list[TodayRow]
+    to_assign: list[VisitToAssign]
+    orders_to_pack: list[TodayRow]
+    waiting_chats: list[ChatRow]
 
 
 class Service(BaseModel):
@@ -117,6 +261,31 @@ class Product(BaseModel):
     stock: int
     active: bool
     updated_at: str
+
+
+class ServiceChoice(BaseModel):
+    id: int
+    name: str
+    skill: str
+    duration_min: int
+    price: int
+    visit_fee: int
+
+
+class ProductChoice(BaseModel):
+    id: int
+    name: str
+    size: str | None
+    price: int
+    in_stock: bool
+
+
+class Catalogue(BaseModel):
+    """What customers may choose from."""
+
+    services: list[ServiceChoice]
+    products: list[ProductChoice]
+    areas: list[str]
 
 
 class ServiceList(BaseModel):
