@@ -1,4 +1,8 @@
-const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
+// The address is built into the website, so on Vercel a change needs a new deployment.
+const backend = process.env.BACKEND_URL || (process.env.VERCEL ? undefined : "http://127.0.0.1:8000");
+if (!backend?.startsWith("http")) {
+  throw new Error("Set BACKEND_URL in the project's Environment Variables on Vercel, such as https://my-app.duckdns.org");
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
