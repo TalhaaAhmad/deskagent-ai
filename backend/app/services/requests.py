@@ -482,6 +482,13 @@ def set_details(db: Session, conversation_id: int, customer: dict, problem: str)
         return save_draft(db, conversation_id, {**draft, "booking": {**booking, "start_at": None}})
 
 
+def set_products(db: Session, conversation_id: int, items: list[dict]) -> dict:
+    """What the customer chose from the list of products. A visit that is already in the draft stays."""
+    draft = open_draft(db, conversation_id) or {"customer": {}, "booking": None, "order_items": []}
+    chosen = {item["product_id"]: item for item in [*draft["order_items"], *items]}
+    return save_draft(db, conversation_id, {**draft, "order_items": list(chosen.values())})
+
+
 def set_quantity(db: Session, conversation_id: int, product_id: int, quantity: int) -> dict | None:
     """The + and - buttons. 0 removes the product. None when there is no open draft."""
     draft = open_draft(db, conversation_id)

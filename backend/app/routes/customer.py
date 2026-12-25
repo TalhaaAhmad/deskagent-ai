@@ -62,8 +62,20 @@ class SetQuantity(BaseModel):
     quantity: int = Field(ge=0, le=50)
 
 
+class FormItem(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1, le=50)
+
+
+class ChooseProducts(BaseModel):
+    type: Literal["choose_products"]
+    items: list[FormItem] = Field(min_length=1, max_length=30)
+
+
 class Tap(BaseModel):
-    type: Literal["change_time", "to_person"]
+    """change_...: show that part again. keep: leave the booking as it is."""
+
+    type: Literal["change_time", "change_details", "change_products", "keep", "to_person"]
 
 
 class SendMessage(BaseModel):
@@ -71,18 +83,13 @@ class SendMessage(BaseModel):
     text: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=settings.max_message_chars)
     ]
-    action: Annotated[ChooseSlot | Details | SetQuantity | Tap, Field(discriminator="type")] | None = None
+    action: Annotated[ChooseSlot | Details | ChooseProducts | SetQuantity | Tap, Field(discriminator="type")] | None = None
 
 
 class FormBooking(BaseModel):
     service_id: int
     start_at: str = Field(min_length=1, max_length=40)
     problem: str = Field("", max_length=200)
-
-
-class FormItem(BaseModel):
-    product_id: int
-    quantity: int = Field(ge=1, le=50)
 
 
 class Form(BaseModel):
@@ -160,6 +167,12 @@ def confirm_draft(id: int, body: ConfirmDraft, db: Db, token: Token = None) -> C
     return conversations.confirm_draft(db, id, body.version, token)
 
 
+class ConfirmChange(BaseModel):
+    """The new time, when the customer chooses it with the same button."""
+
+    start_at: str | None = Field(None, max_length=40)
+
+
 @router.post("/changes/{id}/confirm")
-def confirm_change(id: int, db: Db, token: Token = None) -> Confirmed:
-    return conversations.confirm_change(db, id, token)
+def confirm_change(id: int, db: Db, body: ConfirmChange | None = None, token: Token = None) -> Confirmed:
+    return conversations.confirm_change(db, id, token, body and body.start_at)
