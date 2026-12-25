@@ -271,7 +271,10 @@ def _cannot_show(chat: Chat, reply: ReplyToCustomer) -> str | None:
 
 def _check(chat: Chat, reply: ReplyToCustomer, allowed: set[int]) -> list[str]:
     facts = chat.facts - {"confirmed"} if chat.draft else chat.facts  # there is something new to confirm
+    reply.text = reply.text.replace("\u093e", "a")  # a Hindi sign that slips into Roman Urdu words such as "daba"
     problems = [*checks.reply_problems(reply.text, allowed, facts), _cannot_show(chat, reply)]
+    if re.search(r"[\u0900-\u097f]", reply.text):
+        problems.append("Write with Latin or Urdu letters, never with Hindi ones.")
     return [problem for problem in problems if problem]
 
 

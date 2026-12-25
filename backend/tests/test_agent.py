@@ -181,6 +181,11 @@ def test_a_taken_time_saves_the_rest_and_brings_the_free_ones(db):
     assert chat.draft["missing"] == ["start_at"] and chat.draft["customer"]["name"] == "Ahmed"
 
 
+def test_a_reply_never_has_hindi_letters(db):
+    assert ask(db, Script(say("Button dab\u093e dein.")), "ok")[0] == "Button daba dein."
+    assert ask(db, Script(say("\u0920\u0940\u0915 hai."), say("Theek hai.")), "ok")[0] == "Theek hai."
+
+
 def test_no_tool_confirms_or_accepts_a_price():
     def names(schema):
         return set(schema.get("properties", {})).union(*[names(part) for part in schema.get("$defs", {}).values()])
