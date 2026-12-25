@@ -1,8 +1,8 @@
 """Technicians, their working hours and their time off."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import times
@@ -12,6 +12,7 @@ from app.errors import ApiError
 from app.services import reference, requests, rows
 
 LONGEST_LIST = 62  # days
+SUNDAY = 6
 
 # Each change here takes the booking lock, because a customer may be confirming a time at the same moment.
 
@@ -97,6 +98,50 @@ def add_entry(db: Session, technician_id: int, start: datetime, end: datetime, b
         db.flush()
         saved = _entry(entry)
     return saved
+
+
+def set_days(
+    db: Session, technician_ids: list[int], first: date, last: date, hours: tuple[time, time] | None
+) -> dict:
+    """These hours and nothing else on each of these days, for everybody named. None is a day off.
+
+    All of it is saved, or none. Sundays are left out, unless only one day is meant.
+    """
+    count = (last - first).days + 1
+    if not 1 <= count <= LONGEST_LIST:
+        raise ApiError("invalid_input", f"Choose up to {LONGEST_LIST} days.", {"last": "Choose another day."})
+    days = [first + timedelta(days=n) for n in range(count)]
+    if count > 1:
+        days = [day for day in days if day.weekday() != SUNDAY]
+    if hours and hours[0] >= hours[1]:
+        raise ApiError("invalid_input", "It must end after it starts.", {"end": "Choose a later time."})
+    with transaction(db, lock=True):
+        people = [rows.find(db, Technician, id) for id in dict.fromkeys(technician_ids)]
+        for person in people:
+            for day in days:
+                _set_day(db, person, day, hours)
+    return list_entries(db, first, last)
+
+
+def _set_day(db: Session, person: Technician, day: date, hours: tuple[time, time] | None) -> None:
+    begins, ends = times.day_range(day)
+    start, end = (times.local(datetime.combine(day, hour)) for hour in hours) if hours else (ends, ends)
+    if hours:
+        _check_hours(start, end)
+    for closed_from, closed_until in ((begins, start), (end, ends)):
+        closed_from = max(closed_from, times.now())  # what is over stays as it was
+        if closed_from < closed_until:
+            _is_not_needed(db, person, closed_from, closed_until)
+
+    mine = (Availability.technician_id == person.id, *_overlaps(begins, ends))
+    off = db.execute(select(Availability.start_at, Availability.end_at).where(*mine, Availability.blocked)).all()
+    # Time off that lasts longer keeps its other days.
+    kept = [part for since, until in off for part in ((since, begins), (ends, until)) if part[0] < part[1]]
+    db.execute(delete(Availability).where(*mine))
+    db.add_all(Availability(technician_id=person.id, start_at=a, end_at=b, blocked=True) for a, b in kept)
+    if hours:
+        db.add(Availability(technician_id=person.id, start_at=start, end_at=end, blocked=False))
+    db.flush()
 
 
 def _check_hours(start: datetime, end: datetime) -> None:
