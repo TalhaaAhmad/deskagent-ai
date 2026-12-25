@@ -365,7 +365,7 @@ class AnswerList(BaseModel):
 
 
 class Days(BaseModel):
-    """Free times for the booking form, as in the chat."""
+    """More free times, in the shape of the chat."""
 
     days: list[Day]
 

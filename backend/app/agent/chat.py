@@ -97,6 +97,11 @@ def _reply(
 
     # A tap with one clear answer never waits for the AI. If it asked something else, it goes on with that itself.
     last = conversations.last_answer(db, conversation_id) if action or turn.state in WITH_CHANGE else {}
+    if action.get("type") in SHOW_ALL:
+        name = SHOW_ALL[action["type"]]
+        work = done_word["stock"] if name == "products" else None
+        offer = _everything(db, name, draft)
+        return finish(phrases.SAY[tongue][name], conversations.screen(db, draft, name, **offer), work=work)
     if action.get("type") in SHOW_AGAIN and draft:
         return finish(None, conversations.screen(db, draft, SHOW_AGAIN[action["type"]], **_in_draft(db, action, draft)))
     if action.get("type") == "keep" and last.get("change"):
@@ -155,6 +160,7 @@ def _reply(
     return finish(answer.text, screen, logs, open_question=answer.open_question or bool(suggestions))
 
 
+SHOW_ALL = {"show_services": "services", "show_products": "products"}
 # What a small button shows again, without a word from the AI.
 SHOW_AGAIN = {
     "set_quantity": None,
@@ -177,12 +183,24 @@ def _offer(db: Session, conversation_id: int, answer: tools.ReplyToCustomer, kno
         return {"request": requests.latest_request(db, conversation_id)}
     if answer.show not in ("products", "services"):
         return {}
-    items = {item["id"]: item for item in getattr(known, answer.show)}
-    chosen = [items[id] for id in dict.fromkeys(answer.ids)]
-    if answer.show == "services":
+    return _fill(known, answer.show, answer.ids, draft)
+
+
+def _fill(known: reference.Reference, name: str, ids: list[int], draft: dict | None) -> dict:
+    items = {item["id"]: item for item in getattr(known, name)}
+    chosen = [items[id] for id in dict.fromkeys(ids)]
+    if name == "services":
         return {"services": [{**item, "duration_min": item["minutes"]} for item in chosen]}
     wanted = {item["product_id"]: item["quantity"] for item in (draft or {}).get("order_items", [])}
     return {"products": [_product(item, wanted.get(item["id"], 0)) for item in chosen]}
+
+
+def _everything(db: Session, name: str, draft: dict | None) -> dict:
+    """The whole catalogue, for a customer who wants to look, or while the AI is down."""
+    known = reference.get(db)
+    in_stock = [item["id"] for item in known.products if item["stock"] > 0]
+    ids = in_stock if name == "products" else [item["id"] for item in known.services]
+    return _fill(known, name, ids, draft)
 
 
 def _in_draft(db: Session, action: dict, draft: dict) -> dict:
@@ -227,6 +245,9 @@ def _tapped(db: Session, conversation_id: int, action: dict, draft: dict | None)
         if lost_time:
             happened += " The chosen time isn't free in their area. Say so, and show times."
         return Tapped(draft, happened, True, answer=answer, has_words=bool(wrote))
+    if kind == "choose_service":
+        draft = requests.set_service(db, conversation_id, action["service_id"])
+        return Tapped(draft, "The customer chose a service from the list. It is in the draft.", True, answer=_next(draft))
     if kind == "choose_products":
         draft = requests.set_products(db, conversation_id, action["items"])
         return Tapped(draft, "The customer chose products from the list. They are in the draft.", True, answer=_next(draft))

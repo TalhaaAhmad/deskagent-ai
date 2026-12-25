@@ -30,6 +30,8 @@ SAY = {
         "elsewhere": "Aap ke area mein ye waqt khali nahi. In mein se chun lein.",
         "check": "Ek nazar dekh lein. Confirm karne tak kuch book nahi hoga.",
         "kept": "Theek hai. {number} waise hi pakki hai.",
+        "services": "Kaunsa kaam hai?",
+        "products": "Ye parts abhi mil jayenge. Kitne chahiye?",
     },
     "en": {
         "address": "Good. Where should the technician come?",
@@ -39,6 +41,8 @@ SAY = {
         "elsewhere": "That time isn't free in your area. Please choose one of these.",
         "check": "Please check it. Nothing is booked until you confirm.",
         "kept": "All right. {number} stays as it was.",
+        "services": "What do you need?",
+        "products": "These parts are in stock. How many do you need?",
     },
     "ur": {
         "address": "ٹھیک ہے۔ ٹیکنیشن کہاں آئے؟",
@@ -48,6 +52,8 @@ SAY = {
         "elsewhere": "آپ کے علاقے میں یہ وقت خالی نہیں۔ ان میں سے چن لیں۔",
         "check": "ایک نظر دیکھ لیں۔ کنفرم کرنے تک کچھ بک نہیں ہوگا۔",
         "kept": "ٹھیک ہے۔ {number} ویسے ہی پکی ہے۔",
+        "services": "کون سا کام ہے؟",
+        "products": "یہ پارٹس ابھی مل جائیں گے۔ کتنے چاہئیں؟",
     },
 }
 
