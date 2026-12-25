@@ -6,31 +6,55 @@ from difflib import SequenceMatcher
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.db.connection import transaction
 from app.db.models import Product, Service
-from app.services import reference
-from app.times import to_api
+from app.errors import ApiError
+from app.services import reference, rows
 
 CLOSE_ENOUGH = 0.85
 
 
-def _item(row: Service | Product) -> dict:
-    item = {column.name: getattr(row, column.name) for column in row.__table__.columns}
-    item["updated_at"] = to_api(row.updated_at)
-    return item
-
-
-def _page(db: Session, model: type[Service] | type[Product], limit: int, offset: int) -> dict:
-    rows = db.scalars(select(model).order_by(model.id).limit(limit).offset(offset))
-    total = db.scalar(select(func.count()).select_from(model))
-    return {"items": [_item(row) for row in rows], "total": total}
-
-
 def list_services(db: Session, limit: int = 50, offset: int = 0) -> dict:
-    return _page(db, Service, limit, offset)
+    return rows.page(db, Service, limit, offset)
 
 
 def list_products(db: Session, limit: int = 50, offset: int = 0) -> dict:
-    return _page(db, Product, limit, offset)
+    return rows.page(db, Product, limit, offset)
+
+
+def save_service(db: Session, values: dict, id: int | None = None) -> dict:
+    """Add a service, or change one. The next message to the AI already has the new price."""
+    return _save(db, Service, values, id)
+
+
+def save_product(db: Session, values: dict, id: int | None = None) -> dict:
+    """Add a product, or change one. add_stock adds to what is there now, so an order that arrives
+    at the same moment is never lost."""
+    return _save(db, Product, values, id)
+
+
+def _save(db: Session, model: type[Service] | type[Product], values: dict, id: int | None) -> dict:
+    values = dict(values)
+    more = values.pop("add_stock", 0)
+    with transaction(db, lock=True):  # a customer may be confirming an order for it now
+        row = rows.find(db, model, id) if id else model()
+        if more:
+            values["stock"] = row.stock + more
+            if values["stock"] < 0:
+                raise ApiError("invalid_input", "There is nothing left to take away.", {"stock": "It is 0 already."})
+        saved = rows.save(db, row, values, lambda row: _is_new_name(db, row))
+    reference.forget()
+    return saved
+
+
+def _is_new_name(db: Session, row: Service | Product) -> None:
+    """Two things with one name would confuse the AI. A product may come in several sizes."""
+    model = type(row)
+    same = select(model.id).where(func.lower(model.name) == row.name.lower(), model.id != (row.id or 0))
+    if model is Product:
+        same = same.where(func.coalesce(func.lower(Product.size), "") == (row.size or "").lower())
+    if db.scalar(same.limit(1)):
+        raise ApiError("invalid_input", "This is in the catalogue already.", {"name": "Choose another name."})
 
 
 def named(items: list[dict], text: str) -> list[dict]:

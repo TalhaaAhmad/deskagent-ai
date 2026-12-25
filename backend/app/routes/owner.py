@@ -1,13 +1,17 @@
-"""Endpoints the owner's dashboard uses. See docs/API.md, sections 5 to 8."""
+"""What the owner does every day: Today, requests, chats and the assistant. See docs/API.md, sections 5 and 8.
 
-from datetime import date
+The catalogue and the schedule are in owner_setup.py.
+"""
+
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
+from app import times
 from app.agent import owner
 from app.config import settings
 from app.db.connection import get_db
@@ -21,14 +25,12 @@ from app.schemas import (
     ChatRow,
     Message,
     OwnerChat,
-    ProductList,
     Request,
     RequestList,
-    ServiceList,
     TechnicianNames,
     Today,
 )
-from app.services import catalogue, inbox, requests, slots, today
+from app.services import inbox, requests, slots, today
 
 # Nobody gets past this line without signing in.
 router = APIRouter(prefix="/api/owner", tags=["owner"], dependencies=[Depends(signed_in)])
@@ -41,16 +43,6 @@ Offset = Annotated[int, Query(ge=0)]
 @router.get("/today")
 def get_today(db: Db, day: Annotated[date | None, Query(alias="date")] = None) -> Today:
     return today.get(db, day)
-
-
-@router.get("/services")
-def list_services(db: Db, limit: Limit = 50, offset: Offset = 0) -> ServiceList:
-    return catalogue.list_services(db, limit, offset)
-
-
-@router.get("/products")
-def list_products(db: Db, limit: Limit = 50, offset: Offset = 0) -> ProductList:
-    return catalogue.list_products(db, limit, offset)
 
 
 @router.get("/requests")
@@ -90,6 +82,31 @@ class Version(BaseModel):
 
 class SetStatus(Version):
     status: Literal["completed", "cancelled"]
+
+
+class Quantity(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1, le=requests.MAX_QUANTITY)
+
+
+class EditRequest(Version):
+    """Only what is sent is changed. Any other field is refused, so nobody can send a price or a total."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start_at: datetime = None
+    address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] = None
+    phone: str = Field(None, max_length=30)
+    problem: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = None
+    order_items: list[Quantity] = Field(None, max_length=30)
+
+
+@router.patch("/requests/{id}")
+def edit_request(id: int, body: EditRequest, db: Db) -> Request:
+    changes = body.model_dump(exclude_unset=True, exclude={"version"})
+    if "start_at" in changes:
+        changes["start_at"] = times.local(changes["start_at"])
+    return requests.edit(db, id, body.version, changes)
 
 
 @router.post("/requests/{id}/pack")

@@ -58,7 +58,9 @@ def add_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
-        fields = {str(e["loc"][-1]): e["msg"] for e in exc.errors()}
+        # The name of the field, also when one entry of its list is wrong.
+        names = [next((part for part in reversed(e["loc"]) if isinstance(part, str)), "body") for e in exc.errors()]
+        fields = {name: e["msg"].removeprefix("Value error, ") for name, e in zip(names, exc.errors())}
         return _response(ApiError("invalid_input", "Some details are missing or wrong.", fields))
 
     @app.exception_handler(HTTPException)
