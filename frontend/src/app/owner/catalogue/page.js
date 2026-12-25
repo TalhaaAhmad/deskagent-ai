@@ -1,114 +1,127 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ProductForm, ServiceForm } from "@/components/owner/CatalogueForms";
+import { AnswerForm, ProductForm, ServiceForm } from "@/components/owner/CatalogueForms";
 import ItemTable from "@/components/owner/ItemTable";
 import PageHeader from "@/components/owner/PageHeader";
+import Split from "@/components/owner/Split";
+import Tabs from "@/components/owner/Tabs";
 import Button from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
+import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
 import IconButton from "@/components/ui/IconButton";
-import KindBadge from "@/components/ui/KindBadge";
 import SearchField from "@/components/ui/SearchField";
 import Switch from "@/components/ui/Switch";
 import { owner } from "@/lib/api";
-import { hours, rupees } from "@/lib/format";
+import { amount, hours, rupees } from "@/lib/format";
 import { withItem } from "@/lib/forms";
 
-const LOW_STOCK = 2;
+const LOW_STOCK = 3;
+
+/** The three lists: what they are called, their form, and how to save a change. */
+const KINDS = {
+  services: { name: "Services", add: "Add service", Form: ServiceForm, item: "service", edit: owner.editService },
+  products: { name: "Products", add: "Add product", Form: ProductForm, item: "product", edit: owner.editProduct },
+  answers: { name: "Answers", add: "Add answer", Form: AnswerForm, item: "answer", edit: owner.editFaq },
+};
+
+const titleOf = (item) => item.question ?? (item.size ? `${item.name}, ${item.size}` : item.name);
+const noteOf = (item) => item.answer ?? item.other_names.join(", ");
 
 function matches(item, search) {
   const words = search.trim().toLowerCase();
-  return [item.name, ...item.other_names].some((name) => name.toLowerCase().includes(words));
+  return [titleOf(item), noteOf(item)].some((text) => text.toLowerCase().includes(words));
 }
 
-/** + and - ask the server to add or take one, so an order that arrives meanwhile is never lost. */
-const productColumns = ({ saving, onEdit, onStock }) => [
-  {
-    name: "Product",
-    width: "44%",
+/** What a phone shows under the name, because it has no room for these columns. */
+function small(kind, item) {
+  if (kind === "services") return `${rupees(item.price)}, ${hours(item.duration_min)}`;
+  if (kind === "products") return `${rupees(item.price)}${item.active ? "" : ", paused"}`;
+  return null;
+}
+
+function columnsOf(kind, { saving, onEdit, onStock, onSwitch }) {
+  const first = {
+    name: { services: "Service", products: "Product", answers: "Customer asks" }[kind],
+    width: { services: "52%", products: "42%", answers: "82%" }[kind],
     cell: (item) => (
-      <span className="flex items-center gap-3 leading-snug">
-        <KindBadge name={item.name} />
-        <span className="min-w-0">
-          <span className="flex flex-wrap items-center gap-2">
-            <strong>{item.size ? `${item.name}, ${item.size}` : item.name}</strong>
-            {!item.active && <Chip tone="off">Paused</Chip>}
-          </span>
-          <span className="text-[15px] text-grey">{item.other_names.join(", ")}</span>
+      <button type="button" onClick={() => onEdit(item)} className="flex w-full items-center gap-3.5 rounded-lg text-left leading-[1.4]">
+        {kind !== "answers" && <Drawing skill={item.skill} name={item.name} size={40} className="max-[359px]:hidden" />}
+        <span className="min-w-0 flex-1">
+          <strong className="block break-words">{titleOf(item)}</strong>
+          <span className={`block break-words text-grey ${kind === "answers" ? "line-clamp-2" : ""}`}>{noteOf(item)}</span>
+          {kind !== "answers" && <span className="block pt-0.5 sm:hidden">{small(kind, item)}</span>}
         </span>
-      </span>
+      </button>
     ),
-  },
-  {
+  };
+  const price = { name: "Price, Rs", width: "14%", from: "sm", right: true, cell: (item) => amount(item.price) };
+  const available = {
+    name: "Available",
+    width: "14%",
+    // The stock is more useful on a phone, and the form has this too.
+    from: kind === "products" ? "sm" : undefined,
+    cell: (item) => (
+      <Switch
+        on={item.active}
+        label={`${titleOf(item)}: ${kind === "answers" ? "the AI can use it" : "customers can get it"}`}
+        disabled={saving}
+        onClick={() => onSwitch(item)}
+      />
+    ),
+  };
+  if (kind === "answers") return [first, available];
+  if (kind === "services") {
+    return [first, { name: "Time", width: "20%", from: "sm", cell: (item) => hours(item.duration_min) }, price, available];
+  }
+  const stock = {
     name: "In stock",
-    width: "30%",
+    width: "28%",
+    // + and - ask the server to add or take one, so an order that arrives meanwhile is never lost.
     cell: (item) => (
-      <span className="flex items-center gap-2">
-        <IconButton
-          icon="minus"
-          look="plain"
-          label={`One ${item.name} less`}
-          disabled={saving || !item.stock}
-          onClick={() => onStock(item, -1)}
-        />
-        <strong className="min-w-[30px] text-center text-lg">{item.stock}</strong>
-        <IconButton icon="plus" label={`One ${item.name} more`} disabled={saving} onClick={() => onStock(item, 1)} />
-        {item.stock <= LOW_STOCK && (
-          <span className="pl-1.5 text-[15px] whitespace-nowrap text-danger">{item.stock ? "Low" : "Sold out"}</span>
-        )}
+      <span className="-ml-3 flex flex-wrap items-center max-sm:justify-end">
+        <span className="flex items-center">
+          <IconButton icon="minus" size={18} label={`One ${item.name} less`} disabled={saving || !item.stock} onClick={() => onStock(item, -1)} />
+          <span className={`min-w-[30px] text-center ${item.stock <= LOW_STOCK ? "text-warn" : ""}`}>{item.stock}</span>
+          <IconButton icon="plus" size={18} label={`One ${item.name} more`} className="text-ink" disabled={saving} onClick={() => onStock(item, 1)} />
+        </span>
+        {item.stock <= LOW_STOCK && <span className="pl-1.5 whitespace-nowrap text-warn max-sm:pr-3">{item.stock ? "Low" : "None left"}</span>}
       </span>
     ),
-  },
-  {
-    name: "Price",
-    width: "16%",
-    right: true,
-    cell: (item) => <strong className="whitespace-nowrap">{rupees(item.price)}</strong>,
-  },
-  {
-    name: "Edit",
-    width: "10%",
-    quiet: true,
-    cell: (item) => (
-      <IconButton icon="pencil" label={`Edit ${item.name}`} className="ml-auto" onClick={() => onEdit(item)} />
-    ),
-  },
-];
+  };
+  return [first, stock, price, available];
+}
 
 export default function CataloguePage() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(null); // { services, products, answers }
   const [error, setError] = useState(null);
+  const [kind, setKind] = useState("services");
   const [search, setSearch] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [editing, setEditing] = useState(null); // { kind: "services" or "products", item }. item is null for a new one
+  const [editing, setEditing] = useState(null); // { item }. item is null for a new one
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null); // why a switch or a + didn't work
 
   useEffect(() => {
     let current = true;
-    Promise.all([owner.services(), owner.products()])
-      .then(([services, products]) => current && setData({ services: services.items, products: products.items }))
+    Promise.all([owner.services(), owner.products(), owner.faqs()])
+      .then(
+        ([services, products, answers]) =>
+          current && setData({ services: services.items, products: products.items, answers: answers.items }),
+      )
       .catch((problem) => current && setError(problem.message));
     return () => {
       current = false;
     };
   }, [attempt]);
 
-  function retry() {
-    setError(null);
-    setAttempt(attempt + 1);
-  }
+  const keep = (saved) => setData((old) => ({ ...old, [kind]: withItem(old[kind], saved) }));
 
-  function keep(kind, saved) {
-    setData((old) => ({ ...old, [kind]: withItem(old[kind], saved) }));
-  }
-
-  async function change(kind, call) {
+  async function change(item, changes) {
     setSaving(true);
     setNotice(null);
     try {
-      keep(kind, await call());
+      keep(await KINDS[kind].edit(item.id, changes));
     } catch (problem) {
       setNotice(problem.message);
       setAttempt(attempt + 1); // show what is true now
@@ -116,128 +129,87 @@ export default function CataloguePage() {
     setSaving(false);
   }
 
-  if (editing) {
-    const { kind, item } = editing;
-    const close = () => setEditing(null);
-    const saved = (result) => {
-      keep(kind, result);
-      setNotice(null);
-      close();
-    };
-    return kind === "services" ? (
-      <ServiceForm service={item} onSaved={saved} onClose={close} />
-    ) : (
-      <ProductForm product={item} onSaved={saved} onClose={close} />
-    );
+  function choose(next) {
+    setKind(next);
+    setEditing(null);
+    setNotice(null);
   }
 
-  const open = (kind) => (item) => setEditing({ kind, item });
-  const columns = productColumns({
-    saving,
-    onEdit: open("products"),
-    onStock: (item, more) => change("products", () => owner.editProduct(item.id, { add_stock: more })),
-  });
-  const found = (items) => items.filter((item) => matches(item, search));
+  const { add, Form, item: name } = KINDS[kind];
+  const items = data?.[kind].filter((item) => matches(item, search)) ?? [];
+  const close = () => setEditing(null);
+  const panel = editing && (
+    <Form
+      key={`${kind} ${editing.item?.id}`}
+      {...{ [name]: editing.item }}
+      onSaved={(saved) => {
+        keep(saved);
+        setNotice(null);
+        close();
+      }}
+      onClose={close}
+    />
+  );
   return (
-    <div className="px-4 pt-7 pb-10 sm:px-9">
-      <PageHeader title="Catalogue" note="The AI quotes only what you set here.">
-        <SearchField label="Search catalogue" placeholder="Name or local word" value={search} onChange={setSearch} />
-      </PageHeader>
-
+    <Split
+      head={
+        <>
+          <PageHeader title="Catalogue" note="The AI only offers and quotes what is here.">
+            <div className="flex flex-1 flex-wrap justify-end gap-2.5 max-sm:basis-full">
+              <SearchField label="Search the catalogue" placeholder="Name or local word" value={search} onChange={setSearch} />
+              <Button look="fill" disabled={!data} onClick={() => setEditing({ item: null })} className="max-sm:w-full">
+                <Icon name="plus" size={18} />
+                {add}
+              </Button>
+            </div>
+          </PageHeader>
+          <div className="pt-4 pb-[26px]">
+            <Tabs
+              label="Parts of the catalogue"
+              tabs={Object.entries(KINDS).map(([key, { name }]) => ({ key, name, count: data?.[key].length }))}
+              current={kind}
+              onChange={choose}
+            />
+          </div>
+        </>
+      }
+      panel={panel}
+      back="Catalogue"
+      onBack={close}
+    >
       {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-4">
+        <div role="alert" className="flex flex-wrap items-center gap-4 pb-5">
           <p className="text-danger">{error}</p>
-          <Button onClick={retry}>Try again</Button>
+          <Button
+            onClick={() => {
+              setError(null);
+              setAttempt(attempt + 1);
+            }}
+          >
+            Try again
+          </Button>
         </div>
       )}
       {!data && !error && <p className="text-grey">Loading the catalogue</p>}
-      {data && !error && (
-        <>
-          {notice && (
-            <p role="alert" className="pb-4 text-danger">
-              {notice}
-            </p>
-          )}
-          <Section
-            title="Services"
-            add="Add service"
-            onAdd={() => open("services")(null)}
-            all={data.services}
-            found={found(data.services)}
-          >
-            {(services) => (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-4">
-                {services.map((service) => (
-                  <ServiceCard
-                    key={service.id}
-                    service={service}
-                    saving={saving}
-                    onEdit={() => open("services")(service)}
-                    onSwitch={() =>
-                      change("services", () => owner.editService(service.id, { active: !service.active }))
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </Section>
-          <Section
-            title="Products"
-            add="Add product"
-            onAdd={() => open("products")(null)}
-            all={data.products}
-            found={found(data.products)}
-          >
-            {(products) => <ItemTable label="Products" columns={columns} items={products} />}
-          </Section>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Section({ title, add, onAdd, all, found, children }) {
-  return (
-    <section className="pb-[30px]">
-      <div className="flex items-center justify-between gap-3 pb-3.5">
-        <h2 className="text-[19px] font-bold">{title}</h2>
-        <Button look="fill" className="min-h-[46px]" onClick={onAdd}>
-          <Icon name="plus" size={20} />
-          {add}
-        </Button>
-      </div>
-      {found.length ? (
-        children(found)
-      ) : (
-        <p className="text-grey">{all.length ? "Nothing matches your search." : "Nothing here yet."}</p>
-      )}
-    </section>
-  );
-}
-
-function ServiceCard({ service, saving, onEdit, onSwitch }) {
-  return (
-    <article className="flex flex-col gap-3.5 rounded-[18px] border border-line bg-white p-[18px]">
-      <div className="flex items-center justify-between">
-        <KindBadge kind={service.skill} className="size-[50px]" />
-        <Switch
-          on={service.active}
-          label={`Customers can book ${service.name}`}
-          disabled={saving}
-          onClick={onSwitch}
-        />
-      </div>
-      <div className="flex-1 leading-snug">
-        <h3 className="text-lg font-bold">{service.name}</h3>
-        <p className="text-[15px] text-grey">{service.other_names.join(", ")}</p>
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <p>
-          <strong className="text-xl">{rupees(service.price)}</strong>
-          <span className="text-grey"> / {hours(service.duration_min)}</span>
+      {notice && (
+        <p role="alert" className="pb-4 text-danger">
+          {notice}
         </p>
-        <IconButton icon="pencil" label={`Edit ${service.name}`} onClick={onEdit} />
-      </div>
-    </article>
+      )}
+      {data && items.length > 0 && (
+        <ItemTable
+          label={KINDS[kind].name}
+          columns={columnsOf(kind, {
+            saving,
+            onEdit: (item) => setEditing({ item }),
+            onStock: (item, more) => change(item, { add_stock: more }),
+            onSwitch: (item) => change(item, { active: !item.active }),
+          })}
+          items={items}
+          current={editing?.item?.id}
+        />
+      )}
+      {data && !items.length && <p className="text-grey">{data[kind].length ? "Nothing matches your search." : "Nothing here yet."}</p>}
+    </Split>
   );
 }

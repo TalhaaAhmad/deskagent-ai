@@ -1,6 +1,6 @@
 """What the owner sets up: the catalogue, the schedule and the answers. See docs/API.md, sections 6 and 7."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -191,6 +191,20 @@ class NewAvailability(Body):
     blocked: bool
 
 
+class Hours(Body):
+    start: time
+    end: time
+
+
+class DayHours(Body):
+    """hours is null for a day off."""
+
+    technician_ids: Annotated[list[int], Field(min_length=1, max_length=100)]
+    first: date
+    last: date
+    hours: Hours | None
+
+
 @router.get("/technicians")
 def list_technicians(db: Db, limit: Limit = 50, offset: Offset = 0) -> TechnicianList:
     return schedule.list_technicians(db, limit, offset)
@@ -211,6 +225,12 @@ def list_availability(
     db: Db, first: Annotated[date, Query(alias="from")], last: Annotated[date, Query(alias="to")]
 ) -> AvailabilityList:
     return schedule.list_entries(db, first, last)
+
+
+@router.put("/availability/days")
+def set_days(body: DayHours, db: Db) -> AvailabilityList:
+    hours = (body.hours.start, body.hours.end) if body.hours else None
+    return schedule.set_days(db, body.technician_ids, body.first, body.last, hours)
 
 
 @router.post("/availability", status_code=201)
