@@ -35,7 +35,7 @@ Each returns `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code", "me
 | `check_slots` | `service_id`, `area`, `date` | Up to four working days with every free start time |
 | `quote` | `service_ids`, `order_items` | Each price, and the exact `total`. Saves nothing |
 | `search_help` | `query` | The closest approved answers: payment, warranty, delivery, and safe checks at home for a fault |
-| `find_requests` | `reference`, `phone`, both optional | The requests of this chat. For any other, the reference **and** the phone must match |
+| `find_requests` | `phone`, `name`, `reference`, all optional | The requests of this chat. For any other, the phone must match, **and** the name or the reference |
 | `propose_change` | `reference`, `phone`, `type`, `new_start_at` | A Change to show the customer |
 | `hand_to_person` | `reason`, `summary` | `state`. The team reads the summary |
 | `reply_to_customer` | `text`, `show`, `suggestions` | Ends the turn. `show` is `nothing`, `times`, `summary`, `details_form` or `change` |

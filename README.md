@@ -99,7 +99,7 @@ pnpm dev
 
 ### Tests
 
-`evals/` holds 60 test conversations, and [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) shows how many Claude got right.
+`evals/` holds 62 test conversations, and [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) shows how many Claude got right.
 
 Run `uv run pytest` in `backend/`. Run `pnpm lint` and `pnpm test` in `frontend/`.
 

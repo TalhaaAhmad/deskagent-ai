@@ -116,7 +116,7 @@ deskagent-ai/
     src/components/    shared pieces
     src/lib/           server calls and formatting
   evals/
-    conversations/     the 60 test conversations
+    conversations/     the 62 test conversations
     run_eval.py
   docs/                API.md, design/, EVAL-RESULTS.md, DECISIONS.md
 ```

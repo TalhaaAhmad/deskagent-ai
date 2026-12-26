@@ -885,7 +885,7 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 | `check_slots` | `service_id`, `area` (`null` while unknown), `date` | Up to four working days with every free start time |
 | `quote` | `service_ids`, `order_items` | Each price, and the exact `total`. Saves nothing |
 | `search_help` | `query` | The closest approved answers: payment, warranty, delivery, and safe checks at home for a fault |
-| `find_requests` | `reference`, `phone`, both optional | The requests of this chat. For any other, the reference **and** the phone must match |
+| `find_requests` | `phone`, `name`, `reference`, all optional | The requests of this chat. For any other, the phone must match, **and** the name or the reference |
 | `propose_change` | `reference`, `phone`, `type`, `new_start_at` | A Change to show the customer. Without a new time, also the `free_times` |
 | `hand_to_person` | `reason`, `summary` | `state`. The team reads the summary |
 | `reply_to_customer` | `text`, `show`, `ids`, `suggestions`, `open_question` | Ends the turn. `show` is the live part: `nothing`, `times`, `details_form`, `products`, `services`, `summary`, `booking` or `change`. `ids` says which products or services |
@@ -894,7 +894,8 @@ These are Python functions, not web addresses. Each returns `{ "ok": true, "data
 - `create_draft` always sends the whole draft. The server updates the open draft in that chat instead of making another.
 - No tool accepts a price, a discount or a total.
 - **The AI has no confirm tool.** Only the customer's buttons can call the confirm endpoints. The one exception is an offer the owner sent: a clear yes to it, such as "Ji theek hai", books it. Code decides what a clear yes is, not the AI.
-- After 5 wrong lookups in an hour, for a chat or a phone number, `find_requests` and `propose_change` answer `too_many_requests`. Reference numbers follow each other, so they are easy to guess.
+- After 5 wrong lookups in an hour, for a chat or a phone number, `find_requests` and `propose_change` answer `too_many_requests`. Reference numbers follow each other and names are common, so both are easy to guess.
+- A name may be spelled in another way or be shorter: "Ahmad" finds "Ahmed Khan". A family name alone doesn't. The answer never says which part was wrong, and never holds the address.
 - The server adds the conversation ID itself. The AI can't choose it.
 
 ### The owner's AI

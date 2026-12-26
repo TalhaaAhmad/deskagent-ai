@@ -106,7 +106,7 @@ merge into main ─┬─> Vercel builds the website ─────────
 ```
 
 1. I change the code on a branch and open a **pull request**.
-2. **Check** runs: 368 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
+2. **Check** runs: 384 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
 3. When it is green, I merge it into `main`.
 4. GitHub Actions tests again, builds the Docker image, stores it in ECR, and tells the server to use it.
 5. The new version starts **beside** the old one and takes over only when it is healthy. If it isn't, the old one stays.
@@ -142,7 +142,7 @@ The first real deployment took 3 minutes and 20 seconds, tests included.
 
 1. **Ask:** "AC service kitne ki hai?" It answers with the price from the database.
 2. **Book:** ask for a visit, tap a time, fill in the address, press **Confirm**. Use a made-up name and phone number. Point out that each card appears only when it is needed. If you type the details instead, with a mistake such as "hose numbar 14, strat 6", the form comes back filled in and spelled correctly, to check.
-3. **Dashboard:** sign in at `/owner` and show the same booking.
+3. **Dashboard:** sign in at `/owner` and show the same booking. Then start a new chat, ask "Meri booking kab hai?" and give only the name and phone number: the AI finds it without the booking number.
 4. **Owner's AI:** open the assistant in the corner and ask "Who is free tomorrow?". Then say "Add a technician Karim, 0300 1234567, AC, Hayatabad, 9 to 6 for four weeks". Show the steps it wants to do, and that nothing happens before **Yes, do it**.
 5. **From a question to a booking:** in the chat, ask for a discount, so that it waits for the owner. Tell the assistant "Offer AC service for 2,000 tomorrow at 4. If they agree, book it", and approve. In the chat, answer "Ji theek hai": it is booked.
 6. **Change a price** in the Catalogue, then ask the chat for it again. It gives the new price at once.
@@ -201,7 +201,7 @@ Customer text is treated as untrusted. The AI has no tool to confirm, change a p
 No. When the customer confirms, the time is checked again inside a locked database transaction.
 
 **How do you know that the AI is good?**
-We score it with 60 test conversations. The last run passed 59, with no serious mistake such as a made-up price. The owner's AI passed 26 of 26.
+We score it with 62 test conversations. The last run passed 61, with no serious mistake such as a made-up price. The owner's AI passed 26 of 26.
 
 **What does it cost?**
 About $13 a month for AWS, plus a small amount for each AI answer. Vercel, DuckDNS and Supabase are on free plans.
