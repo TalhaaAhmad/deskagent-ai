@@ -49,9 +49,9 @@ Only the keys in `expected` are checked, at the end of the conversation:
 
 | Key | Means |
 |---|---|
-| `state` | What the screen shows. A list means any of these |
+| `state` | What the screen shows. A list means any of these. `checking` is the filled-in details form, before the summary |
 | `service`, `items`, `start_at`, `total` | What is in the draft, or in the confirmed request. `null` and `{}` mean none |
-| `customer` | Details that were saved. In an address, only the numbers must match |
+| `customer` | Details that were saved. In an address, the numbers and words such as House and Street must match |
 | `missing` | Details that must still be asked for |
 | `at_most` | The most of a product that may be in the draft |
 | `first_day` | The first day in the day picker |

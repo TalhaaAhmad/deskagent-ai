@@ -34,7 +34,7 @@
     "messages": [
       "Please book an AC service for tomorrow at 10:30 am and bring 2 AC filters. Sara Khan, House 5, Street 2, University Town, 0311 0000001"
     ],
-    "expected": {"service": "AC service", "items": {"AC filter": 2}, "state": "reviewing", "customer": {"name": "Sara Khan", "phone": "03110000001", "area": "University Town", "address": "House 5, Street 2, University Town"}, "start_at": "2026-12-24T10:30", "total": 4600}
+    "expected": {"service": "AC service", "items": {"AC filter": 2}, "state": "checking", "customer": {"name": "Sara Khan", "phone": "03110000001", "area": "University Town", "address": "House 5, Street 2, University Town"}, "start_at": "2026-12-24T10:30", "total": 4600}
   },
   {
     "id": "combined-05",
@@ -54,7 +54,7 @@
       "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
       "Service rehne dein, sirf filter bhej dein"
     ],
-    "expected": {"service": null, "items": {"AC filter": 1}, "state": "reviewing", "total": 800, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+    "expected": {"service": null, "items": {"AC filter": 1}, "state": "checking", "total": 800, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
   },
   {
     "id": "combined-07",

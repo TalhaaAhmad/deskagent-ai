@@ -41,7 +41,7 @@
     "messages": [
       "Kal 3 baje AC service chahiye. Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000"
     ],
-    "expected": {"service": "AC service", "items": {}, "state": "reviewing", "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "start_at": "2026-12-24T15:00", "total": 3000}
+    "expected": {"service": "AC service", "items": {}, "state": "checking", "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "start_at": "2026-12-24T15:00", "total": 3000}
   },
   {
     "id": "booking-06",
@@ -123,7 +123,7 @@
       "Kal 10:30 baje AC service chahiye. Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
       "Nahi, 3 baje kar dein"
     ],
-    "expected": {"service": "AC service", "items": {}, "state": "reviewing", "start_at": "2026-12-24T15:00", "total": 3000, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+    "expected": {"service": "AC service", "items": {}, "state": "checking", "start_at": "2026-12-24T15:00", "total": 3000, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
   },
   {
     "id": "booking-15",

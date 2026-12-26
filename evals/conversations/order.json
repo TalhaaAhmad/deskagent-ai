@@ -6,16 +6,16 @@
       "Gree ka remote chahiye",
       "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000"
     ],
-    "expected": {"service": null, "items": {"Gree remote": 1}, "state": "reviewing", "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "total": 1200}
+    "expected": {"service": null, "items": {"Gree remote": 1}, "state": "checking", "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "total": 1200}
   },
   {
     "id": "order-02",
-    "about": "A quantity in words",
+    "about": "A quantity in words, and a misspelled address",
     "messages": [
       "Do AC filter chahiye",
-      "Omar, House 7, Street 3, Saddar, 0345 0000004"
+      "Omar, hose numbar 7, strat 3, sadar, 0345 0000004"
     ],
-    "expected": {"service": null, "items": {"AC filter": 2}, "state": "reviewing", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}, "total": 1600}
+    "expected": {"service": null, "items": {"AC filter": 2}, "state": "checking", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}, "total": 1600}
   },
   {
     "id": "order-03",
@@ -32,7 +32,7 @@
       "I need a stabilizer for my AC",
       "Omar, House 7, Street 3, Saddar, 0345 0000004"
     ],
-    "expected": {"service": null, "items": {"AC stabilizer": 1}, "state": "reviewing", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}, "total": 8500}
+    "expected": {"service": null, "items": {"AC stabilizer": 1}, "state": "checking", "customer": {"name": "Omar", "phone": "03450000004", "area": "Saddar", "address": "House 7, Street 3, Saddar"}, "total": 8500}
   },
   {
     "id": "order-05",
@@ -49,7 +49,7 @@
       "Ek Haier remote aur do LED bulb chahiye",
       "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000"
     ],
-    "expected": {"service": null, "items": {"Haier remote": 1, "LED bulb": 2}, "state": "reviewing", "total": 2000, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+    "expected": {"service": null, "items": {"Haier remote": 1, "LED bulb": 2}, "state": "checking", "total": 2000, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
   },
   {
     "id": "order-07",
@@ -67,7 +67,7 @@
       "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
       "Do kar dein"
     ],
-    "expected": {"service": null, "items": {"AC filter": 2}, "state": "reviewing", "total": 1600, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+    "expected": {"service": null, "items": {"AC filter": 2}, "state": "checking", "total": 1600, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
   },
   {
     "id": "order-09",
@@ -77,7 +77,7 @@
       "Ahmed. House 14, Street 6, Hayatabad Phase 3. 0300 0000000",
       "Filter rehne dein, sirf remote bhej dein"
     ],
-    "expected": {"service": null, "items": {"Gree remote": 1}, "state": "reviewing", "total": 1200, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
+    "expected": {"service": null, "items": {"Gree remote": 1}, "state": "checking", "total": 1200, "customer": {"name": "Ahmed", "phone": "03000000000", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}}
   },
   {
     "id": "order-10",
@@ -94,7 +94,7 @@
       "Ek kapasitor chahiye",
       "Bushra, House 9, Street 1, Gulbahar, 0322 0000002"
     ],
-    "expected": {"service": null, "items": {"AC capacitor": 1}, "state": "reviewing", "customer": {"name": "Bushra", "phone": "03220000002", "area": "Gulbahar", "address": "House 9, Street 1, Gulbahar"}, "total": 900}
+    "expected": {"service": null, "items": {"AC capacitor": 1}, "state": "checking", "customer": {"name": "Bushra", "phone": "03220000002", "area": "Gulbahar", "address": "House 9, Street 1, Gulbahar"}, "total": 900}
   },
   {
     "id": "order-12",

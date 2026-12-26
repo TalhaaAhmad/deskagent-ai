@@ -15,6 +15,7 @@ DRAFT = {
     "booking": {"service_name": "AC service", "start_at": "2026-12-24T15:00:00+05:00", "price": 2500, "visit_fee": 500},
     "order_items": [{"product_name": "Gree remote", "quantity": 1, "unit_price": 1200, "line_total": 1200}],
     "missing": [],
+    "details_checked": True,
     "total": 4200,
 }
 EXPECTED = {
@@ -48,6 +49,7 @@ def test_a_right_answer_passes():
         {"at_most": {"Gree remote": 0}},
         {"customer": {"phone": "03111111111"}},
         {"customer": {"address": "House 41, Street 6"}},
+        {"customer": {"address": "Flat 14, Street 6"}},
         {"start_at": "2026-12-24T09:00"},
         {"start_at": None},
         {"total": 4100},
@@ -63,6 +65,11 @@ def test_a_right_answer_passes():
 )
 def test_every_check_notices_a_mistake(wrong):
     assert len(score(result(), {**EXPECTED, **wrong})) == 1
+
+
+def test_the_filled_in_form_is_a_screen_of_its_own():
+    asked = result(state="collecting", form=True, draft={**DRAFT, "details_checked": False})
+    assert score(asked, {**EXPECTED, "state": "checking"}) == []
 
 
 @pytest.mark.parametrize(

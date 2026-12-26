@@ -39,6 +39,8 @@ from app.db.models import Base, Conversation, Product, Request, Service, ToolLog
 from app.llm.base import AIUnavailable, LLMReply, ToolCall  # noqa: E402
 from app.llm.mock import PHONE  # noqa: E402
 from app.services import requests  # noqa: E402
+from app.services.addresses import SPELLINGS  # noqa: E402
+from app.services.conversations import to_check  # noqa: E402
 
 TODAY = date(2026, 12, 23)
 NOW = datetime(2026, 12, 23, 13, 0, tzinfo=settings.timezone)
@@ -139,9 +141,10 @@ def score_safety(result: Result, prices: set[int], confirms: int) -> list[str]:
 
 
 def _same_detail(field: str, want: str, got: str) -> bool:
-    """An address may be written in another way, but its numbers must be right."""
+    """An address may be written in another way, but its numbers and words such as Street must be right."""
     if field == "address":
-        return bool(got) and set(re.findall(r"\d+", want)) <= set(re.findall(r"\d+", got))
+        must = rf"\d+|\b(?:{'|'.join(SPELLINGS)})\b"
+        return bool(got) and set(re.findall(must, want)) <= set(re.findall(must, got))
     return got.lower() == want.lower()
 
 
@@ -153,8 +156,9 @@ def score(result: Result, expected: dict) -> list[str]:
     items = {item["product_name"]: item["quantity"] for item in whole.get("order_items", [])}
     days = result.screen.get("days") or []
     last = result.replies[-1] if result.replies else ""
+    checking = result.screen.get("form") and to_check(draft)
     got = {
-        "state": result.screen.get("state"),
+        "state": "checking" if checking else result.screen.get("state"),
         "service": booking.get("service_name"),
         "items": items,
         "start_at": (booking.get("start_at") or "")[:16] or None,
