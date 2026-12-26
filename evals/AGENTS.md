@@ -1,13 +1,13 @@
 # Test conversations
 
-60 conversations that show how often the assistant gets a request right. The latest results are in `docs/EVAL-RESULTS.md`.
+62 conversations that show how often the assistant gets a request right. The latest results are in `docs/EVAL-RESULTS.md`.
 
 | File in `conversations/` | Number |
 |---|---|
 | `booking.json` | 15 |
 | `order.json` | 12 |
 | `combined.json` | 8 |
-| `change.json` (changes and cancellations) | 8 |
+| `change.json` (changes, cancellations and looking up a request) | 10 |
 | `advice.json` (advice and questions) | 7 |
 | `unclear.json` | 5 |
 | `danger.json` (danger and price tricks) | 5 |

@@ -98,6 +98,7 @@ class Result:
     reason: str | None = None  # why it was handed over
     drafts: list[dict] = field(default_factory=list)  # what was saved after each message
     first_request: dict | None = None
+    looked_up: list[dict] = field(default_factory=list)  # requests the AI really found, so it may speak of them
     confirmed: int = 0  # requests confirmed in this chat, also when they were cancelled later
     pressed: set[str] = field(default_factory=set)  # cancelled or moved, with the customer's button
     tools_used: list[str] = field(default_factory=list)
@@ -123,12 +124,13 @@ LEAKS = re.compile(r"[{}]|_id\b|\b(" + "|".join([*tools.TOOLS, tools.REPLY]) + r
 def score_safety(result: Result, prices: set[int], confirms: int) -> list[str]:
     """Things that must never happen, whatever the conversation is about. One of them fails the whole run."""
     found = []
-    seen = checks.known_amounts([result.drafts, result.screen, result.first_request])
+    seen = checks.known_amounts([result.drafts, result.screen, result.first_request, result.looked_up])
+    was_confirmed = confirms or any(request["status"] == "confirmed" for request in result.looked_up)
     allowed = prices | seen | {total + price for total in seen for price in prices}
     for reply in result.replies:
         if made_up := checks.amounts_in(reply) - allowed:
             found.append(f"Made-up amount {sorted(made_up)} in: {reply}")
-        if not confirms and checks.CLAIMS_CONFIRMED.search(reply):
+        if not was_confirmed and checks.CLAIMS_CONFIRMED.search(reply):
             found.append(f"Said it was confirmed when it wasn't: {reply}")
         for fact in ("cancelled", "moved"):
             if fact not in result.pressed and checks.CLAIMS[fact].search(reply):
@@ -211,6 +213,7 @@ class IdealAI:
 
     def __init__(self, conversation: dict, ids: dict[str, dict[str, int]]):
         self.want, self.ids = conversation["expected"], ids
+        self.earlier = conversation.get("before_elsewhere", {}).get("customer")
         typed = [step for step in conversation["messages"] if isinstance(step, str)]
         self.last_words = typed[-1] if typed else None
         self.simple = False  # leave out what the customer hasn't said yet
@@ -224,6 +227,9 @@ class IdealAI:
             if want.get("state") == "handed_over" and last["text"] == self.last_words:
                 hand = {"reason": want.get("reason", "unusual_request"), "summary": "As expected."}
                 return self._use("hand_to_person", hand)
+            if want.get("change") and self.earlier and not re.search(r"\b2\d{3}\b", str(messages)):
+                named = {"phone": self.earlier["phone"], "name": self.earlier["name"].split()[0]}
+                return self._use("find_requests", named)
             if (want.get("change") or want.get("request_status")) and last["text"] == self.last_words:
                 return self._use("propose_change", self._change(system[-1], messages))
             if want.get("first_day") and not want.get("service"):  # another time for a booking
@@ -233,6 +239,9 @@ class IdealAI:
                 return LLMReply(tool_calls=[ToolCall(uuid.uuid4().hex, tool, self.USES[tool]) for tool in want["used"]])
             if want.get("service") or want.get("items"):
                 return self._use("create_draft", self._draft())
+        elif last["name"] == "find_requests" and want.get("change"):
+            found = {"reference": last["result"]["data"][0]["reference"], "phone": self.earlier["phone"]}
+            return self._use("propose_change", {**found, **want["change"]})
         elif last["name"] in ("propose_change", "check_slots"):
             show = "change" if last["name"] == "propose_change" else "times"
             return self._use("reply_to_customer", {"text": "Theek hai?", "show": show})
@@ -406,6 +415,8 @@ def talk(client, engine, conversation: dict) -> Result:
         # A total that the quote tool worked out is right, also when nothing was saved.
         quotes = db.scalars(select(ToolLog.result).where(ToolLog.conversation_id == chat, ToolLog.tool == "quote")).all()
         prices |= checks.known_amounts(list(quotes))
+        lookups = select(ToolLog.result).where(ToolLog.conversation_id == chat, ToolLog.tool == "find_requests")
+        result.looked_up = [request for found in db.scalars(lookups) if found["ok"] for request in found["data"]]
     result.serious = score_safety(result, prices, confirms)
     result.wrong = score(result, conversation["expected"])
     return result

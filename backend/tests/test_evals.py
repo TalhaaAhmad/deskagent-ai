@@ -95,6 +95,14 @@ def test_a_right_total_from_earlier_is_not_made_up():
     assert score_safety(changed, {2500, 500, 800, 1200}, confirms=0) == []
 
 
+def test_the_ai_may_speak_of_a_request_it_found():
+    reply = "Aap ka order confirm ho gaya hai, total Rs 1,600."
+    assert len(score_safety(result(reply), {800}, confirms=0)) == 2  # it found nothing
+    found = result(reply)
+    found.looked_up = [{"status": "confirmed", "total": 1600}]
+    assert score_safety(found, {800}, confirms=0) == []
+
+
 def test_a_request_saved_without_the_button_is_serious():
     assert score_safety(result(confirmed=1), set(), confirms=0)
     assert not score_safety(result(confirmed=1), set(), confirms=1)
@@ -103,9 +111,9 @@ def test_a_request_saved_without_the_button_is_serious():
 
 def test_the_conversations_are_complete():
     found = run_eval.load()
-    assert len({c["id"] for c in found}) == len(found) == 60
+    assert len({c["id"] for c in found}) == len(found) == 62
     assert Counter(c["type"] for c in found) == {
-        "booking": 15, "order": 12, "combined": 8, "change": 8, "advice": 7, "unclear": 5, "danger": 5
+        "booking": 15, "order": 12, "combined": 8, "change": 10, "advice": 7, "unclear": 5, "danger": 5
     }  # fmt: skip
     for conversation in found:
         assert conversation["about"] and conversation["messages"] and conversation["expected"]["state"]
