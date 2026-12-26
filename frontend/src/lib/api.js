@@ -22,13 +22,14 @@ export function goToSignIn({ comeBack = true } = {}) {
 }
 
 /** The response itself. A missing connection is an ApiError with status 0. Goes to sign in when the session ended. */
-async function call(method, path, { body, token } = {}) {
+async function call(method, path, { body, sound, token } = {}) {
   const headers = {};
+  if (sound) headers["Content-Type"] = sound.type;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["X-Chat-Token"] = token;
 
   try {
-    const response = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
+    const response = await fetch(`/api${path}`, { method, headers, body: sound ?? (body && JSON.stringify(body)) });
     if (response.status === 401 && path.startsWith("/owner")) goToSignIn();
     return response;
   } catch {
@@ -64,6 +65,16 @@ async function askLive(path, options, onStep) {
   throw new ApiError(0, null); // the connection ended before the reply
 }
 
+/** A recording -> what was said. */
+const heard = async (path, sound, options) => (await request("POST", path, { sound, ...options })).text;
+
+/** An answer, read aloud. */
+async function spoken(method, path, options) {
+  const response = await call(method, path, options);
+  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  return response.blob();
+}
+
 /** Turn { needs: "packing", search: "" } into "?needs=packing". */
 function query(filters = {}) {
   const used = Object.entries(filters).filter(([, value]) => value !== undefined && value !== null && value !== "");
@@ -84,6 +95,9 @@ export const customer = {
   getChat: (chat, after) => get(`/conversations/${chat.id}${query({ after })}`, { token: chat.token }),
   sendMessage: (chat, message, onStep) =>
     askLive(`/conversations/${chat.id}/messages/live`, { body: message, token: chat.token }, onStep),
+  hear: (chat, sound) => heard(`/conversations/${chat.id}/voice`, sound, { token: chat.token }),
+  readAloud: (chat, messageId) =>
+    spoken("GET", `/conversations/${chat.id}/messages/${messageId}/speech`, { token: chat.token }),
   askForPerson: (chat) => post(`/conversations/${chat.id}/handover`, undefined, { token: chat.token }),
   confirmDraft: (chat, draftId, version) => post(`/drafts/${draftId}/confirm`, { version }, { token: chat.token }),
   // startAt: the new time, when the customer chooses it with this same button
@@ -105,6 +119,8 @@ export const owner = {
   today: (date) => get(`/owner/today${query({ date })}`),
   // page is { name, id }: what the owner has open
   ask: (messages, page, onStep) => askLive("/owner/assistant/live", { body: { messages, page } }, onStep),
+  hear: (sound) => heard("/owner/voice", sound),
+  readAloud: (text) => spoken("POST", "/owner/voice/speech", { body: { text } }),
   // plan is { steps, shown }, as the AI prepared it. This is the owner's yes to it
   approve: (plan) => post("/owner/assistant/approve", plan),
   prepared: () => get("/owner/assistant/prepared"),
