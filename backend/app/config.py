@@ -23,6 +23,8 @@ class Settings:
     timezone: ZoneInfo
     max_message_chars: int
     rate_limit_per_hour: int
+    voice_key: str
+    voice_id: str
 
 
 def _database_url(name: str) -> URL:
@@ -63,6 +65,8 @@ def load_settings() -> Settings:
         timezone=ZoneInfo(os.getenv("BUSINESS_TIMEZONE", "Asia/Karachi")),
         max_message_chars=int(os.getenv("MAX_MESSAGE_CHARS", "1000")),
         rate_limit_per_hour=int(os.getenv("RATE_LIMIT_PER_HOUR", "60")),
+        voice_key=os.getenv("ELEVENLABS_API_KEY", "").strip(),
+        voice_id=os.getenv("ELEVENLABS_VOICE_ID", "").strip(),
     )
 
 
