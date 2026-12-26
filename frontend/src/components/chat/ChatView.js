@@ -17,7 +17,7 @@ import Button from "@/components/ui/Button";
 import Pill from "@/components/ui/Pill";
 import { customer } from "@/lib/api";
 import { forgetChat, savedChat, saveChat } from "@/lib/chat";
-import { day, time } from "@/lib/format";
+import { day, place, time } from "@/lib/format";
 import { lastSavedId, merge, partOf, threadOf } from "@/lib/thread";
 
 const LOOK_WITH_PERSON = 3000;
@@ -254,7 +254,7 @@ export default function ChatView({ withoutAi = false }) {
         fields={error?.fields ?? {}}
         problem={error?.fields && error.message}
         busy={busy}
-        onSave={(values) => tap([values.name, values.address, values.area].join(", "), { type: "details", customer: values })}
+        onSave={(values) => tap(`${values.name}, ${place(values)}`, { type: "details", customer: values })}
       />
     ),
     products: () => (
@@ -297,7 +297,12 @@ export default function ChatView({ withoutAi = false }) {
     tap(service.name, { type: "choose_service", service_id: service.id });
   }
 
-  const items = threadOf(messages, { request: live === "booking" ? null : request, canEdit: Boolean(draft) && !withPerson });
+  const saved = (draft ?? (withPerson ? null : request))?.customer;
+  const items = threadOf(messages, {
+    request: live === "booking" ? null : request,
+    canEdit: Boolean(draft) && !withPerson,
+    details: saved?.name && saved.address && saved.area ? `${saved.name}, ${place(saved)}` : null,
+  });
   const chooseAgain = down && !live && !writing && screen.state !== "confirmed" && !withPerson;
   return (
     <Frame>

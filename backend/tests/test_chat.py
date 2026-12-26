@@ -50,7 +50,11 @@ class Chat:
         """Everything up to the slip."""
         self.send(FIRST)
         self.send(DETAILS)
-        return self.send("Kal, 3:00 pm", start_at).json()["draft"]
+        return self.check(self.send("Kal, 3:00 pm", start_at).json()["draft"])["draft"]
+
+    def check(self, draft):
+        """The button of the filled-in details form."""
+        return self.send("Ahmed, House 14", type="details", customer=draft["customer"]).json()
 
 
 def starts(reply):
@@ -82,19 +86,21 @@ def test_a_booking_and_an_order_from_first_word_to_confirmed(chat):
     ]  # fmt: skip
 
     third = chat.send("Kal, 3:00 pm", at(15)).json()
-    assert third["state"] == "reviewing"
-    assert third["draft"]["total"] == 4200 and third["draft"]["missing"] == []
-    assert chat.load()["draft"] == third["draft"]
+    assert third["form"] and third["draft"]["missing"] == []  # everything is known, so the customer checks it
 
-    done = chat.confirm(third["draft"])
+    fourth = chat.check(third["draft"])
+    assert fourth["state"] == "reviewing" and fourth["draft"]["total"] == 4200
+    assert chat.load()["draft"] == fourth["draft"]
+
+    done = chat.confirm(fourth["draft"])
     assert done.status_code == 200
     body = done.json()
     assert body["state"] == "confirmed" and body["request"]["reference"] in body["message"]["text"]
-    assert chat.confirm(third["draft"]).json() == body  # pressing it twice
+    assert chat.confirm(fourth["draft"]).json() == body  # pressing it twice
 
     loaded = chat.load()
     assert loaded["state"] == "confirmed" and loaded["request"] == body["request"]
-    assert [m["sender"] for m in loaded["messages"]] == ["ai"] + ["customer", "ai"] * 3 + ["system"]
+    assert [m["sender"] for m in loaded["messages"]] == ["ai"] + ["customer", "ai"] * 4 + ["system"]
 
     listed = chat.client.get("/api/owner/requests").json()
     assert listed["items"][0]["summary"] == "AC service, Gree remote"

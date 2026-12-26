@@ -44,8 +44,9 @@ A draft is a row in `requests` with status `draft`, so `draft.id` becomes `reque
 
 | Function | Does | Errors |
 |---|---|---|
-| `save_draft(db, conversation_id, draft)` | Creates or replaces the chat's open draft, adds 1 to `version`, works out `total` and `missing` | `invalid_input` |
+| `save_draft(db, conversation_id, draft)` | Creates or replaces the chat's open draft, adds 1 to `version`, works out `total` and `missing`. Details that changed must be checked by the customer again | `invalid_input` |
 | `set_details`, `set_quantity`, `choose_time` | What the customer taps. Each one saves the draft again | `invalid_input`, `out_of_stock`, `slot_taken` |
+| `details_are_right(db, conversation_id)` | A clear yes under the filled-in form | |
 | `confirm(db, draft_id, version)` | Makes the draft final | See below |
 | `list_requests(db, step, search)`, `get_request(db, id)` | For the owner. Drafts are never listed | `not_found` |
 | `assign(db, id, technician_id, version)` | Sets or removes the technician | `technician_busy`, `request_changed`, `not_allowed_now` |
@@ -74,6 +75,7 @@ If any step fails, nothing is saved.
 
 | File | Holds |
 |---|---|
+| `addresses.py` | Correcting misspelled address words, such as "strat" and "numbar". Built |
 | `changes.py` | Finding a request by reference **and** phone, then moving or cancelling it. Limits failed lookups. Built |
 | `reference.py` | The catalogue, areas and help guide, kept in memory for the AI. Saving never trusts it. Built |
 | `figures.py` | Sales and other numbers over some days, for the owner's AI. Built |

@@ -141,6 +141,7 @@ A draft is a row in `requests` with status `draft`, so `draft.id` and the later 
   "id": 17,
   "version": 2,
   "missing": [],
+  "details_checked": true,
   "customer": {
     "name": "Ahmed",
     "phone": "03000000000",
@@ -173,11 +174,13 @@ A draft is a row in `requests` with status `draft`, so `draft.id` and the later 
 - `booking` is `null` for an order only. `order_items` is `[]` for a booking only.
 - `total` = service price + visit fee + all line totals. Only the server calculates it.
 - `missing` can contain `name`, `phone`, `area`, `address`, `start_at`. The AI asks for each one, including the name. Show Confirm only when it is empty.
+- `details_checked` is `true` once the customer sent the details form, or the owner approved the details in an offer. While it is `false` and nothing is missing, the chat shows the form, filled in, before the summary. New details have to be checked again.
+- Misspelled words in `address` are corrected when it is saved: "hose numbar 14, strat 6" becomes "House number 14, Street 6". Numbers and names stay as they were written.
 - `version` goes up by 1 whenever anything in the draft changes.
 
 ### Request
 
-The same fields as a draft without `missing`, plus these:
+The same fields as a draft without `missing` and `details_checked`, plus these:
 
 ```json
 {
@@ -260,14 +263,14 @@ When the customer taps a time, send the words they tapped and an action:
 }
 ```
 
-Anything the customer taps is an `action`, and code saves it. When the next step is clear, code also answers, at once and in the customer's language: first the time, then the address, then the summary. When the AI had asked something that no button answers, such as a brand, the AI goes on from the tap itself. `text` is what the chat shows.
+Anything the customer taps is an `action`, and code saves it. When the next step is clear, code also answers, at once and in the customer's language: first the time, then the address, then the summary. Details that were typed come back in the filled-in form first, to check. When the AI had asked something that no button answers, such as a brand, the AI goes on from the tap itself. `text` is what the chat shows.
 
 | `action.type` | Other fields | What it does |
 |---|---|---|
 | `choose_service` | `service_id` | Puts this service in the draft |
 | `choose_products` | `items` (`product_id`, `quantity`) | Puts these products in the draft. A visit in it stays |
 | `choose_slot` | `start_at` | Puts this time in the draft. For a booking that moves, confirm the change with the time instead |
-| `details` | `customer` (`name`, `phone`, `area`, `address`), `problem` (optional) | Saves the name and address. If the chosen time isn't free in that area, it shows other times |
+| `details` | `customer` (`name`, `phone`, `area`, `address`), `problem` (optional) | Saves the name and address, and sets `details_checked`. If the chosen time isn't free in that area, it shows other times |
 | `set_quantity` | `product_id`, `quantity` | Changes a quantity. 0 removes the product. `message` is `null`: the AI isn't asked |
 | `change_time`, `change_details`, `change_products` | | Shows that part again. `message` is `null` too |
 | `show_services`, `show_products` | | Everything we do, or have in stock |
@@ -309,7 +312,7 @@ Response `200`
 }
 ```
 
-**Generative UI:** the AI chooses which live part the customer sees under its message. It gives only the ids, and code checks that the part can be shown and fills in every name, price, time and stock. `suggestions` holds up to four short answers to tap: send the words as an ordinary message. `form` is `true` when the AI offers the details form.
+**Generative UI:** the AI chooses which live part the customer sees under its message. It gives only the ids, and code checks that the part can be shown and fills in every name, price, time and stock. `suggestions` holds up to four short answers to tap: send the words as an ordinary message. `form` is `true` when the AI offers the details form, and also when the customer has to check typed details before the summary.
 
 `days` holds up to four working days, starting with the first one that has free times. A day with no `slots` is full or closed. `draft` is the open draft in every state except `confirmed` and `handed_over`, and `null` when there is none.
 
@@ -326,7 +329,7 @@ Response `200`
 
 - A danger message returns `handed_over` with a fixed safety message, without asking the AI.
 - While a chat is handed over, `message` is `null`: the message is saved, but the AI doesn't reply.
-- Typing "confirm" or "haan" doesn't confirm. The AI asks the customer to tap Confirm.
+- Typing "confirm" or "haan" doesn't confirm. The AI asks the customer to tap Confirm. Under the filled-in details form a clear yes does say that the details are right, and the summary comes next.
 - After `confirmed`, a new message can start another request in the same chat.
 
 Errors: `invalid_input`, `too_many_requests`, `ai_unavailable`. After `ai_unavailable`, send the same `client_message_id` again to retry.

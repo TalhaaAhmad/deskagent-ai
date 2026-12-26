@@ -7,6 +7,7 @@ import re
 from datetime import date, timedelta
 
 from app import times
+from app.services.addresses import tidy
 from app.services.requests import clean_phone
 
 NUMBER_WORDS = {
@@ -65,7 +66,7 @@ def draft_problems(draft: dict, saved: dict | None, said: list[str], today: date
             problems.append("The address has a number that the customer didn't write.")
 
     quantities = {item["product_id"]: item["quantity"] for item in (saved or {}).get("order_items", [])}
-    counted = _words(OTHER_NUMBERS.sub(" ", everything))
+    counted = _words(OTHER_NUMBERS.sub(" ", tidy(everything)))
     for item in draft.get("order_items") or []:
         quantity = item["quantity"]
         if quantity > 1 and quantity != quantities.get(item["product_id"]):

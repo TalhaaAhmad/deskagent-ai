@@ -12,7 +12,7 @@ from app import times
 from app.db.connection import transaction
 from app.db.models import Booking, Conversation, Customer, Message, OrderItem, Product, Request, Service, Technician
 from app.errors import ApiError
-from app.services import reference, slots, stock
+from app.services import addresses, reference, slots, stock
 
 DETAILS = ("name", "phone", "area", "address")
 MAX_QUANTITY = 50
@@ -71,13 +71,17 @@ def _latest(db: Session, conversation_id: int, draft: bool, lock: bool = False) 
     return next(iter(_read(db, query)), None)
 
 
+def _details(customer: Customer) -> dict:
+    return {detail: getattr(customer, detail) for detail in DETAILS}
+
+
 def _shared(whole: Whole) -> dict:
     """What a draft and a request have in common."""
     booking = whole.booking
     return {
         "id": whole.request.id,
         "version": whole.request.version,
-        "customer": {detail: getattr(whole.customer, detail) for detail in DETAILS},
+        "customer": _details(whole.customer),
         "booking": booking
         and {
             "service_id": booking.service_id,
@@ -108,7 +112,12 @@ def _draft(whole: Whole) -> dict:
     if whole.booking and not whole.booking.start_at:
         missing.append("start_at")
     offer = whole.request.offer
-    return {**_shared(whole), "missing": missing, "offered": bool(offer) and offer["version"] == whole.request.version}
+    return {
+        **_shared(whole),
+        "missing": missing,
+        "details_checked": whole.customer.checked,
+        "offered": bool(offer) and offer["version"] == whole.request.version,
+    }
 
 
 def _agreed_price(request: Request, service_id: int) -> int | None:
@@ -360,6 +369,8 @@ def _clean_customer(values: dict) -> dict:
             message = "Phone number 03 se shuru hota hai aur 11 digits ka hota hai."
             raise ApiError("invalid_input", message, {"phone": "Enter 11 digits, starting with 03."})
         given["phone"] = phone
+    if "address" in given:
+        given["address"] = addresses.tidy(given["address"])
     return {detail: value for detail, value in given.items() if value}
 
 
@@ -400,7 +411,7 @@ def _new_draft(db: Session, conversation_id: int) -> Whole:
         .outerjoin(Customer, Customer.id == Conversation.customer_id)
         .where(Conversation.id == conversation_id)
     ).one()
-    customer = Customer(**{detail: getattr(known, detail, None) for detail in DETAILS})
+    customer = Customer(**(_details(known) if known else {}), checked=bool(known and known.checked))
     db.add(customer)
     db.flush()
     chat.customer_id = customer.id
@@ -410,8 +421,13 @@ def _new_draft(db: Session, conversation_id: int) -> Whole:
     return Whole(request, customer)
 
 
-def save_draft(db: Session, conversation_id: int, draft: dict, offer: dict | None = None) -> dict:
+def save_draft(
+    db: Session, conversation_id: int, draft: dict, offer: dict | None = None, checked: bool = False
+) -> dict:
     """Create or replace the chat's open draft. Prices come from the catalogue, never from the caller.
+
+    checked: the customer sent these details with the form. The owner checks those in an offer. Any other change of
+    the details has to be checked again.
 
     offer comes from the owner alone, after their approval: {"technician_id", "price"}, each may be None.
     A price they agreed on stays when the customer changes the rest.
@@ -431,6 +447,7 @@ def save_draft(db: Session, conversation_id: int, draft: dict, offer: dict | Non
         before = whole and _draft(whole)
         whole = whole or _new_draft(db, conversation_id)
         request, customer = whole.request, whole.customer
+        known = _details(customer)
         for detail, value in details.items():
             setattr(customer, detail, value)
 
@@ -457,6 +474,10 @@ def save_draft(db: Session, conversation_id: int, draft: dict, offer: dict | Non
         elif whole.booking:
             db.delete(whole.booking)
             whole.booking = whole.service = None
+        if checked or offer:
+            customer.checked = True
+        elif _details(customer) != known:
+            customer.checked = False
 
         if [(p.id, i.quantity, i.unit_price) for i, p in whole.items] != [(p.id, q, p.price) for p, q in items]:
             if whole.items:
@@ -492,12 +513,21 @@ def set_details(db: Session, conversation_id: int, customer: dict, problem: str)
         booking = {**booking, "problem": problem or booking["problem"]}
     draft = {**draft, "customer": customer, "booking": booking}
     try:
-        return save_draft(db, conversation_id, draft)
+        return save_draft(db, conversation_id, draft, checked=True)
     except ApiError as found:
         if found.code != "slot_taken":
             raise
         # The chosen time isn't free in this area. Keep the rest, and ask for the time again.
-        return save_draft(db, conversation_id, {**draft, "booking": {**booking, "start_at": None}})
+        return save_draft(db, conversation_id, {**draft, "booking": {**booking, "start_at": None}}, checked=True)
+
+
+def details_are_right(db: Session, conversation_id: int) -> dict:
+    """The customer said so, under the filled-in form."""
+    with transaction(db):
+        whole = _latest(db, conversation_id, draft=True, lock=True)
+        whole.customer.checked = True
+        db.flush()
+        return _draft(whole)
 
 
 def set_service(db: Session, conversation_id: int, service_id: int) -> dict:
@@ -565,6 +595,7 @@ def confirm(db: Session, draft_id: int, version: int) -> dict:
             booking.address = customer.address
         stock.take(db, {product.id: item.quantity for item, product in whole.items})
 
+        customer.checked = True  # so the next request in this chat doesn't ask again
         request.status = "confirmed"
         request.reference = str(2400 + request.id)
         request.order_status = "to_pack" if whole.items else None

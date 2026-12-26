@@ -1,7 +1,7 @@
 import Part from "@/components/chat/Part";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import { day, rupees, time } from "@/lib/format";
+import { day, place, rupees, time } from "@/lib/format";
 
 const SAYS = {
   confirmed: ["Booking pakki hai", "Order mil gaya"],
@@ -36,7 +36,7 @@ export default function Booking({ request, busy, onAsk }) {
         </div>
       </div>
       <ul className="px-[18px] py-2.5">
-        <Fact icon="pin" text={customer.address} note={customer.area} />
+        <Fact icon="pin" text={place(customer)} />
         <Fact
           icon={booking ? "person" : "tag"}
           text={names.join(", ")}

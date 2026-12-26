@@ -20,6 +20,16 @@ test("a finished tap folds into one line, and only the newest of its kind can be
   assert.equal(threadOf(messages).at(-1).edit, null);
 });
 
+test("the newest address is shown as it was saved", () => {
+  const messages = [
+    m(1, "customer", "Ahmed, hose 2, Saddar", { tap: "details" }),
+    m(2, "customer", "Ahmed, hose 14, Saddar", { tap: "details" }),
+  ];
+  const texts = (options) => threadOf(messages, options).map((item) => item.text);
+  assert.deepEqual(texts({ details: "Ahmed, House 14, Saddar" }), ["Ahmed, hose 2, Saddar", "Ahmed, House 14, Saddar"]);
+  assert.deepEqual(texts(), ["Ahmed, hose 2, Saddar", "Ahmed, hose 14, Saddar"]);
+});
+
 test("the booking is shown once, where the chat last spoke of it", () => {
   const messages = [
     m(1, "system", "Booking confirm ho gayi. Aap ka number 2417 hai."),

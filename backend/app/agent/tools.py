@@ -44,13 +44,13 @@ class DraftCustomer(Input):
     name: str | None = None
     phone: str | None = Field(None, description="Exactly as the customer wrote it")
     area: str | None = Field(None, description="One of the areas we visit, if the address is in one")
-    address: str | None = Field(None, description="The full address")
+    address: str | None = Field(None, description="The full address, with misspelled words corrected")
 
 
 class DraftBooking(Input):
     service_id: int
     start_at: str | None = Field(None, description="Such as 2026-12-24T15:00:00+05:00. Null until a time is chosen")
-    problem: str = Field("", description="Brand, size and fault, in a few words")
+    problem: str = Field("", description="Brand, size and fault, in a few words, spelled correctly")
 
 
 class DraftItem(Input):

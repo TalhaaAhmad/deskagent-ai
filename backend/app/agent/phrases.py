@@ -21,8 +21,11 @@ def language(said: list[str]) -> str:
     return "roman"
 
 
-YES = set("haan han haa ji jee yes yeah yep ok okay theek thik sahi bilkul done sure confirm perfect ہاں جی ٹھیک اوکے بلکل بالکل".split())
-WITH_YES = set("hai he h kar karo dein do den karein please plz shukriya thanks thank you booking book it ہے کر دیں شکریہ".split())
+YES = set("haan han haa ji jee yes yeah yep ok okay theek thik sahi bilkul done sure confirm perfect correct right ہاں جی ٹھیک اوکے بلکل بالکل صحیح".split())
+WITH_YES = set(
+    "hai he h kar karo dein do den karein please plz shukriya thanks thank you booking book it sab sub all is that s "
+    "ہے کر دیں شکریہ سب".split()
+)
 LONGEST_YES = 6  # words
 
 
@@ -41,6 +44,7 @@ SAY = {
         "time": "Kis waqt aayein?",
         "taken": "Ye waqt abhi kisi aur ne le liya. Dusra chun lein.",
         "elsewhere": "Aap ke area mein ye waqt khali nahi. In mein se chun lein.",
+        "details": "Apna naam, number aur pata dekh lein. Sab sahi hai?",
         "check": "Ek nazar dekh lein. Confirm karne tak kuch book nahi hoga.",
         "kept": "Theek hai. {number} waise hi pakki hai.",
         "services": "Kaunsa kaam hai?",
@@ -52,6 +56,7 @@ SAY = {
         "time": "What time suits you?",
         "taken": "Someone just took that time. Please choose another one.",
         "elsewhere": "That time isn't free in your area. Please choose one of these.",
+        "details": "Please check your name, number and address. Is everything right?",
         "check": "Please check it. Nothing is booked until you confirm.",
         "kept": "All right. {number} stays as it was.",
         "services": "What do you need?",
@@ -63,6 +68,7 @@ SAY = {
         "time": "کس وقت آئیں؟",
         "taken": "یہ وقت ابھی کسی اور نے لے لیا۔ دوسرا چن لیں۔",
         "elsewhere": "آپ کے علاقے میں یہ وقت خالی نہیں۔ ان میں سے چن لیں۔",
+        "details": "اپنا نام، نمبر اور پتہ دیکھ لیں۔ سب صحیح ہے؟",
         "check": "ایک نظر دیکھ لیں۔ کنفرم کرنے تک کچھ بک نہیں ہوگا۔",
         "kept": "ٹھیک ہے۔ {number} ویسے ہی پکی ہے۔",
         "services": "کون سا کام ہے؟",
