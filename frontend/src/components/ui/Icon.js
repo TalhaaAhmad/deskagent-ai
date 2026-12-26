@@ -36,8 +36,9 @@ const SHAPES = {
       <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
     </>
   ),
-  sound: <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />,
-  stop: <rect x="7" y="7" width="10" height="10" rx="1.5" />,
+  play: <path d="M8.5 5.5v13l10-6.5z" fill="currentColor" />,
+  pause: <path d="M9 6.5v11M15 6.5v11" strokeWidth="3" />,
+  bin: <path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5v5.5M13.5 10.5v5.5" />,
   back: <path d="M15 5l-7 7 7 7" />,
   forward: <path d="M9 5l7 7-7 7" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,

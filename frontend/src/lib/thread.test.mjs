@@ -51,6 +51,11 @@ test("danger and people have their own look", () => {
   assert.deepEqual(kinds(threadOf(messages)), ["words", "work", "danger", "person"]);
 });
 
+test("a voice message and its answer are voice messages", () => {
+  const messages = [m(1, "customer", "AC service", { voice: true }), m(2, "ai", "Kab?", { voice: true, work: "Dekha" }), m(3, "customer", "kal", { voice: false })];
+  assert.deepEqual(threadOf(messages).map(({ kind, voice }) => [kind, voice]), [["words", true], ["work", undefined], ["say", true], ["words", undefined]]);
+});
+
 test("the server's answer decides which part is live", () => {
   const screen = { state: "collecting", days: [], draft: null, change: null, form: false, request: null, messages: [] };
   assert.equal(partOf(screen), null);

@@ -4,7 +4,7 @@ Pieces that more than one page uses, or that keep a page file short.
 
 | Folder | Holds |
 |---|---|
-| `ui/` | Small parts for every page: `Button`, `IconButton`, `Pill`, `Field`, `SearchField`, `Choice`, `Switch`, `AskBox` (with a microphone), `Listen`, `Panel`, `Dot`, `Drawing`, `Icon`, `Logo` |
+| `ui/` | Small parts for every page: `Button`, `IconButton`, `Pill`, `Field`, `SearchField`, `Choice`, `Switch`, `AskBox` (with a microphone), `VoiceNote` (a voice message to play), `Bars`, `Panel`, `Dot`, `Drawing`, `Icon`, `Logo` |
 | `chat/` | The customer's chat. `ChatView` puts it together, and each live part has its own file: `Services`, `Products`, `Times`, `Details`, `Summary`, `Booking`, `Change`, `Help` |
 | `owner/` | The dashboard. `OwnerNav`, `PageHeader`, `Tabs`, `ItemTable`, `Split` and `EditForm` are for every page. The others belong to one page, and its `AGENTS.md` names them |
 

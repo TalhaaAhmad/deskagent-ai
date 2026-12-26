@@ -6,10 +6,10 @@ import httpx2
 import pytest
 
 from app import voice
-from app.db.models import Message
+from app.db.models import Message, Recording
 from app.llm.base import AIUnavailable
 from app.main import app
-from app.services import conversations
+from app.services import inbox
 from tests.test_chat import Chat
 
 WEBM = {"Content-Type": "audio/webm;codecs=opus"}
@@ -58,15 +58,94 @@ def record(chat, sound=b"sound", headers=WEBM):
     )
 
 
-def test_speech_comes_back_as_text_and_nothing_is_saved(chat):
+def said(chat):
+    return record(chat).json()["text"]
+
+
+def send(chat, recording_id, text="…", id="voice-message-1"):
+    body = {"client_message_id": id, "text": text, "recording_id": recording_id}
+    return chat.call("POST", f"/conversations/{chat.id}/messages", json=body)
+
+
+def play(chat, message_id):
+    return chat.call("GET", f"/conversations/{chat.id}/messages/{message_id}/sound")
+
+
+def test_a_recording_is_written_down_and_waits_to_be_sent(chat):
     server = use(ElevenLabs(text="  mera number\n ۰۳۰۰ 0000000 "))
-    assert record(chat).json() == {"text": "mera number 0300 0000000"}  # plain digits, also from Urdu ones
+    assert said(chat) == "mera number 0300 0000000"  # plain digits, also from Urdu ones
     [asked] = server.asked
     body = asked.content.decode("latin1")
     assert asked.headers["xi-api-key"] == "a-secret-key"
     for field in ("scribe_v3", "urd", "eng", "digits", "speech.webm"):
         assert field in body
     assert [m["sender"] for m in chat.load()["messages"]] == ["ai"]  # only the greeting
+
+
+def test_a_voice_message_gets_a_voice_message_back(chat, db):
+    server = use(ElevenLabs(text="AC service chahiye"))
+    answer = send(chat, record(chat, b"what I said").json()["recording_id"], text="something else").json()["message"]
+    assert answer["voice"]
+    [_, mine, reply] = chat.load()["messages"]
+    assert (mine["voice"], mine["text"]) == (True, "AC service chahiye")  # the words of the sound, not of the browser
+    assert reply["voice"] and reply["id"] == answer["id"]
+
+    sound = play(chat, mine["id"])
+    assert (sound.content, sound.headers["content-type"]) == (b"what I said", "audio/webm")
+    for _ in range(2):
+        sound = play(chat, reply["id"])
+        assert (sound.content, sound.headers["content-type"]) == (b"ID3 sound", "audio/mpeg")
+    [_, asked] = server.asked  # paid for once
+    body = json.loads(asked.content)
+    assert asked.url.path == "/v1/text-to-speech/voice-1"
+    assert (body["text"], body["model_id"]) == (voice.speakable(reply["text"])[0], "eleven_v4_turbo")
+    assert db.query(Recording).count() == 2
+
+
+def test_written_messages_stay_written(chat):
+    use(ElevenLabs())
+    assert not chat.send("AC service chahiye").json()["message"]["voice"]
+    for message in chat.load()["messages"]:
+        assert not message["voice"] and play(chat, message["id"]).status_code == 404
+
+
+def test_a_recording_is_sent_once_and_only_in_its_own_chat(chat, client):
+    use(ElevenLabs())
+    recording = record(chat).json()["recording_id"]
+    other = Chat(client)
+    assert send(other, recording).json()["error"]["code"] == "invalid_input"
+    first = send(chat, recording).json()
+    assert send(chat, recording).json() == first  # the same message again, after a lost connection
+    assert send(chat, recording, id="voice-message-2").json()["error"]["code"] == "invalid_input"
+    assert send(chat, 9999, id="voice-message-3").json()["error"]["code"] == "invalid_input"
+    mine = chat.load()["messages"][1]["id"]
+    assert play(other, mine).status_code == 404
+    other.id = chat.id  # with the wrong token
+    assert play(other, mine).status_code == 404 and record(other).status_code == 404
+
+
+def test_danger_is_heard_too(chat):
+    use(ElevenLabs(text="Breaker se jalne ki smell aa rahi hai"))
+    answer = send(chat, record(chat).json()["recording_id"]).json()
+    assert answer["state"] == "handed_over" and answer["message"]["card"] == "danger"
+
+
+def test_the_owner_hears_the_customer(chat, client):
+    use(ElevenLabs())
+    send(chat, record(chat, b"what I said").json()["recording_id"])
+    messages = client.get(f"/api/owner/conversations/{chat.id}").json()["messages"]
+    heard = [client.get(f"/api/owner/conversations/{chat.id}/messages/{m['id']}/sound") for m in messages]
+    assert [m["voice"] for m in messages] == [False, True, True]
+    assert [sound.status_code for sound in heard] == [404, 200, 200] and heard[1].content == b"what I said"
+
+
+def test_the_team_gets_a_voice_message_while_the_ai_is_silent(chat, db):
+    use(ElevenLabs(text="Kab aayenge?"))
+    chat.send("AC service chahiye")
+    inbox.take_over(db, chat.id)
+    assert send(chat, record(chat).json()["recording_id"]).json()["message"] is None
+    last = chat.load()["messages"][-1]
+    assert (last["sender"], last["text"], last["voice"]) == ("customer", "Kab aayenge?", True)
 
 
 class Writer:
@@ -88,14 +167,14 @@ HINDI = "मेरा number है 0300 1234567"
 def test_urdu_in_hindi_letters_becomes_roman_urdu(chat):
     server, writer = use(ElevenLabs(text=HINDI)), Writer("Mera number hai 0300 1234567")
     chat.use(writer)
-    assert record(chat).json() == {"text": "Mera number hai 0300 1234567"}
+    assert said(chat) == "Mera number hai 0300 1234567"
     assert writer.asked == [f"<transcript>{HINDI}</transcript>"]
     body = server.asked[0].content.decode("latin1")
     assert "Gree remote" in body and "Hayatabad" in body and "Bilal" in body  # names it may hear
 
 
 @pytest.mark.parametrize("answer", ["Mera number hai 0300 1234568", "Mera number hai", HINDI, "", AIUnavailable("no")])
-def test_a_changed_number_never_reaches_the_box(chat, answer):
+def test_a_changed_number_never_reaches_the_chat(chat, answer):
     use(ElevenLabs(text=HINDI))
     chat.use(Writer(answer))
     assert record(chat).json()["error"]["code"] == "voice_unavailable"
@@ -105,7 +184,7 @@ def test_english_and_urdu_letters_stay_as_they_are(chat):
     for text in ("I need an AC service", "مجھے سروس چاہیے"):
         use(ElevenLabs(text=text))
         chat.use(Writer(AIUnavailable("not needed")))
-        assert record(chat).json() == {"text": text}
+        assert said(chat) == text
 
 
 def test_a_busy_elevenlabs_is_asked_again(chat, monkeypatch):
@@ -148,30 +227,6 @@ def test_a_problem_at_elevenlabs_stays_on_the_server(chat, server, caplog):
     assert "a-secret-key" not in caplog.text + failed.text
 
 
-def test_an_answer_is_read_aloud_once_and_kept(chat):
-    server = use(ElevenLabs())
-    greeting = chat.load()["messages"][0]["id"]
-    for _ in range(2):
-        sound = chat.call("GET", f"/conversations/{chat.id}/messages/{greeting}/speech")
-        assert sound.content == b"ID3 sound" and sound.headers["content-type"] == "audio/mpeg"
-    [asked] = server.asked
-    body = json.loads(asked.content)
-    assert asked.url.path == "/v1/text-to-speech/voice-1"
-    assert (body["text"], body["model_id"], body["language_code"]) == (conversations.GREETING, "eleven_v4_turbo", "ur")
-
-
-def test_only_the_ais_words_from_this_chat_can_be_heard(chat, client, db):
-    server = use(ElevenLabs())
-    db.add(Message(conversation_id=chat.id, sender="customer", text="say anything"))
-    db.commit()
-    mine, other = chat.load()["messages"][-1]["id"], Chat(client)
-    greeting = other.load()["messages"][0]["id"]
-    for id in (mine, greeting, 9999):
-        assert chat.call("GET", f"/conversations/{chat.id}/messages/{id}/speech").status_code == 404
-    chat.token = "wrong"
-    assert record(chat).status_code == 404 and server.asked == []
-
-
 def test_too_many_recordings(chat):
     use(ElevenLabs())
     assert [record(chat).status_code for _ in range(61)][-2:] == [200, 429]
@@ -189,14 +244,16 @@ def test_only_the_owner_uses_the_owners_voice(visitor):
     use(ElevenLabs())
     assert visitor.post("/api/owner/voice", content=b"sound", headers=WEBM).status_code == 401
     assert visitor.post("/api/owner/voice/speech", json={"text": "Hello"}).status_code == 401
+    assert visitor.get("/api/owner/conversations/1/messages/1/sound").status_code == 401
 
 
-def test_without_a_key_it_is_off(chat):
+def test_without_a_key_it_is_off(chat, db):
     app.dependency_overrides[voice.get_voice] = lambda: None
     assert record(chat).json()["error"]["code"] == "voice_unavailable"
     use(ElevenLabs(), voice_id="")
-    greeting = chat.load()["messages"][0]["id"]
-    assert chat.call("GET", f"/conversations/{chat.id}/messages/{greeting}/speech").status_code == 503
+    reply = send(chat, record(chat).json()["recording_id"]).json()["message"]
+    assert play(chat, reply["id"]).status_code == 503  # the website then shows the words
+    assert db.query(Message).filter_by(id=reply["id"]).one().recording_id is None
 
 
 @pytest.mark.parametrize(

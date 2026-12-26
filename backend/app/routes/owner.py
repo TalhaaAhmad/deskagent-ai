@@ -17,8 +17,8 @@ from app.config import settings
 from app.db.connection import get_db
 from app.llm import get_llm
 from app.llm.base import LLM
-from app.routes import live
-from app.routes.recording import Recorded, Speaker, mp3
+from app.routes import live, recording as sounds
+from app.routes.recording import Recorded, Speaker
 from app.routes.auth import signed_in
 from app.schemas import (
     AssistantReply,
@@ -134,6 +134,12 @@ def get_chat(id: int, db: Db, after: Offset = 0) -> OwnerChat:
     return inbox.get_chat(db, id, after)
 
 
+@router.get("/conversations/{id}/messages/{message_id}/sound")
+def play(id: int, message_id: int, db: Db, speaker: Speaker) -> Response:
+    """A voice message from the customer, or the AI's answer to one."""
+    return sounds.of_message(db, speaker, id, message_id, "owner")
+
+
 @router.post("/conversations/{id}/take-over")
 def take_over(id: int, db: Db) -> ChatRow:
     return inbox.take_over(db, id)
@@ -189,7 +195,7 @@ def ask_assistant(body: AskAssistant, db: Db, llm: Annotated[LLM, Depends(get_ll
 
 @router.post("/voice")
 def write_down(recording: Recorded, speaker: Speaker, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> Heard:
-    """What the owner said, for the assistant's box. Nothing is sent or saved."""
+    """What the owner said to the assistant. The server doesn't keep that conversation, so nothing is saved."""
     return voice.listen(speaker, llm, reference.get(db), recording, "owner", "owner")
 
 
@@ -200,7 +206,7 @@ class ReadAloud(BaseModel):
 @router.post("/voice/speech")
 def read_aloud(body: ReadAloud, speaker: Speaker) -> Response:
     """The assistant's answer. The server doesn't keep that conversation, so the browser sends the words."""
-    return mp3(voice.speak(speaker, body.text, "owner", "owner"))
+    return sounds.sound(voice.speak(speaker, body.text, "owner", "owner"))
 
 
 class Approve(BaseModel):

@@ -14,10 +14,10 @@ from app.config import settings
 from app.db.connection import get_db
 from app.llm import get_llm
 from app.llm.base import LLM
-from app.routes import live
-from app.routes.recording import Recorded, Speaker, mp3
-from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, Days, HandedOver, Heard, NewConversation
-from app.services import catalogue, conversations, reference, slots
+from app.routes import live, recording as sounds
+from app.routes.recording import Speaker
+from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, Days, HandedOver, NewConversation, Recorded
+from app.services import catalogue, conversations, recordings, reference, slots
 
 router = APIRouter(prefix="/api", tags=["customer"])
 
@@ -97,6 +97,7 @@ class SendMessage(BaseModel):
     ]
     action: Annotated[
         ChooseSlot | Details | ChooseProducts | ChooseService | SetQuantity | Tap, Field(discriminator="type")] | None = None
+    recording_id: int | None = None  # a voice message. Its words then come from the recording, not from text
 
 
 class ConfirmDraft(BaseModel):
@@ -129,11 +130,17 @@ def _prepare_for_owner(db: Session, llm: LLM, conversation_id: int, answered: di
         owner.prepare_later(db.get_bind(), llm, conversation_id)
 
 
+def _words(db: Session, chat_id: int, body: SendMessage) -> dict:
+    """What chat.reply needs to know about the message itself."""
+    if body.recording_id is None:
+        return {"text": body.text, "action": body.action and body.action.model_dump()}
+    said = recordings.words(db, chat_id, body.recording_id, body.client_message_id)
+    return {"text": said, "recording_id": body.recording_id}
+
+
 @router.post("/conversations/{id}/messages")
 def send_message(chat_id: ChatId, body: SendMessage, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> ChatReply:
-    answered = chat.reply(
-        db, llm, chat_id, body.client_message_id, body.text, body.action and body.action.model_dump()
-    )
+    answered = chat.reply(db, llm, chat_id, body.client_message_id, **_words(db, chat_id, body))
     _prepare_for_owner(db, llm, chat_id, answered)
     return answered
 
@@ -143,10 +150,10 @@ def send_message_live(
     chat_id: ChatId, body: SendMessage, db: Db, llm: Annotated[LLM, Depends(get_llm)]
 ) -> StreamingResponse:
     """The same as sending a message, but it also says what the AI is doing meanwhile."""
-    action = body.action and body.action.model_dump()
+    words = _words(db, chat_id, body)
 
     def work(own: Session, on_step) -> dict:
-        answered = chat.reply(own, llm, chat_id, body.client_message_id, body.text, action, on_step)
+        answered = chat.reply(own, llm, chat_id, body.client_message_id, on_step=on_step, **words)
         _prepare_for_owner(own, llm, chat_id, answered)
         return answered
 
@@ -154,18 +161,17 @@ def send_message_live(
 
 
 @router.post("/conversations/{id}/voice")
-def write_down(
-    chat_id: ChatId, recording: Recorded, speaker: Speaker, db: Db, llm: Annotated[LLM, Depends(get_llm)]
-) -> Heard:
-    """What the customer said, for the message box. Nothing is sent or saved."""
-    return voice.listen(speaker, llm, reference.get(db), recording, "customer", f"chat {chat_id}")
+def record(
+    chat_id: ChatId, recording: sounds.Recorded, speaker: Speaker, db: Db, llm: Annotated[LLM, Depends(get_llm)]
+) -> Recorded:
+    """Keep a recording and write down what was said. It is in the chat once a message sends its recording_id."""
+    heard = voice.listen(speaker, llm, reference.get(db), recording, "customer", f"chat {chat_id}")
+    return {**heard, "recording_id": recordings.keep(db, chat_id, recording.sound, recording.kind, heard["text"])}
 
 
-@router.get("/conversations/{id}/messages/{message_id}/speech")
-def read_aloud(chat_id: ChatId, message_id: int, db: Db, speaker: Speaker) -> Response:
-    """Only the AI's own messages in this chat, so nobody can make it say something else."""
-    text = conversations.said_by_ai(db, chat_id, message_id)
-    return mp3(voice.speak(speaker, text, "customer", f"chat {chat_id}"))
+@router.get("/conversations/{id}/messages/{message_id}/sound")
+def play(chat_id: ChatId, message_id: int, db: Db, speaker: Speaker) -> Response:
+    return sounds.of_message(db, speaker, chat_id, message_id, "customer")
 
 
 @router.post("/conversations/{id}/handover")

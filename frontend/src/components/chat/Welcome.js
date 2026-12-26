@@ -25,7 +25,7 @@ export default function Welcome({ services, text, busy, notice, voice, onText, o
           Ghar mein kya theek karna hai?
         </h1>
         <p className="pt-3.5 pb-[26px] text-[17px] text-pretty text-grey sm:text-center">
-          Bas masla likh dein. Waqt aur qeemat yahin mil jayegi.
+          Bas masla likh{voice && " ya bol"} dein. Waqt aur qeemat yahin mil jayegi.
         </p>
         <AskBox
           size="big"

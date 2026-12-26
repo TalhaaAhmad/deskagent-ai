@@ -14,7 +14,8 @@ Card = Literal["times", "details", "summary", "change", "products", "services", 
 
 class Message(BaseModel):
     """work is what the AI did for this answer, and card the live part it showed under it.
-    tap is set on a customer's message that was a tap and not words, such as choose_slot."""
+    tap is set on a customer's message that was a tap and not words, such as choose_slot.
+    voice: it is a voice message, and text is what is said in it."""
 
     id: int
     sender: Literal["customer", "ai", "person", "system"]
@@ -23,10 +24,17 @@ class Message(BaseModel):
     work: str | None = None
     card: Card | None = None
     tap: str | None = None
+    voice: bool = False
 
 
 class Heard(BaseModel):
     text: str
+
+
+class Recorded(Heard):
+    """A recording that is kept, and what was said in it. The message that sends it brings the id."""
+
+    recording_id: int
 
 
 class Slot(BaseModel):

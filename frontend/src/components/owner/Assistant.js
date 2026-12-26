@@ -8,12 +8,12 @@ import AskBox from "@/components/ui/AskBox";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import IconButton from "@/components/ui/IconButton";
-import Listen from "@/components/ui/Listen";
 import Pill from "@/components/ui/Pill";
+import VoiceNote from "@/components/ui/VoiceNote";
 import { owner, OWNER_CHANGED } from "@/lib/api";
 import { BUSINESS } from "@/lib/brand";
 import { forgetEntries, forServer, ideas, isYes, pageOf, savedEntries, saveEntries, waitingPlan } from "@/lib/assistant";
-import { playSound, stopSound, useVoice } from "@/lib/voice";
+import { forgetSounds, hasSound, keepSound, stopSound, useMicrophone } from "@/lib/voice";
 import { OWNER_WORDS } from "@/lib/voiceWords";
 
 const LOOK_EVERY = 15000; // for what was prepared for waiting chats
@@ -70,19 +70,14 @@ export default function AssistantProvider({ children }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [docked, dock] = useState(false); // the page has the button itself
-  const [entries, setEntries] = useState([]); // { sender, text, card, plan, result: null, "done" or "no" }
+  const [entries, setEntries] = useState([]); // { sender, text, card, plan, result: null, "done" or "no", voice: the id of its sound }
   const [suggestions, setSuggestions] = useState([]);
+  const [recorded, setRecorded] = useState(null); // { id, sound }, until the server wrote down what was said
   const [busy, setBusy] = useState(null); // "asking" or "doing"
   const [doing, setDoing] = useState(null); // what the AI is doing now
   const [error, setError] = useState(null); // the AI didn't answer
   const [trouble, setTrouble] = useState(null); // { problem or notice } of the plan that waits
   const [prepared, setPrepared] = useState([]);
-  const can = useVoice();
-  const seen = useRef(false); // a closed window never starts to talk
-  useEffect(() => {
-    seen.current = open;
-  }, [open]);
-
   // After the first drawing, because the server doesn't know the browser's storage.
   useEffect(() => {
     const kept = savedEntries();
@@ -114,8 +109,7 @@ export default function AssistantProvider({ children }) {
     saveEntries(all);
   }
 
-  /** aloud: the owner spoke, so the answer is read aloud too. */
-  async function answer(all, aloud = false) {
+  async function answer(all) {
     stopSound();
     keep(all);
     setBusy("asking");
@@ -125,9 +119,9 @@ export default function AssistantProvider({ children }) {
     try {
       const page = pageOf(pathname, window.location.search);
       const { suggestions: next, ...said } = await owner.ask(forServer(all), page, setDoing);
-      keep([...all, { sender: "ai", ...said }]);
+      const voice = all.at(-1).voice && crypto.randomUUID(); // a voice message gets one back
+      keep([...all, { sender: "ai", ...said, voice }]);
       setSuggestions(next);
-      if (aloud && can.speak && seen.current) playSound(all.length, () => owner.readAloud(said.text.slice(0, 2000)), { quiet: true });
     } catch (problem) {
       setError(problem.message);
     }
@@ -155,13 +149,34 @@ export default function AssistantProvider({ children }) {
     setBusy(null);
   }
 
-  function ask(words, aloud) {
+  /** voice is the id of the recording in which the owner said this. */
+  function ask(words, voice) {
     setOpen(true);
     if (busy) return;
-    const all = [...entries, { sender: "owner", text: words }];
+    setRecorded(null);
+    const all = [...entries, { sender: "owner", text: words, voice }];
     const waiting = waitingPlan(entries);
     if (waiting >= 0 && isYes(words)) approve(waiting, entries[waiting].plan, all);
-    else answer(all, aloud);
+    else answer(all);
+  }
+
+  /** A voice message. The assistant needs its words, so the server writes them down first. */
+  async function say(message) {
+    stopSound();
+    keepSound(message.id, message.sound);
+    setRecorded(message);
+    setBusy("asking");
+    setError(null);
+    setSuggestions([]);
+    try {
+      const words = await owner.hear(message.sound);
+      setBusy(null);
+      ask(words, message.id);
+    } catch (problem) {
+      if (problem.code === "invalid_input") setRecorded(null); // nothing was said, so sending it again won't help
+      setError(problem.message);
+      setBusy(null);
+    }
   }
 
   function refuse(index) {
@@ -182,7 +197,8 @@ export default function AssistantProvider({ children }) {
   }
 
   function startNew() {
-    stopSound();
+    forgetSounds();
+    setRecorded(null);
     forgetEntries();
     setEntries([]);
     setSuggestions([]);
@@ -195,10 +211,11 @@ export default function AssistantProvider({ children }) {
       {children}
       {open ? (
         <Window
-          {...{ entries, suggestions, busy, doing, error, trouble, prepared, can }}
+          {...{ entries, recorded, suggestions, busy, doing, error, trouble, prepared }}
           page={pageOf(pathname, typeof window === "undefined" ? "" : window.location.search)}
           onAsk={ask}
-          onRetry={() => answer(entries)}
+          onSay={(sound) => say({ id: crypto.randomUUID(), sound })}
+          onRetry={recorded ? () => say(recorded) : entries.at(-1)?.sender === "owner" ? () => answer(entries) : null}
           onYes={approve}
           onNo={refuse}
           onReview={review}
@@ -229,10 +246,10 @@ function Opener({ waiting, onOpen }) {
 }
 
 /** The chat itself: the whole screen on a phone, and a window in the corner on anything bigger. */
-function Window({ entries, suggestions, busy, doing, error, trouble, prepared, can, page, onAsk, onRetry, onYes, onNo, onReview, onNew, onClose }) {
+function Window({ entries, recorded, suggestions, busy, doing, error, trouble, prepared, page, onAsk, onSay, onRetry, onYes, onNo, onReview, onNew, onClose }) {
   const [text, setText] = useState("");
   const thread = useRef(null);
-  const spoke = useRef(false); // the next question was spoken
+  const microphone = useMicrophone();
   const waiting = waitingPlan(entries);
 
   useEffect(() => {
@@ -244,17 +261,11 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, c
   // The thread is reversed, so its end is at 0.
   useEffect(() => {
     thread.current?.scrollTo({ top: 0 });
-  }, [entries.length, busy]);
+  }, [entries.length, recorded, busy]);
 
   function send(words) {
     setText("");
-    onAsk(words, spoke.current);
-    spoke.current = false;
-  }
-
-  function changeText(words) {
-    if (!words) spoke.current = false;
-    setText(words);
+    onAsk(words);
   }
 
   useEffect(() => stopSound, []);
@@ -275,19 +286,20 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, c
 
       <div ref={thread} className="@container flex min-h-0 flex-1 flex-col-reverse overflow-y-auto [scrollbar-width:thin]">
         <div role="log" aria-label="Conversation" className="mb-auto flex flex-col gap-4 px-4 py-5">
-          {!entries.length && <Start page={page} busy={busy} onAsk={send} />}
+          {!entries.length && !recorded && <Start page={page} busy={busy} onAsk={send} />}
           {entries.map((entry, index) =>
-            entry.sender === "owner" ? (
+            entry.sender === "owner" && hasSound(entry.voice) ? (
+              <Spoken key={index} id={entry.voice} text={entry.text} mine />
+            ) : entry.sender === "owner" ? (
               <p key={index} className="max-w-[85%] self-end rounded-[20px] bg-bubble px-4 py-2.5 break-words whitespace-pre-line">
                 {entry.text}
               </p>
             ) : (
               <div key={index} className="flex flex-col gap-3">
-                <p className="break-words whitespace-pre-line text-pretty">{entry.text}</p>
-                {can.speak && (
-                  <div className="-my-2">
-                    <Listen id={index} load={() => owner.readAloud(entry.text.slice(0, 2000))} words={OWNER_WORDS} />
-                  </div>
+                {entry.voice ? (
+                  <Spoken id={entry.voice} text={entry.text} load={() => owner.readAloud(entry.text.slice(0, 2000))} />
+                ) : (
+                  <p className="break-words whitespace-pre-line text-pretty">{entry.text}</p>
                 )}
                 {entry.card && <AnswerCard card={entry.card} />}
                 {entry.plan && (
@@ -305,16 +317,17 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, c
               </div>
             ),
           )}
+          {recorded && <Spoken id={recorded.id} text="" mine />}
           {busy === "asking" && (
             <p role="status" className="flex animate-wait items-center gap-2.5 text-grey">
               <span aria-hidden="true" className="size-[7px] rounded-full bg-ink" />
-              {doing || "Thinking"}
+              {doing || (recorded ? "Listening" : "Thinking")}
             </p>
           )}
           {error && !busy && (
             <div role="alert" className="flex flex-wrap items-center gap-3">
               <p className="text-danger">{error}</p>
-              <Button onClick={onRetry}>Try again</Button>
+              {onRetry && <Button onClick={onRetry}>Try again</Button>}
             </div>
           )}
         </div>
@@ -350,12 +363,21 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, c
           value={text}
           busy={Boolean(busy)}
           autoFocus
-          voice={can.listen ? { hear: owner.hear, onSpoken: () => (spoke.current = true), words: OWNER_WORDS } : null}
-          onChange={changeText}
+          voice={microphone ? { onSend: onSay, words: OWNER_WORDS } : null}
+          onChange={setText}
           onSend={send}
         />
       </footer>
     </section>
+  );
+}
+
+/** A voice message. Its words are always there too, because the owner decides on names and prices. */
+function Spoken({ id, text, load, mine }) {
+  return (
+    <div className={`max-w-[85%] rounded-[20px] py-2.5 pr-4 pl-2.5 ${mine ? "self-end bg-bubble" : "self-start ring-1 ring-frame ring-inset"}`}>
+      <VoiceNote id={id} load={load} text={text} words={OWNER_WORDS} withText />
+    </div>
   );
 }
 
