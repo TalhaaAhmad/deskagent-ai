@@ -10,11 +10,13 @@ To change anything here, tell the other two people first, then edit this file, t
 
 | Method | Path | Purpose | When |
 |---|---|---|---|
-| GET | `/api/health` | Is the server running, and is the AI live or mock? | Sun |
+| GET | `/api/health` | Is the server running, is the AI live or mock, and does voice work? | Sun |
 | POST | `/api/conversations` | Start a chat | Sun |
 | GET | `/api/conversations/{id}` | Reload a chat or get new messages | Sun |
 | POST | `/api/conversations/{id}/messages` | Send a message or choose a time | Sun |
 | POST | `/api/conversations/{id}/messages/live` | The same, and hear what the AI is doing meanwhile | Sun |
+| POST | `/api/conversations/{id}/voice` | Turn a recording into text | Voice |
+| GET | `/api/conversations/{id}/messages/{message_id}/speech` | Hear one answer of the AI | Voice |
 | POST | `/api/conversations/{id}/handover` | Talk to a person | Sun |
 | POST | `/api/drafts/{id}/confirm` | Confirm a booking, an order or both | Sun |
 | POST | `/api/changes/{id}/confirm` | Confirm a new time or a cancellation | Sun |
@@ -37,6 +39,7 @@ To change anything here, tell the other two people first, then edit this file, t
 | GET | `/api/owner/today` | Visits, orders to pack and waiting chats | Sun |
 | POST | `/api/owner/assistant/live` | Ask the owner's AI | Sun |
 | POST | `/api/owner/assistant/approve` | The owner's yes to a plan | Sun |
+| POST | `/api/owner/voice`, `/api/owner/voice/speech` | Speak to the assistant, and hear its answer | Voice |
 | GET | `/api/owner/assistant/prepared` | Plans that are ready for waiting chats | Sun |
 | DELETE | `/api/owner/assistant/prepared/{conversation_id}` | Drop one of them | Sun |
 | PATCH | `/api/owner/requests/{id}` | Edit time, address or items | Sun |
@@ -111,6 +114,7 @@ Every error has this shape. `code` is for the program and `message` is safe to s
 | 429 | `too_many_requests` | Slow down |
 | 500 | `server_error` | Unexpected problem. Never send technical details |
 | 503 | `ai_unavailable` | The AI didn't answer |
+| 503 | `voice_unavailable` | Speaking or listening doesn't work now. Writing does |
 
 ## 3. Shared shapes
 
@@ -210,8 +214,10 @@ The same fields as a draft without `missing` and `details_checked`, plus these:
 ### GET `/api/health`
 
 ```json
-{ "status": "ok", "ai_mode": "mock" }
+{ "status": "ok", "ai_mode": "mock", "voice": { "listen": true, "speak": true } }
 ```
+
+`voice.listen`: show the microphone. `voice.speak`: show the speaker. Both are `false` without an ElevenLabs key.
 
 ### POST `/api/conversations`
 
@@ -364,6 +370,24 @@ Optional: `?after=33` returns only messages with a higher ID. The chat page call
 ```
 
 `request` is the last request confirmed in this chat, or `null`.
+
+### POST `/api/conversations/{id}/voice`
+
+The body is the recording itself, up to 3 MB. `Content-Type` is `audio/webm`, `audio/mp4` or `audio/ogg`.
+
+```json
+{ "text": "AC service chahiye" }
+```
+
+Nothing is saved or sent. The words go into the message box, where the customer checks them and sends them as an ordinary message.
+
+Errors: `invalid_input` (also when nothing was said), `too_many_requests`, `voice_unavailable`.
+
+### GET `/api/conversations/{id}/messages/{message_id}/speech`
+
+An MP3 of one message, `audio/mpeg`. Only the AI's own messages in this chat, so nobody can make it say anything else. The browser needs the `X-Chat-Token` header, so it can't be the `src` of an `audio` element.
+
+Errors: `not_found`, `too_many_requests`, `voice_unavailable`.
 
 ### POST `/api/conversations/{id}/handover`
 
@@ -858,6 +882,10 @@ The owner's yes. Send `steps` and `shown` back unchanged. To leave a step out, l
 | `give_back` | The customers' AI answers again |
 | `add_technician`, `edit_technician`, `set_hours` | The team and its hours |
 | `add_service`, `edit_service`, `add_product`, `edit_product`, `add_answer`, `edit_answer` | The catalogue |
+
+### POST `/api/owner/voice` and `/api/owner/voice/speech`
+
+The first is the same as for a customer: a recording in, `{ "text": ... }` out. The second takes `{ "text": "Bilal is free at 3." }`, up to 2,000 characters, and returns an MP3. A spoken "yes" is only words in the box: the owner still sends it.
 
 ### GET `/api/owner/assistant/prepared`
 
