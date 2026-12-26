@@ -8,10 +8,13 @@ import AskBox from "@/components/ui/AskBox";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import IconButton from "@/components/ui/IconButton";
+import Listen from "@/components/ui/Listen";
 import Pill from "@/components/ui/Pill";
 import { owner, OWNER_CHANGED } from "@/lib/api";
 import { BUSINESS } from "@/lib/brand";
 import { forgetEntries, forServer, ideas, isYes, pageOf, savedEntries, saveEntries, waitingPlan } from "@/lib/assistant";
+import { playSound, stopSound, useVoice } from "@/lib/voice";
+import { OWNER_WORDS } from "@/lib/voiceWords";
 
 const LOOK_EVERY = 15000; // for what was prepared for waiting chats
 const CHANGED = "Something changed meanwhile. Please check it again.";
@@ -74,6 +77,11 @@ export default function AssistantProvider({ children }) {
   const [error, setError] = useState(null); // the AI didn't answer
   const [trouble, setTrouble] = useState(null); // { problem or notice } of the plan that waits
   const [prepared, setPrepared] = useState([]);
+  const can = useVoice();
+  const seen = useRef(false); // a closed window never starts to talk
+  useEffect(() => {
+    seen.current = open;
+  }, [open]);
 
   // After the first drawing, because the server doesn't know the browser's storage.
   useEffect(() => {
@@ -106,7 +114,9 @@ export default function AssistantProvider({ children }) {
     saveEntries(all);
   }
 
-  async function answer(all) {
+  /** aloud: the owner spoke, so the answer is read aloud too. */
+  async function answer(all, aloud = false) {
+    stopSound();
     keep(all);
     setBusy("asking");
     setError(null);
@@ -117,6 +127,7 @@ export default function AssistantProvider({ children }) {
       const { suggestions: next, ...said } = await owner.ask(forServer(all), page, setDoing);
       keep([...all, { sender: "ai", ...said }]);
       setSuggestions(next);
+      if (aloud && can.speak && seen.current) playSound(all.length, () => owner.readAloud(said.text.slice(0, 2000)), { quiet: true });
     } catch (problem) {
       setError(problem.message);
     }
@@ -144,13 +155,13 @@ export default function AssistantProvider({ children }) {
     setBusy(null);
   }
 
-  function ask(words) {
+  function ask(words, aloud) {
     setOpen(true);
     if (busy) return;
     const all = [...entries, { sender: "owner", text: words }];
     const waiting = waitingPlan(entries);
     if (waiting >= 0 && isYes(words)) approve(waiting, entries[waiting].plan, all);
-    else answer(all);
+    else answer(all, aloud);
   }
 
   function refuse(index) {
@@ -171,6 +182,7 @@ export default function AssistantProvider({ children }) {
   }
 
   function startNew() {
+    stopSound();
     forgetEntries();
     setEntries([]);
     setSuggestions([]);
@@ -183,7 +195,7 @@ export default function AssistantProvider({ children }) {
       {children}
       {open ? (
         <Window
-          {...{ entries, suggestions, busy, doing, error, trouble, prepared }}
+          {...{ entries, suggestions, busy, doing, error, trouble, prepared, can }}
           page={pageOf(pathname, typeof window === "undefined" ? "" : window.location.search)}
           onAsk={ask}
           onRetry={() => answer(entries)}
@@ -217,9 +229,10 @@ function Opener({ waiting, onOpen }) {
 }
 
 /** The chat itself: the whole screen on a phone, and a window in the corner on anything bigger. */
-function Window({ entries, suggestions, busy, doing, error, trouble, prepared, page, onAsk, onRetry, onYes, onNo, onReview, onNew, onClose }) {
+function Window({ entries, suggestions, busy, doing, error, trouble, prepared, can, page, onAsk, onRetry, onYes, onNo, onReview, onNew, onClose }) {
   const [text, setText] = useState("");
   const thread = useRef(null);
+  const spoke = useRef(false); // the next question was spoken
   const waiting = waitingPlan(entries);
 
   useEffect(() => {
@@ -235,8 +248,16 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, p
 
   function send(words) {
     setText("");
-    onAsk(words);
+    onAsk(words, spoke.current);
+    spoke.current = false;
   }
+
+  function changeText(words) {
+    if (!words) spoke.current = false;
+    setText(words);
+  }
+
+  useEffect(() => stopSound, []);
 
   const ready = prepared.filter((item) => !entries.some((entry) => entry.chat === item.conversation_id && !entry.result));
   return (
@@ -263,6 +284,11 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, p
             ) : (
               <div key={index} className="flex flex-col gap-3">
                 <p className="break-words whitespace-pre-line text-pretty">{entry.text}</p>
+                {can.speak && (
+                  <div className="-my-2">
+                    <Listen id={index} load={() => owner.readAloud(entry.text.slice(0, 2000))} words={OWNER_WORDS} />
+                  </div>
+                )}
                 {entry.card && <AnswerCard card={entry.card} />}
                 {entry.plan && (
                   <PlanCard
@@ -324,7 +350,8 @@ function Window({ entries, suggestions, busy, doing, error, trouble, prepared, p
           value={text}
           busy={Boolean(busy)}
           autoFocus
-          onChange={setText}
+          voice={can.listen ? { hear: owner.hear, onSpoken: () => (spoke.current = true), words: OWNER_WORDS } : null}
+          onChange={changeText}
           onSend={send}
         />
       </footer>
