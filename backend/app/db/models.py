@@ -41,6 +41,7 @@ class Customer(Base):
     area: Mapped[str | None]
     address: Mapped[str | None]
     language: Mapped[str | None]
+    checked: Mapped[bool] = mapped_column(server_default="false")  # they saw these details in the form and agreed
 
 
 class Service(Base):

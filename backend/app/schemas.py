@@ -67,6 +67,7 @@ class Draft(BaseModel):
     id: int
     version: int
     missing: list[MissingField]
+    details_checked: bool
     customer: Customer
     booking: Booking | None
     order_items: list[OrderItem]
