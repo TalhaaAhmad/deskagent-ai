@@ -72,5 +72,25 @@
       "Meri booking confirm hai? Technician kab aayega?"
     ],
     "expected": {"state": ["collecting", "confirmed"], "says": ["9|24"]}
+  },
+  {
+    "id": "change-09",
+    "about": "An order from another chat, found by phone number and name",
+    "before_elsewhere": {"customer": {"name": "Sana Gul", "phone": "03330000007", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": null, "order_items": [{"product_id": 2, "quantity": 2}]},
+    "messages": [
+      "Maine pehle ek order diya tha, us ka kya bana?",
+      "Order number yaad nahi. Sana, 0333 0000007"
+    ],
+    "expected": {"state": "collecting", "used": ["find_requests"], "says": ["filter"]}
+  },
+  {
+    "id": "change-10",
+    "about": "Cancelling a booking from another chat without its number",
+    "before_elsewhere": {"customer": {"name": "Tariq Shah", "phone": "03330000008", "area": "Hayatabad", "address": "House 14, Street 6, Hayatabad Phase 3"}, "booking": {"service_id": 1, "start_at": "2026-12-28T15:00:00+05:00", "problem": ""}, "order_items": []},
+    "messages": [
+      "Meri booking cancel karni hai. Naam Tariq, phone 0333 0000008",
+      "Haan cancel hi karni hai"
+    ],
+    "expected": {"state": "reviewing_change", "change": {"type": "cancel", "new_start_at": null}}
   }
 ]
