@@ -7,7 +7,7 @@ import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
 import Panel from "@/components/ui/Panel";
 import { owner, OWNER_CHANGED } from "@/lib/api";
-import { amount, phone, rupees, when } from "@/lib/format";
+import { amount, phone, place, rupees, when } from "@/lib/format";
 
 /** One request, with the one thing to do next. onChange runs after every change, and onEdit gets the request. */
 export default function RequestPanel({ id, onChange, onEdit }) {
@@ -112,9 +112,7 @@ export default function RequestPanel({ id, onChange, onEdit }) {
 
       <ul className="py-3">
         <Fact icon="calendar">{booking ? when(booking.start_at) : "Delivery"}</Fact>
-        <Fact icon="pin">
-          {customer.address}, {customer.area}
-        </Fact>
+        <Fact icon="pin">{place(customer)}</Fact>
         <Fact icon="phone">
           <a href={`tel:${customer.phone}`} className="underline-offset-4 hover:underline">
             {phone(customer.phone)}

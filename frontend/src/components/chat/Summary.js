@@ -2,13 +2,12 @@ import Part from "@/components/chat/Part";
 import Stepper from "@/components/chat/Stepper";
 import Button from "@/components/ui/Button";
 import Drawing from "@/components/ui/Drawing";
-import { amount, day, rupees, time } from "@/lib/format";
+import { amount, day, place, rupees, time } from "@/lib/format";
 
 /** The draft to check. Every amount comes from the server, also after + and -. */
 export default function Summary({ draft, busy, onChangeTime, onQuantity, onConfirm }) {
   const { booking, customer, order_items: items, total } = draft;
   const least = booking || items.length > 1 ? 0 : 1; // something must be left to confirm
-  const where = `${customer.address}, ${customer.area}`;
   return (
     <Part label="Check karke confirm karein">
       <div className="flex items-start gap-3.5 border-b border-line pb-[18px]">
@@ -20,7 +19,7 @@ export default function Summary({ draft, busy, onChangeTime, onQuantity, onConfi
               {day(booking.start_at)}, {time(booking.start_at)}
             </p>
           )}
-          <p className="text-[15px] break-words text-grey">{where}</p>
+          <p className="text-[15px] break-words text-grey">{place(customer)}</p>
         </div>
         {booking && (
           <Button look="text" disabled={busy} onClick={onChangeTime} className="-mt-2 -mr-2.5">

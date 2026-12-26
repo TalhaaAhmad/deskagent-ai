@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ago, day, daysAway, hours, longDay, moveDate, noon, phone, rupees, time, when, whenInText } from "./format.js";
+import { ago, day, daysAway, hours, longDay, moveDate, noon, phone, place, rupees, time, when, whenInText } from "./format.js";
 
 test("values look like the design", () => {
   assert.equal(rupees(4200), "Rs 4,200");
@@ -9,6 +9,11 @@ test("values look like the design", () => {
   assert.equal(phone("03000000000"), "0300 0000000");
   assert.equal(hours(90), "1.5 hours");
   assert.equal(hours(60), "1 hour");
+});
+
+test("an area is said once", () => {
+  assert.equal(place({ address: "House 14, Street 6", area: "Hayatabad" }), "House 14, Street 6, Hayatabad");
+  assert.equal(place({ address: "House 14, hayatabad Phase 3", area: "Hayatabad" }), "House 14, hayatabad Phase 3");
 });
 
 test("times use the business's time zone, whatever offset arrives", () => {

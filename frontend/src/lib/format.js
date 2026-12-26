@@ -26,6 +26,11 @@ export function day(iso) {
   return `${part({ weekday: "short" })} ${part({ day: "numeric" })} ${part({ month: "short" })}`;
 }
 
+/** The address with its area. Many people already write the area in their address, and then it isn't said twice. */
+export function place({ address, area }) {
+  return address.toLowerCase().includes(area.toLowerCase()) ? address : `${address}, ${area}`;
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** 0 for today, 1 for tomorrow, otherwise null. now is only for the tests. */
