@@ -17,7 +17,7 @@ from app.llm.base import LLM
 from app.routes import live
 from app.routes.recording import Recorded, Speaker, mp3
 from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, Days, HandedOver, Heard, NewConversation
-from app.services import catalogue, conversations, slots
+from app.services import catalogue, conversations, reference, slots
 
 router = APIRouter(prefix="/api", tags=["customer"])
 
@@ -154,9 +154,11 @@ def send_message_live(
 
 
 @router.post("/conversations/{id}/voice")
-def write_down(chat_id: ChatId, recording: Recorded, speaker: Speaker) -> Heard:
+def write_down(
+    chat_id: ChatId, recording: Recorded, speaker: Speaker, db: Db, llm: Annotated[LLM, Depends(get_llm)]
+) -> Heard:
     """What the customer said, for the message box. Nothing is sent or saved."""
-    return voice.listen(speaker, recording, "customer", f"chat {chat_id}")
+    return voice.listen(speaker, llm, reference.get(db), recording, "customer", f"chat {chat_id}")
 
 
 @router.get("/conversations/{id}/messages/{message_id}/speech")

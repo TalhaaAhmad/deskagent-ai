@@ -7,6 +7,7 @@ import pytest
 
 from app import voice
 from app.db.models import Message
+from app.llm.base import AIUnavailable
 from app.main import app
 from app.services import conversations
 from tests.test_chat import Chat
@@ -66,6 +67,51 @@ def test_speech_comes_back_as_text_and_nothing_is_saved(chat):
     for field in ("scribe_v3", "urd", "eng", "digits", "speech.webm"):
         assert field in body
     assert [m["sender"] for m in chat.load()["messages"]] == ["ai"]  # only the greeting
+
+
+class Writer:
+    """The small model, with this answer."""
+
+    def __init__(self, answer):
+        self.answer, self.asked = answer, []
+
+    def rewrite(self, rules, text):
+        self.asked.append(text)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+HINDI = "मेरा number है 0300 1234567"
+
+
+def test_urdu_in_hindi_letters_becomes_roman_urdu(chat):
+    server, writer = use(ElevenLabs(text=HINDI)), Writer("Mera number hai 0300 1234567")
+    chat.use(writer)
+    assert record(chat).json() == {"text": "Mera number hai 0300 1234567"}
+    assert writer.asked == [f"<transcript>{HINDI}</transcript>"]
+    body = server.asked[0].content.decode("latin1")
+    assert "Gree remote" in body and "Hayatabad" in body and "Bilal" in body  # names it may hear
+
+
+@pytest.mark.parametrize("answer", ["Mera number hai 0300 1234568", "Mera number hai", HINDI, "", AIUnavailable("no")])
+def test_a_changed_number_never_reaches_the_box(chat, answer):
+    use(ElevenLabs(text=HINDI))
+    chat.use(Writer(answer))
+    assert record(chat).json()["error"]["code"] == "voice_unavailable"
+
+
+def test_english_and_urdu_letters_stay_as_they_are(chat):
+    for text in ("I need an AC service", "مجھے سروس چاہیے"):
+        use(ElevenLabs(text=text))
+        chat.use(Writer(AIUnavailable("not needed")))
+        assert record(chat).json() == {"text": text}
+
+
+def test_a_busy_elevenlabs_is_asked_again(chat, monkeypatch):
+    monkeypatch.setattr(voice, "WAITS", (0, 0))
+    server = use(ElevenLabs(429, detail={"code": "concurrent_limit_exceeded"}))
+    assert record(chat).status_code == 503 and len(server.asked) == 3
 
 
 def test_long_speech_is_cut_to_one_message(chat):

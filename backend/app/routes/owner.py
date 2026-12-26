@@ -35,7 +35,7 @@ from app.schemas import (
     TechnicianNames,
     Today,
 )
-from app.services import inbox, requests, slots, today
+from app.services import inbox, reference, requests, slots, today
 
 # Nobody gets past this line without signing in.
 router = APIRouter(prefix="/api/owner", tags=["owner"], dependencies=[Depends(signed_in)])
@@ -188,9 +188,9 @@ def ask_assistant(body: AskAssistant, db: Db, llm: Annotated[LLM, Depends(get_ll
 
 
 @router.post("/voice")
-def write_down(recording: Recorded, speaker: Speaker) -> Heard:
+def write_down(recording: Recorded, speaker: Speaker, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> Heard:
     """What the owner said, for the assistant's box. Nothing is sent or saved."""
-    return voice.listen(speaker, recording, "owner", "owner")
+    return voice.listen(speaker, llm, reference.get(db), recording, "owner", "owner")
 
 
 class ReadAloud(BaseModel):
