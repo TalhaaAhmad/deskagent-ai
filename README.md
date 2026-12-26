@@ -1,54 +1,47 @@
 # DeskAgent
 
-**Customer messages in. Confirmed bookings and orders out.**
+**An AI receptionist for a small AC and home repair business.** Customers write in Roman Urdu, Urdu or English. DeskAgent finds a free time, checks the prices and the stock, and books the visit. The owner runs the day from a dashboard, with an AI assistant that asks before it changes anything.
 
-DeskAgent is an AI chat assistant for an AC and home maintenance business. Customers write in Roman Urdu or English. The assistant works out what they need, checks real slots, stock and prices, and saves a booking, an order or both after the customer confirms.
+**Try it:** [deskagent-ai.vercel.app](https://deskagent-ai.vercel.app). This is a course project. The business, its prices and its customers are made up.
 
-This is a course project. The business, customers and prices are sample data.
+| A misspelled address comes back corrected, to check | One tap books the visit | The owner's AI asks first |
+|---|---|---|
+| ![The customer typed "hose numbar 14 strat 6 hayatabad fase 3". The form shows House number 14, Street 6, Hayatabad Phase 3](docs/images/chat-check.png) | ![A confirmed booking with its time, number, address and total](docs/images/chat-booked.png) | ![The assistant shows what it would do under "Is this correct?", with the buttons Yes, do it and No](docs/images/owner-plan.png) |
 
-It has two AI agents, both on Claude:
+## How it works
 
-- **The customer's agent** leads the chat: advice, prices, bookings, orders, and moving or cancelling them.
-- **The owner's agent** answers questions such as "Kal kaun free hai?" and prepares work for the owner to approve.
+```mermaid
+flowchart LR
+  customer["Customer<br/>writes, or taps a card"] --> pick["Claude<br/>picks one of eight tools"]
+  pick --> run["Our code<br/>runs it on the database"]
+  run --> reply["Claude<br/>writes a reply and picks a card"]
+  reply --> check["Our code<br/>checks the reply and fills the card"]
+  check --> customer
+```
 
-**Status:** complete and online at [deskagent-ai.vercel.app](https://deskagent-ai.vercel.app). When the AI is down, customers book with the form at `/form`.
+- **The AI proposes.** It understands the message, asks for what is missing, and chooses what the customer sees next: free times, a form, a summary.
+- **Code decides.** Every price, free time and stock count comes from the database. A reply with a price that no tool returned, or a false "confirmed", goes back to the AI.
+- **People confirm.** The AI has no tool to confirm anything. The customer's button books, moves or cancels. The owner says yes before their AI changes anything.
 
-## Example
+Some messages never wait for the AI. A burning smell gets safety steps at once, and the chat goes to a person. When the AI is down, customers still book with taps alone, as at [/form](https://deskagent-ai.vercel.app/form).
 
-> **Customer:** AC service karwani hai, aur naya remote bhi chahiye
->
-> **DeskAgent:** asks for the area, AC type and remote model, offers free slots, checks stock and shows one total
->
-> **Customer:** presses Confirm
->
-> **DeskAgent:** saves the visit and the order under one reference number
+## Results
 
-## What makes it safe to use
+62 test conversations check what was saved in the end: the service, the time, the address, the total.
 
-| Safeguard | How it works |
-|---|---|
-| Real data only | Prices, stock and slots come from the database, never from the AI |
-| Confirmation required | Nothing becomes final until the customer presses Confirm |
-| No double booking | Slots and stock are checked again when the request is saved |
-| Details checked | Quantities, dates and items are compared with what the customer wrote |
-| Human handover | Dangerous, unclear or unusual requests go to a person |
+| The same app and rules, with | Passed | Cost of one conversation |
+|---|---|---|
+| A keyword bot, without AI | 21 of 62 | free |
+| Claude Haiku 5.5, a small model | 57 of 62 | about 0.1 US cent |
+| **Claude Opus 5.6, used here** | **61 of 62** | about 2 US cents |
 
-## Planned stack
+One run each, on 26 December 2026. The Opus run had no made-up price and no false confirmation. [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) has every run, what failed, and what these numbers don't show.
 
-| Part | Technology |
-|---|---|
-| Frontend | Next.js, Tailwind CSS |
-| Backend | Python, FastAPI |
-| Database | PostgreSQL on Supabase, with SQLAlchemy and Alembic |
-| AI | Claude, from Anthropic, with tool calling, behind one interface |
-| Tests | pytest and a 50-conversation test set |
-| Hosting | Runs on a laptop for the demo |
+## Run it on your computer
 
-## Quick start
+You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org), [pnpm](https://pnpm.io/installation) and [PostgreSQL](https://www.postgresql.org/download/). uv installs the right Python for you. You don't need an AI key: without one, the keyword bot answers.
 
-You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org), [pnpm](https://pnpm.io/installation) and [PostgreSQL](https://www.postgresql.org/download/). uv installs the right Python for you. No AI key is needed.
-
-**1. The first time only,** create the databases on your computer. Skip this step if you use Supabase. Enter the password you chose when you installed PostgreSQL:
+**1. The first time only,** create the databases. It asks for the password you chose when you installed PostgreSQL:
 
 ```bash
 psql -U postgres -h 127.0.0.1 -f backend/setup.sql
@@ -56,17 +49,15 @@ psql -U postgres -h 127.0.0.1 -f backend/setup.sql
 
 On Windows, if `psql` isn't found, use its full path, such as `"C:\Program Files\PostgreSQL\18\bin\psql"`.
 
-**2. To use the team's Supabase database,** copy `backend/.env.example` to `backend/.env` and follow the Supabase lines in it. Ask Talha for the address and password, and never send the password in a group chat or put it in Git. Skip this step to use the database on your own computer. The tests empty their database, so they use a separate one called `deskagent_test`; see Tests in `backend/AGENTS.md`.
-
-**3. Every time,** start everything:
+**2. Start everything:**
 
 ```bash
 python dev.py
 ```
 
-This installs the packages, creates `backend/.venv` and the settings files, updates the database tables, loads the sample data and starts both servers. Press Ctrl+C to stop.
+It installs the packages, prepares the database with sample data, and starts both servers. The first start takes a few minutes. Press Ctrl+C to stop. Without Python on your computer, run `uv run dev.py`.
 
-**4. The first time only,** create your owner account. It asks for a password without showing it:
+**3. The first time only,** create the owner's account for the dashboard. It asks for a password without showing it:
 
 ```bash
 cd backend
@@ -75,52 +66,63 @@ uv run python -m app.db.add_owner
 
 | Open | Address |
 |---|---|
-| Website | http://127.0.0.1:3000 |
-| Owner dashboard | http://127.0.0.1:3000/owner |
-| API list | http://127.0.0.1:8000/docs |
+| The customers' chat | http://127.0.0.1:3000 |
+| The owner's dashboard | http://127.0.0.1:3000/owner |
+| Every endpoint | http://127.0.0.1:8000/docs |
 
-Without Python on your computer, run `uv run dev.py` instead.
+**Without a key, write like this:** "AC service karwani hai", then tap a time, and fill in the form.
 
-### One part at a time
+**With the real AI:** in `backend/.env`, set `AI_MODE=live` and put a key from the [Claude Console](https://platform.claude.com) in `LLM_API_KEY`. Then start again.
 
-```bash
-cd backend
-uv sync
-uv run alembic upgrade head
-uv run python -m app.db.seed
-uv run uvicorn app.main:app --reload --port 8000 --timeout-keep-alive 75
-```
+**With a database online,** such as Supabase: change `DATABASE_URL` in `backend/.env`. The comments there explain it.
 
-```bash
-cd frontend
-pnpm install
-pnpm dev
-```
+## Tests
 
-### Tests
+| What | Command | Run it in |
+|---|---|---|
+| The backend | `uv run pytest`, or `uv run pytest -n 3` to run three at a time | `backend/` |
+| The website | `pnpm lint`, `pnpm test`, `pnpm build` | `frontend/` |
+| The keyword bot's score, free | `uv run python ../evals/run_eval.py --ai mock` | `backend/` |
+| The real AI's score, for about a dollar | `uv run python ../evals/run_eval.py` | `backend/` |
 
-`evals/` holds 62 test conversations, and [docs/EVAL-RESULTS.md](docs/EVAL-RESULTS.md) shows how many Claude got right.
+GitHub runs the first two on every pull request, together with a trial deployment.
 
-Run `uv run pytest` in `backend/`. Run `pnpm lint` and `pnpm test` in `frontend/`.
+## Built with
 
-## Project documents
+| Part | Technology |
+|---|---|
+| Website | Next.js, React and Tailwind CSS, on Vercel |
+| Backend | Python, FastAPI, SQLAlchemy and Alembic, in Docker on AWS EC2 |
+| Database | PostgreSQL on Supabase |
+| AI | Claude from Anthropic, with tool calling |
+| Deployment | GitHub Actions. Every merge into `main` is tested and goes online by itself |
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `backend/app/agent/` | The two AIs: their rules, tools and checks |
+| `backend/app/services/` | The business rules: prices, free times, stock, requests |
+| `backend/app/routes/`, `backend/app/db/` | The API and the tables |
+| `frontend/src/` | The chat and the dashboard |
+| `evals/` | The test conversations and the script that scores them |
+| `deploy/`, `.github/workflows/` | Tests and deployment |
 
 | File | Read it for |
 |---|---|
-| [SUNDAY-PLAN.md](SUNDAY-PLAN.md) | The current schedule, stack and what to cut first. Read this first |
-| [PLANNER.md](PLANNER.md) | Design, tools, data, risks and limitations |
 | [docs/API.md](docs/API.md) | Every endpoint, data shape and AI tool |
-| [docs/DEPLOY.md](docs/DEPLOY.md) | Putting it online on AWS and Vercel, updated by every push to `main` |
-| [docs/PRESENTATION.md](docs/PRESENTATION.md) | What runs where, how to change it, and answers for the presentation |
-| [docs/design/](docs/design/README.md) | A picture and the source of every screen |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Putting it online on AWS and Vercel |
+| [docs/PRESENTATION.md](docs/PRESENTATION.md) | What runs where and why, with questions and answers |
+| [docs/design/](docs/design/README.md) | The design of every screen |
 | [AGENTS.md](AGENTS.md) | Instructions for coding agents. Most folders have their own |
-| [MILESTONES-AND-ISSUES.md](MILESTONES-AND-ISSUES.md) | Every task, its owner and its finish check |
-| [ROLE-GUIDES.md](ROLE-GUIDES.md) | Who does what |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Git workflow and code rules |
+| [PLANNER.md](PLANNER.md), [SUNDAY-PLAN.md](SUNDAY-PLAN.md), [MILESTONES-AND-ISSUES.md](MILESTONES-AND-ISSUES.md), [ROLE-GUIDES.md](ROLE-GUIDES.md), [CONTRIBUTING.md](CONTRIBUTING.md) | How the work was planned at the start. Some of it is out of date |
 
-## Test results
+## Limits
 
-None yet. Real results go in `docs/EVAL-RESULTS.md` (`QA-06`), including failures.
+- The customers in the tests are scripts, and mistakes found with them were then fixed. A new set would probably score a little lower.
+- The warranty, return and delivery answers are examples. The owner can change them under **Catalogue**, **Answers**.
+- It runs on one small server, and nobody gets an alert if it stops.
+- Customers have to open a website. WhatsApp would be the next step.
 
 ## Team
 
@@ -130,10 +132,8 @@ None yet. Real results go in `docs/EVAL-RESULTS.md` (`QA-06`), including failure
 | Isam Zia | Services and database |
 | Ahmad Khan | Frontend and testing |
 
-Each person's tasks are in [ROLE-GUIDES.md](ROLE-GUIDES.md).
-
 ## Credits and licence
 
-The way these planning files are organised was inspired by the Shortlist hackathon project by Warisha and team.
+The way the planning files are organised was inspired by the Shortlist hackathon project by Warisha and team.
 
-Licence: not chosen yet. Decide in `SET-01`.
+No licence has been chosen yet.
