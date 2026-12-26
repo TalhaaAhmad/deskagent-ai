@@ -15,8 +15,9 @@ const mentions = (message, reference) => message.sender === "system" && message.
 /**
  * -> [{ key, kind, ... }]. kind is words (from the customer), folded, work, say, note, person, danger or booking.
  * request is the newest confirmed one. It is shown where the chat last spoke of it. canEdit: the draft is still open.
+ * details is how the address was saved, because the server corrects its spelling.
  */
-export function threadOf(messages, { request = null, canEdit = false } = {}) {
+export function threadOf(messages, { request = null, canEdit = false, details = null } = {}) {
   const shownAt = request && messages.findLast((message) => mentions(message, request.reference))?.id;
   const items = [];
   const newest = {}; // the last line of each kind of tap can be changed
@@ -40,6 +41,7 @@ export function threadOf(messages, { request = null, canEdit = false } = {}) {
       if (id === shownAt) add("booking");
     } else add("note");
   }
+  if (details && newest.details) newest.details.text = details;
   if (canEdit) for (const [tap, item] of Object.entries(newest)) item.edit = FOLDED[tap];
   return items;
 }

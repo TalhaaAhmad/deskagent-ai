@@ -297,7 +297,12 @@ export default function ChatView({ withoutAi = false }) {
     tap(service.name, { type: "choose_service", service_id: service.id });
   }
 
-  const items = threadOf(messages, { request: live === "booking" ? null : request, canEdit: Boolean(draft) && !withPerson });
+  const saved = (draft ?? (withPerson ? null : request))?.customer;
+  const items = threadOf(messages, {
+    request: live === "booking" ? null : request,
+    canEdit: Boolean(draft) && !withPerson,
+    details: saved?.name && saved.address && saved.area ? `${saved.name}, ${place(saved)}` : null,
+  });
   const chooseAgain = down && !live && !writing && screen.state !== "confirmed" && !withPerson;
   return (
     <Frame>
