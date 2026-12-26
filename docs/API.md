@@ -15,8 +15,8 @@ To change anything here, tell the other two people first, then edit this file, t
 | GET | `/api/conversations/{id}` | Reload a chat or get new messages | Sun |
 | POST | `/api/conversations/{id}/messages` | Send a message or choose a time | Sun |
 | POST | `/api/conversations/{id}/messages/live` | The same, and hear what the AI is doing meanwhile | Sun |
-| POST | `/api/conversations/{id}/voice` | Turn a recording into text | Voice |
-| GET | `/api/conversations/{id}/messages/{message_id}/speech` | Hear one answer of the AI | Voice |
+| POST | `/api/conversations/{id}/voice` | Keep a recording, and write down what was said | Voice |
+| GET | `/api/conversations/{id}/messages/{message_id}/sound` | Hear a voice message | Voice |
 | POST | `/api/conversations/{id}/handover` | Talk to a person | Sun |
 | POST | `/api/drafts/{id}/confirm` | Confirm a booking, an order or both | Sun |
 | POST | `/api/changes/{id}/confirm` | Confirm a new time or a cancellation | Sun |
@@ -61,6 +61,7 @@ To change anything here, tell the other two people first, then edit this file, t
 | PATCH | `/api/owner/faqs/{id}` | Edit or pause an answer | Sun |
 | GET | `/api/owner/conversations` | List chats | Sun |
 | GET | `/api/owner/conversations/{id}` | Read one chat | Sun |
+| GET | `/api/owner/conversations/{id}/messages/{message_id}/sound` | Hear a voice message | Voice |
 | POST | `/api/owner/conversations/{id}/take-over` | Pause the AI and reply yourself | Sun |
 | POST | `/api/owner/conversations/{id}/give-back` | Let the AI reply again | Sun |
 | POST | `/api/owner/conversations/{id}/messages` | Reply as a person | Sun |
@@ -128,13 +129,15 @@ Every error has this shape. `code` is for the program and `message` is safe to s
   "created_at": "2026-12-23T13:06:00+05:00",
   "work": "Khali waqt dekhe",
   "card": "times",
-  "tap": null
+  "tap": null,
+  "voice": false
 }
 ```
 
 - `sender` is `customer`, `ai`, `person` or `system`.
 - `work` says what the AI did for this answer, and `card` which live part it showed under it: `times`, `details`, `summary`, `change`, `products`, `services`, `booking` or `danger`. Both are `null` when there is nothing to say.
 - `tap` is set when a customer's message was a tap and not words, such as `choose_slot`.
+- `voice` is `true` for a voice message: a recording from the customer, or the AI's answer to one. `text` is what is said in it.
 
 ### Draft
 
@@ -217,7 +220,7 @@ The same fields as a draft without `missing` and `details_checked`, plus these:
 { "status": "ok", "ai_mode": "mock", "voice": { "listen": true, "speak": true } }
 ```
 
-`voice.listen`: show the microphone. `voice.speak`: show the speaker. Both are `false` without an ElevenLabs key.
+`voice.listen`: show the microphone. `voice.speak`: answers can be heard. Without it, the website shows their words. Both are `false` without an ElevenLabs key.
 
 ### POST `/api/conversations`
 
@@ -286,6 +289,7 @@ Anything the customer taps is an `action`, and code saves it. When the next step
 After `invalid_input` or `out_of_stock` from a tap, nothing is saved, not even the message.
 
 - `text`: 1 to 1,000 characters.
+- `recording_id` (optional): sends a recording as a voice message. The words then come from the recording, not from `text`, and there is no `action`. The answer is a voice message too.
 - `client_message_id`: a new random ID for each message. Sending the same ID again returns the first result, so a retry never repeats a message.
 
 Response `200`
@@ -373,19 +377,19 @@ Optional: `?after=33` returns only messages with a higher ID. The chat page call
 
 ### POST `/api/conversations/{id}/voice`
 
-The body is the recording itself, up to 3 MB. `Content-Type` is `audio/webm`, `audio/mp4` or `audio/ogg`.
+The body is the recording itself, up to 1.5 MB. `Content-Type` is `audio/webm`, `audio/mp4` or `audio/ogg`.
 
 ```json
-{ "text": "AC service chahiye" }
+{ "text": "AC service chahiye", "recording_id": 12 }
 ```
 
-Urdu comes back in Roman Urdu, with every number as it was heard. Nothing is saved or sent. The words go into the message box, where the customer checks them and sends them as an ordinary message.
+Urdu comes back in Roman Urdu, with every number as it was heard. The recording is kept, but it isn't in the chat yet: send a message with its `recording_id`. Each recording can be sent once. Nobody checks the words before they are sent, so the form with the details and the summary matter even more: the customer sees there what was understood.
 
 Errors: `invalid_input` (also when nothing was said), `too_many_requests`, `voice_unavailable`.
 
-### GET `/api/conversations/{id}/messages/{message_id}/speech`
+### GET `/api/conversations/{id}/messages/{message_id}/sound`
 
-An MP3 of one message, `audio/mpeg`. Only the AI's own messages in this chat, so nobody can make it say anything else. The browser needs the `X-Chat-Token` header, so it can't be the `src` of an `audio` element.
+The sound of one voice message: the customer's recording as it was made, or the AI's answer as an MP3. The answer is spoken when somebody first listens, and then kept, so it is paid for once. Other messages are `not_found`. The browser needs the `X-Chat-Token` header, so it can't be the `src` of an `audio` element.
 
 Errors: `not_found`, `too_many_requests`, `voice_unavailable`.
 
@@ -885,7 +889,7 @@ The owner's yes. Send `steps` and `shown` back unchanged. To leave a step out, l
 
 ### POST `/api/owner/voice` and `/api/owner/voice/speech`
 
-The first is the same as for a customer: a recording in, `{ "text": ... }` out. The second takes `{ "text": "Bilal is free at 3." }`, up to 2,000 characters, and returns an MP3. A spoken "yes" is only words in the box: the owner still sends it.
+The first takes a recording and returns `{ "text": ... }`. The server doesn't keep the assistant's conversation, so it doesn't keep these recordings either. The second takes `{ "text": "Bilal is free at 3." }`, up to 2,000 characters, and returns an MP3. A spoken "yes" to a plan counts like a written one: the owner recorded it and sent it.
 
 ### GET `/api/owner/assistant/prepared`
 
@@ -972,6 +976,8 @@ PLANNER.md doesn't have these yet:
 | `messages` | `client_message_id` (unique in each chat), `response` (the JSON reply, for a repeated ID) | Sun |
 | `bookings` | `price`, `visit_fee` (as shown to the customer, to notice `price_changed`) | Sun |
 | New table `changes` | `id`, `request_id`, `conversation_id`, `type`, `new_start_at`, `request_version`, `confirmed_at` | Sun |
+| `messages` | `voice`, `recording_id` | Voice |
+| New table `recordings` | `id`, `conversation_id`, `kind`, `sound`, `text` | Voice |
 
 The full tables are in `backend/app/db/models.py`.
 

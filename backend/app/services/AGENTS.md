@@ -81,6 +81,7 @@ If any step fails, nothing is saved.
 | `figures.py` | Sales and other numbers over some days, for the owner's AI. Built |
 | `guide.py` | Searching the help guide, which is the `faqs` table, and saving an answer. Built |
 | `conversations.py` | The customer's side of a chat: messages, the screen's state, handover. Built |
+| `recordings.py` | The sound of voice messages: the customers' recordings and the AI's answers. Built |
 | `accounts.py` | Passwords, signing in and the session token. Built |
 | `inbox.py` | The owner's side: the list, take-over, give-back and replies. Built |
 | `schedule.py` | Technicians, working hours and time off. Nothing may be removed that an assigned visit needs. Built |

@@ -20,7 +20,7 @@ A route holds no business rules. A service knows nothing about HTTP, except that
 | `app/config.py` | Every setting. Never read `os.environ` anywhere else |
 | `app/errors.py` | `raise ApiError("slot_taken", "Ye waqt abhi book ho gaya hai.")`. The code picks the HTTP status |
 | `app/schemas.py` | The response shapes from `docs/API.md` |
-| `app/voice.py` | Speech to text and text to speech. The only file that knows ElevenLabs. Never log its key or keep a recording |
+| `app/voice.py` | Speech to text and text to speech. The only file that knows ElevenLabs. Never log its key. `services/recordings.py` keeps the sounds |
 | `app/times.py` | `to_api()` before returning a time |
 | `migrations/` | Changes to the tables. See `app/db/AGENTS.md` |
 

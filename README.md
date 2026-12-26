@@ -23,7 +23,7 @@ flowchart LR
 - **Code decides.** Every price, free time and stock count comes from the database. A reply with a price that no tool returned, or a false "confirmed", goes back to the AI.
 - **People confirm.** The AI has no tool to confirm anything. The customer's button books, moves or cancels. The owner says yes before their AI changes anything.
 
-Some messages never wait for the AI. A burning smell gets safety steps at once, and the chat goes to a person. Customers and the owner can also speak, and hear the answers, once an [ElevenLabs](https://elevenlabs.io) key is set (see [docs/DEPLOY.md](docs/DEPLOY.md)). When the AI is down, customers still book with taps alone, as at [/form](https://deskagent-ai.vercel.app/form).
+Some messages never wait for the AI. A burning smell gets safety steps at once, and the chat goes to a person. Customers and the owner can also send voice messages and get voice messages back, once an [ElevenLabs](https://elevenlabs.io) key is set (see [docs/DEPLOY.md](docs/DEPLOY.md)). When the AI is down, customers still book with taps alone, as at [/form](https://deskagent-ai.vercel.app/form).
 
 ## Results
 
