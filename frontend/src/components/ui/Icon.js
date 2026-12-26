@@ -30,6 +30,14 @@ const SHAPES = {
     </>
   ),
   send: <path d="M12 19V5M6 11l6-6 6 6" />,
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+    </>
+  ),
+  sound: <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />,
+  stop: <rect x="7" y="7" width="10" height="10" rx="1.5" />,
   back: <path d="M15 5l-7 7 7 7" />,
   forward: <path d="M9 5l7 7-7 7" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
