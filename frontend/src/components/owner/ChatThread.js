@@ -8,8 +8,11 @@ import Drawing from "@/components/ui/Drawing";
 import Icon from "@/components/ui/Icon";
 import IconButton from "@/components/ui/IconButton";
 import Pill from "@/components/ui/Pill";
+import VoiceNote from "@/components/ui/VoiceNote";
+import { owner } from "@/lib/api";
 import { daysAway, phone, time, when } from "@/lib/format";
 import { ownerThread } from "@/lib/ownerThread";
+import { OWNER_WORDS } from "@/lib/voiceWords";
 
 const REASONS = {
   danger: "It may be dangerous",
@@ -67,7 +70,7 @@ export default function ChatThread({ chat, busy, error, onBack, onTakeOver, onGi
         <div role="log" aria-label="Messages" className="mb-auto flex flex-col gap-3 px-5 py-6 lg:px-7">
           {ownerThread(chat).map(({ key, kind, message, request }) => {
             if (kind === "request") return <Request key={key} request={request} />;
-            if (kind === "message") return <Words key={key} message={message} />;
+            if (kind === "message") return <Words key={key} message={message} load={() => owner.sound(chat.id, message.id)} />;
             return (
               <div key={key} className={`self-center py-1 text-center text-sm text-balance ${reason === "danger" ? "text-danger" : "text-grey"}`}>
                 <p>The AI stopped at {moment(chat.waiting_since)} and called you</p>
@@ -122,9 +125,18 @@ const LOOKS = {
   person: ["self-end bg-ink text-white", "You: "],
 };
 
-function Words({ message: { sender, text, created_at: at } }) {
+/** load brings the sound of a voice message. Its words are always shown, because the team reads faster than it listens. */
+function Words({ message: { id, sender, text, created_at: at, voice }, load }) {
   if (sender === "system") return <p className="self-center py-1 text-center text-sm text-balance text-grey">{text}</p>;
   const [look, who] = LOOKS[sender];
+  if (voice) {
+    return (
+      <div title={moment(at)} className={`max-w-[85%] rounded-[20px] py-2.5 pr-4 pl-2.5 md:max-w-[78%] ${look}`}>
+        {who && <span className="sr-only">{who}</span>}
+        <VoiceNote id={id} load={load} text={text} words={OWNER_WORDS} withText />
+      </div>
+    );
+  }
   return (
     <p title={moment(at)} className={`max-w-[85%] rounded-[20px] px-4 py-2.5 break-words whitespace-pre-line md:max-w-[78%] ${look}`}>
       {who && <span className="sr-only">{who}</span>}

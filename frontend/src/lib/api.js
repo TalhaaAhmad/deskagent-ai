@@ -65,11 +65,8 @@ async function askLive(path, options, onStep) {
   throw new ApiError(0, null); // the connection ended before the reply
 }
 
-/** A recording -> what was said. */
-const heard = async (path, sound, options) => (await request("POST", path, { sound, ...options })).text;
-
-/** An answer, read aloud. */
-async function spoken(method, path, options) {
+/** A sound to play. */
+async function sound(method, path, options) {
   const response = await call(method, path, options);
   if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
   return response.blob();
@@ -95,9 +92,9 @@ export const customer = {
   getChat: (chat, after) => get(`/conversations/${chat.id}${query({ after })}`, { token: chat.token }),
   sendMessage: (chat, message, onStep) =>
     askLive(`/conversations/${chat.id}/messages/live`, { body: message, token: chat.token }, onStep),
-  hear: (chat, sound) => heard(`/conversations/${chat.id}/voice`, sound, { token: chat.token }),
-  readAloud: (chat, messageId) =>
-    spoken("GET", `/conversations/${chat.id}/messages/${messageId}/speech`, { token: chat.token }),
+  // -> { recording_id, text }. The recording is in the chat once a message brings its id
+  record: (chat, recorded) => request("POST", `/conversations/${chat.id}/voice`, { sound: recorded, token: chat.token }),
+  sound: (chat, messageId) => sound("GET", `/conversations/${chat.id}/messages/${messageId}/sound`, { token: chat.token }),
   askForPerson: (chat) => post(`/conversations/${chat.id}/handover`, undefined, { token: chat.token }),
   confirmDraft: (chat, draftId, version) => post(`/drafts/${draftId}/confirm`, { version }, { token: chat.token }),
   // startAt: the new time, when the customer chooses it with this same button
@@ -119,8 +116,8 @@ export const owner = {
   today: (date) => get(`/owner/today${query({ date })}`),
   // page is { name, id }: what the owner has open
   ask: (messages, page, onStep) => askLive("/owner/assistant/live", { body: { messages, page } }, onStep),
-  hear: (sound) => heard("/owner/voice", sound),
-  readAloud: (text) => spoken("POST", "/owner/voice/speech", { body: { text } }),
+  hear: async (recorded) => (await request("POST", "/owner/voice", { sound: recorded })).text,
+  readAloud: (text) => sound("POST", "/owner/voice/speech", { body: { text } }),
   // plan is { steps, shown }, as the AI prepared it. This is the owner's yes to it
   approve: (plan) => post("/owner/assistant/approve", plan),
   prepared: () => get("/owner/assistant/prepared"),
@@ -153,6 +150,7 @@ export const owner = {
 
   chats: (filters) => get(`/owner/conversations${query(filters)}`),
   chat: (id, after) => get(`/owner/conversations/${id}${query({ after })}`),
+  sound: (id, messageId) => sound("GET", `/owner/conversations/${id}/messages/${messageId}/sound`),
   takeOver: (id) => post(`/owner/conversations/${id}/take-over`),
   giveBack: (id) => post(`/owner/conversations/${id}/give-back`),
   reply: (id, text) => post(`/owner/conversations/${id}/messages`, { text }),

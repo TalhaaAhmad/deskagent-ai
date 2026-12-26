@@ -7,7 +7,7 @@
 
 All the functions in `api.js` are written, even where the backend isn't. An endpoint that isn't built answers `not_found`.
 
-`voice.js` records and plays: `useVoice()` says which buttons work, `useRecorder()` is the microphone, and `playSound()` is the one player of the page. `voiceWords.js` holds the words of those buttons, and `recording.js` the parts that need no browser.
+`voice.js` records and plays voice messages: `useMicrophone()` says whether to show a microphone, `useRecorder()` records, `useSound()` brings the sound of a message, and `playOrPause()` is the one player of the page. `voiceWords.js` holds the words of the buttons, and `recording.js` the parts that need no browser.
 
 ## Using `api.js`
 
