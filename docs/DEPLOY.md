@@ -101,10 +101,10 @@ The chat is public now, and every message costs a little. In the [Claude Console
 Customers and the owner can speak instead of typing, and hear the answers. Without these steps, everything else works and the buttons stay hidden.
 
 1. Create an account at [ElevenLabs](https://elevenlabs.io), then an API key. Allow it only text to speech and speech to text, and give it a credit limit, because the chat is public.
-2. Choose a voice there and copy its voice ID. ElevenLabs switches off its old "default" voices on 31 December 2026, so don't take one of those. On the free plan, voices from the Voice Library don't work through the API.
+2. Choose a voice there and copy its voice ID. ElevenLabs switches off its old "default" voices on 31 December 2026, so don't take one of those. On the free plan, voices from the Voice Library don't work through the API, so make your own with Voice Design.
 3. Put both into `backend/.env` as `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`, and into `/viano-shield/env` for the website online. Then **Run workflow**.
 
-December 2026: writing down speech costs about $0.20 an hour, and reading aloud about $0.04 for 1,000 characters. Recordings go to ElevenLabs to be written down. We don't keep them.
+December 2026: writing down speech costs about $0.20 an hour, and reading aloud about $0.04 for 1,000 characters. Recordings go to ElevenLabs to be written down. We don't keep them. ElevenLabs writes Urdu in Hindi letters, so a small Claude model then changes them to Roman Urdu.
 
 ## Every day
 

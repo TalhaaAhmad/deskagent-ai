@@ -379,7 +379,7 @@ The body is the recording itself, up to 3 MB. `Content-Type` is `audio/webm`, `a
 { "text": "AC service chahiye" }
 ```
 
-Nothing is saved or sent. The words go into the message box, where the customer checks them and sends them as an ordinary message.
+Urdu comes back in Roman Urdu, with every number as it was heard. Nothing is saved or sent. The words go into the message box, where the customer checks them and sends them as an ordinary message.
 
 Errors: `invalid_input` (also when nothing was said), `too_many_requests`, `voice_unavailable`.
 
