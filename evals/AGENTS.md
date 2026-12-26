@@ -24,7 +24,7 @@ A full run takes about 4 minutes and costs about a dollar. It uses a database of
 
 ## The owner's AI
 
-`uv run python ../evals/run_owner_eval.py` asks the owner's AI the 26 questions in `owner.json` about a made-up day, and checks its plans and words. It costs about 75 cents and prints every answer.
+`uv run python ../evals/run_owner_eval.py` asks the owner's AI the 27 questions in `owner.json` about a made-up day, and checks its plans and words. It costs about 75 cents and prints every answer.
 
 ## Changing the prompt
 

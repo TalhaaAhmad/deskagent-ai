@@ -1,4 +1,4 @@
-"""Ask the owner's AI 26 questions about a made-up day, and check its plans and words. Run it in backend/:
+"""Ask the owner's AI 27 questions about a made-up day, and check its plans and words. Run it in backend/:
 
     uv run python ../evals/run_owner_eval.py                   costs about a dollar
     uv run python ../evals/run_owner_eval.py --only owner-02
@@ -10,6 +10,8 @@ It uses the same database and the same moment as run_eval.py. The questions are 
     facts          what the owner must see in these steps
     show           what it must show under the answer, such as "team"
     says           words that must be in the answer. never_says must be nowhere, also not in a prepared reply
+
+before is an earlier conversation. In it Bilal got Zara's visit, but by now Imran has it.
 """
 
 import argparse
@@ -73,6 +75,11 @@ def fill(db: Session) -> None:
     write(db, None, "Mere 3 AC hain, discount milega?", "unusual_request", "Has three ACs and asks for a discount.")
 
 
+def fill_later(db: Session) -> None:
+    """A visit that isn't what the earlier conversation says. The other questions don't know it."""
+    book(db, "Zara", "Hayatabad", "12:00", 1, IMRAN, day=28)
+
+
 def short(step: dict) -> str:
     """ "assign Rabia Usman" """
     return f"{step['do']} {step['about']}"
@@ -115,7 +122,8 @@ def main() -> None:
     def one(question: dict) -> tuple[bool, float]:
         clock, steps = time.perf_counter(), []
         with Session(engine) as db:
-            reply = owner.reply(db, llm, [{"sender": "owner", "text": question["ask"]}], steps.append)
+            messages = [*question.get("before", []), {"sender": "owner", "text": question["ask"]}]
+            reply = owner.reply(db, llm, messages, steps.append)
         seconds, wrong = time.perf_counter() - clock, score(reply, question["expected"])
         shown = reply["plan"]["shown"] if reply["plan"] else []
         below = "".join(
@@ -128,7 +136,12 @@ def main() -> None:
         return not wrong, seconds
 
     with ThreadPoolExecutor(AT_ONCE) as pool:
-        results = list(pool.map(one, questions))
+        results = list(pool.map(one, [q for q in questions if "before" not in q]))
+    with Session(engine) as db:
+        times.now = lambda: run_eval.NOW
+        fill_later(db)
+        times.now = lambda: ASKED_AT
+    results += [one(question) for question in questions if "before" in question]
     engine.dispose()
     seconds = sorted(taken for _, taken in results)
     print(f"{sum(passed for passed, _ in results)} of {len(results)}, half within {seconds[len(seconds) // 2]:.1f} seconds")

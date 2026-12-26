@@ -71,6 +71,7 @@ It knows the whole business, and prepares whatever the owner asks for as a **pla
 - An `offer` puts a draft into the customer's chat. The customer's button books it, or a clear yes that `phrases.is_yes` finds in code. After any change by the customer only the button counts.
 - The server doesn't keep the conversation. The browser sends it along, with what happened to each plan and which page is open.
 - Today and tomorrow are read before the first step, because most questions are about them.
+- An approved plan in the conversation says what was true then. When the owner asks for the same thing again, the AI looks it up again, and code refuses an answer that starts with "Done".
 - Score it with `evals/run_owner_eval.py` after every change of its rules.
 
 ## Keep it fast

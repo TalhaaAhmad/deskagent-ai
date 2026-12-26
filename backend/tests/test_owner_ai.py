@@ -97,6 +97,21 @@ def test_after_the_owners_yes_the_ai_may_say_that_it_is_done(client):
     assert ask(client, say("I've assigned Usman."), messages=messages)[0][-1]["reply"]["text"] == "I've assigned Usman."
 
 
+@pytest.mark.parametrize("claim", ["Done: Bilal now has Sara's visit.", "It's done.", "Ho gaya, Bilal jayenge."])
+def test_an_earlier_yes_doesnt_count_for_the_same_request_again(client, claim):
+    """The visit may have changed since, so the AI has to look again instead of trusting the conversation."""
+    asked = {"sender": "owner", "text": "Send Bilal to Sara's visit"}
+    messages = [
+        asked,
+        {"sender": "ai", "text": "This gives Sara's visit to Bilal."},
+        {"sender": "app", "text": f"{owner.DONE}: Send Bilal to Sara"},
+        asked,
+    ]
+    lines, script = ask(client, say(claim), say("Sara's visit has nobody now."), messages=messages)
+    assert lines[-1]["reply"]["text"] == "Sara's visit has nobody now."
+    assert "Look up how it is now" in script.seen[1]["result"]["error"]["message"]
+
+
 def test_the_ai_knows_what_the_owner_looks_at(client, db):
     script = Script(say("Theek hai."))
     app.dependency_overrides[get_llm] = lambda: script

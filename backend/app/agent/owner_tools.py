@@ -224,6 +224,10 @@ DID_IT = re.compile(
 )
 
 
+# The AI answers a question or prepares a plan. It never has something new that is done.
+SAYS_DONE = re.compile(r"^\W*(?:(?:all|it'?s|it’s|that'?s|that’s)\s+)?done\b|^\W*(?:ho ga[iy]\w*|kar di\w*)\b", re.IGNORECASE)
+
+
 def _cannot_show(desk: Desk, reply: ReplyToOwner) -> str | None:
     if reply.show == "team" and not reply.day:
         return "Say in day which day to show."
@@ -262,6 +266,11 @@ def _check(desk: Desk, reply: ReplyToOwner, allowed: set[int]) -> list[str]:
     problems = checks.reply_problems(reply.text, allowed, facts)
     if DID_IT.search(reply.text) and not desk.did_something:
         problems.append("You did nothing yet. You only prepared it. The owner's yes does it.")
+    if SAYS_DONE.search(reply.text):
+        problems.append(
+            "Nothing was done since the owner's newest message. Look up how it is now. If it isn't what the owner wants, "
+            "prepare the plan. If it already is, say so in other words."
+        )
     if cannot := _cannot_show(desk, reply):
         problems.append(cannot)
     return problems
