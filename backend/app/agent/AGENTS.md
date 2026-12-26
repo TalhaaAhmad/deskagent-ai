@@ -10,7 +10,7 @@ This folder turns a customer's message into a reply. The AI leads the conversati
 2. Whatever the customer taps is saved in code first. The AI hears about it under `JUST HAPPENED` and goes on from there. Only + and -, **Badlein** and **Team** need no words, so they never wait for the AI.
 3. `loop.py` lets the AI use its tools, up to `MAX_STEPS`, until it calls `reply_to_customer`.
 4. `checks.py` refuses a draft with details the customer never wrote, and a reply with a price no tool returned, or a false "confirmed", "cancelled" or "moved". The AI gets two more tries.
-5. The AI chooses what to show: times, the summary, a change, a form or suggestions. Code checks that it exists.
+5. The AI chooses what to show: times, the summary, a change, a form or suggestions. Code checks that it exists. Before the summary, code shows the filled-in details form until the customer has checked it.
 6. The reply, the state and the tool log are saved together.
 
 ## Files
@@ -88,5 +88,6 @@ Every step of the AI takes one to two seconds, so save steps, not tokens:
 - A tool checks its own input and returns an error the AI can read. It never trusts the AI's values.
 - "kal" and "parson" can mean past or future. Show the full date and let the customer check it.
 - If two items match, ask which one. Don't pick.
+- The AI corrects misspelled words in an address, and `services/addresses.py` does the same for the common ones, also in the form. Neither may change a number or a name.
 - Typing "haan" or "confirm" doesn't confirm. Ask the customer to press the button. The one exception is an offer from the owner, and code handles it before the AI.
 - A prompt change needs evaluation results from before and after.

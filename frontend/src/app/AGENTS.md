@@ -1,6 +1,6 @@
 # Customer chat: `/`
 
-The customer writes in Roman Urdu, Urdu or English, and the AI answers with words **and live parts**: times to choose, an address form, products with stock, the summary to confirm, the booking itself. This is generative UI: the AI picks the part, and the server fills in every name, price, time and stock.
+The customer writes in Roman Urdu, Urdu or English, and the AI answers with words **and live parts**: times to choose, an address form (filled in, to check what was typed), products with stock, the summary to confirm, the booking itself. This is generative UI: the AI picks the part, and the server fills in every name, price, time and stock.
 
 - **Design:** `chat.html` and its pictures in `docs/design/`
 - **Contract:** `docs/API.md`, sections 3 and 4
