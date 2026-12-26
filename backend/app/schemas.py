@@ -25,6 +25,10 @@ class Message(BaseModel):
     tap: str | None = None
 
 
+class Heard(BaseModel):
+    text: str
+
+
 class Slot(BaseModel):
     start_at: str
     end_at: str

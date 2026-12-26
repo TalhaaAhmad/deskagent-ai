@@ -84,6 +84,14 @@ def messages(db: Session, conversation_id: int, after: int = 0) -> list[dict]:
     return found
 
 
+def said_by_ai(db: Session, conversation_id: int, message_id: int) -> str:
+    mine = (Message.id == message_id, Message.conversation_id == conversation_id, Message.sender == "ai")
+    text = db.scalar(select(Message.text).where(*mine))
+    if text is None:
+        raise ApiError("not_found", "This message doesn't exist.")
+    return text
+
+
 def load(db: Session, conversation_id: int, after: int = 0) -> dict:
     state = db.scalar(select(Conversation.state).where(Conversation.id == conversation_id))
     return {
