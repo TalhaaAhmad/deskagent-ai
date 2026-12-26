@@ -14,11 +14,14 @@ import Times from "@/components/chat/Times";
 import Welcome from "@/components/chat/Welcome";
 import AskBox from "@/components/ui/AskBox";
 import Button from "@/components/ui/Button";
+import Listen from "@/components/ui/Listen";
 import Pill from "@/components/ui/Pill";
 import { customer } from "@/lib/api";
 import { forgetChat, savedChat, saveChat } from "@/lib/chat";
 import { day, place, time } from "@/lib/format";
 import { lastSavedId, merge, partOf, threadOf } from "@/lib/thread";
+import { playSound, stopSound, useVoice } from "@/lib/voice";
+import { CUSTOMER_WORDS } from "@/lib/voiceWords";
 
 const LOOK_WITH_PERSON = 3000;
 const LOOK_WITH_AI = 10000;
@@ -61,6 +64,8 @@ export default function ChatView({ withoutAi = false }) {
   const [error, setError] = useState(null); // { message, fields, retry }
   const [attempt, setAttempt] = useState(0);
   const thread = useRef(null);
+  const can = useVoice();
+  const spoke = useRef(false); // the next message was spoken, so its answer is read aloud too
 
   useEffect(() => {
     let current = true;
@@ -99,6 +104,8 @@ export default function ChatView({ withoutAi = false }) {
     };
   }, [started, busy, withPerson, chat, lastId]);
 
+  useEffect(() => stopSound, []);
+
   // The thread starts at its end, but the list of jobs is read from the top.
   const onlyLists = withoutAi && screen !== null && !started;
   useEffect(() => {
@@ -122,11 +129,17 @@ export default function ChatView({ withoutAi = false }) {
     showNewest();
   }
 
-  async function deliver(message, said) {
+  const readAloud = (id) => () => customer.readAloud(chat, id);
+
+  /** aloud: the customer spoke, so the answer is read aloud too. */
+  async function deliver(message, said, aloud = false) {
     setBusy(true);
     setError(null);
+    stopSound();
     try {
-      show(await customer.sendMessage(chat, message, setDoing), said);
+      const answer = await customer.sendMessage(chat, message, setDoing);
+      show(answer, said);
+      if (aloud && can.speak && answer.message) playSound(answer.message.id, readAloud(answer.message.id), { quiet: true });
     } catch (problem) {
       if (problem.status === 0 || problem.status >= 500) {
         setError({ message: problem.message, retry: message }); // the same id, so it is never saved twice
@@ -153,7 +166,8 @@ export default function ChatView({ withoutAi = false }) {
     setText("");
     setWriting(true);
     showNewest();
-    deliver({ client_message_id: id, text: words, action: null });
+    deliver({ client_message_id: id, text: words, action: null }, null, spoke.current);
+    spoke.current = false;
   }
 
   /** What was tapped, in words for the chat, and as an action for the server. The part stays until it is saved. */
@@ -193,6 +207,7 @@ export default function ChatView({ withoutAi = false }) {
   }
 
   function startNew() {
+    stopSound();
     forgetChat();
     setScreen(null);
     setText("");
@@ -200,6 +215,15 @@ export default function ChatView({ withoutAi = false }) {
     setDown(withoutAi);
     setAttempt(attempt + 1);
   }
+
+  function changeText(words) {
+    if (!words) spoke.current = false;
+    setText(words);
+  }
+
+  const voice = can.listen
+    ? { hear: (sound) => customer.hear(chat, sound), onSpoken: () => (spoke.current = true), words: CUSTOMER_WORDS }
+    : null;
 
   const askTeam = () => run(() => customer.askForPerson(chat));
 
@@ -224,7 +248,7 @@ export default function ChatView({ withoutAi = false }) {
     return (
       <Frame>
         {header}
-        <Welcome services={catalogue.services} text={text} busy={busy} notice={problem} onText={setText} onAsk={write} />
+        <Welcome services={catalogue.services} text={text} busy={busy} notice={problem} voice={voice} onText={changeText} onAsk={write} />
       </Frame>
     );
   }
@@ -312,7 +336,7 @@ export default function ChatView({ withoutAi = false }) {
         <div className="mx-auto mb-auto flex w-full max-w-[720px] flex-col gap-5 px-5 pt-6 pb-7">
           <div role="log" aria-label="Messages" className="flex flex-col gap-5">
             {items.map((item) => (
-              <Line key={item.key} item={item} request={request} busy={busy} down={down} onTap={tap} onAsk={write} />
+              <Line key={item.key} item={item} request={request} busy={busy} down={down} onTap={tap} onAsk={write} load={can.speak ? readAloud(item.id) : null} />
             ))}
           </div>
           {chooseAgain && !busy && (
@@ -366,7 +390,8 @@ export default function ChatView({ withoutAi = false }) {
               placeholder={withPerson ? "Message likhein" : "Kuch bhi poochein"}
               value={text}
               busy={busy}
-              onChange={setText}
+              voice={voice}
+              onChange={changeText}
               onSend={write}
             />
           )}
@@ -389,7 +414,7 @@ function Problem({ error, busy, onRetry }) {
   );
 }
 
-function Line({ item: { kind, text, edit }, request, busy, down, onTap, onAsk }) {
+function Line({ item: { id, kind, text, edit }, request, busy, down, onTap, onAsk, load }) {
   if (kind === "words") {
     return <p className="max-w-[82%] animate-in self-end rounded-[20px] bg-bubble px-4 py-2.5 break-words whitespace-pre-wrap">{text}</p>;
   }
@@ -405,7 +430,14 @@ function Line({ item: { kind, text, edit }, request, busy, down, onTap, onAsk })
       </div>
     );
   }
-  return <p className={`animate-in break-words whitespace-pre-line text-pretty ${kind === "note" ? "text-grey" : "-mt-2"}`}>{text}</p>;
+  const words = <p className={`animate-in break-words whitespace-pre-line text-pretty ${kind === "note" ? "text-grey" : "-mt-2"}`}>{text}</p>;
+  if (kind !== "say" || !load) return words;
+  return (
+    <div>
+      {words}
+      <Listen id={id} load={load} words={CUSTOMER_WORDS} />
+    </div>
+  );
 }
 
 function DangerLine() {

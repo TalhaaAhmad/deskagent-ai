@@ -6,23 +6,25 @@ The catalogue and the schedule are in owner_setup.py.
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
-from app import times
+from app import times, voice
 from app.agent import owner, plan
 from app.config import settings
 from app.db.connection import get_db
 from app.llm import get_llm
 from app.llm.base import LLM
 from app.routes import live
+from app.routes.recording import Recorded, Speaker, mp3
 from app.routes.auth import signed_in
 from app.schemas import (
     AssistantReply,
     ChatList,
     ChatRow,
+    Heard,
     Message,
     OwnerChat,
     PlanResult,
@@ -33,7 +35,7 @@ from app.schemas import (
     TechnicianNames,
     Today,
 )
-from app.services import inbox, requests, slots, today
+from app.services import inbox, reference, requests, slots, today
 
 # Nobody gets past this line without signing in.
 router = APIRouter(prefix="/api/owner", tags=["owner"], dependencies=[Depends(signed_in)])
@@ -183,6 +185,22 @@ def ask_assistant(body: AskAssistant, db: Db, llm: Annotated[LLM, Depends(get_ll
     return live.stream(
         db.get_bind(), AssistantReply, lambda own, on_step: owner.reply(own, llm, messages, on_step, page)
     )
+
+
+@router.post("/voice")
+def write_down(recording: Recorded, speaker: Speaker, db: Db, llm: Annotated[LLM, Depends(get_llm)]) -> Heard:
+    """What the owner said, for the assistant's box. Nothing is sent or saved."""
+    return voice.listen(speaker, llm, reference.get(db), recording, "owner", "owner")
+
+
+class ReadAloud(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+@router.post("/voice/speech")
+def read_aloud(body: ReadAloud, speaker: Speaker) -> Response:
+    """The assistant's answer. The server doesn't keep that conversation, so the browser sends the words."""
+    return mp3(voice.speak(speaker, body.text, "owner", "owner"))
 
 
 class Approve(BaseModel):

@@ -3,19 +3,21 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
+from app import voice
 from app.agent import chat, owner
 from app.config import settings
 from app.db.connection import get_db
 from app.llm import get_llm
 from app.llm.base import LLM
 from app.routes import live
-from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, Days, HandedOver, NewConversation
-from app.services import catalogue, conversations, slots
+from app.routes.recording import Recorded, Speaker, mp3
+from app.schemas import Catalogue, ChatReply, Confirmed, Conversation, Days, HandedOver, Heard, NewConversation
+from app.services import catalogue, conversations, reference, slots
 
 router = APIRouter(prefix="/api", tags=["customer"])
 
@@ -103,7 +105,7 @@ class ConfirmDraft(BaseModel):
 
 @router.get("/health")
 def health() -> dict:
-    return {"status": "ok", "ai_mode": settings.ai_mode}
+    return {"status": "ok", "ai_mode": settings.ai_mode, "voice": voice.available()}
 
 
 @router.get("/catalogue")
@@ -149,6 +151,21 @@ def send_message_live(
         return answered
 
     return live.stream(db.get_bind(), ChatReply, work)
+
+
+@router.post("/conversations/{id}/voice")
+def write_down(
+    chat_id: ChatId, recording: Recorded, speaker: Speaker, db: Db, llm: Annotated[LLM, Depends(get_llm)]
+) -> Heard:
+    """What the customer said, for the message box. Nothing is sent or saved."""
+    return voice.listen(speaker, llm, reference.get(db), recording, "customer", f"chat {chat_id}")
+
+
+@router.get("/conversations/{id}/messages/{message_id}/speech")
+def read_aloud(chat_id: ChatId, message_id: int, db: Db, speaker: Speaker) -> Response:
+    """Only the AI's own messages in this chat, so nobody can make it say something else."""
+    text = conversations.said_by_ai(db, chat_id, message_id)
+    return mp3(voice.speak(speaker, text, "customer", f"chat {chat_id}"))
 
 
 @router.post("/conversations/{id}/handover")

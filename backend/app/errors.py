@@ -25,6 +25,7 @@ STATUS = {
     "too_many_requests": 429,
     "server_error": 500,
     "ai_unavailable": 503,
+    "voice_unavailable": 503,
 }
 
 

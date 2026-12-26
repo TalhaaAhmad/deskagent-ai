@@ -9,6 +9,8 @@ One interface with two versions, so the whole project runs without a key.
 | `live.py` | Claude, through the `anthropic` package. The model is `LLM_MODEL`, or `claude-opus-5-6` |
 | `__init__.py` | `get_llm()`, which picks one using `AI_MODE` |
 
+`rewrite(rules, text)` is a second, quick job for a small model: `voice.py` uses it to change Hindi letters into Roman Urdu.
+
 ## Contract
 
 `reply` returns one of these:
