@@ -98,6 +98,13 @@ def _reply(
     # The team sent exactly this offer, so a clear yes is as good as the button.
     if not action and draft and draft["offered"] and not draft["missing"] and phrases.is_yes(text):
         return conversations.accept_offer(db, conversation_id, client_message_id, draft)
+    # The filled-in form asked if the details are right, so here too a clear yes is as good as its button.
+    if not action and conversations.to_check(draft) and phrases.is_yes(text):
+        asked = conversations.last_answer(db, conversation_id)
+        if asked.get("form") and not asked.get("open_question"):
+            draft = requests.details_are_right(db, conversation_id)
+            words, work = _next(draft)
+            return finish(phrases.SAY[tongue][words], conversations.screen(db, draft), work=done_word[work])
 
     # A tap with one clear answer never waits for the AI. If it asked something else, it goes on with that itself.
     last = conversations.last_answer(db, conversation_id) if action or turn.state in WITH_CHANGE else {}
@@ -228,11 +235,13 @@ class Tapped:
 
 
 def _next(draft: dict) -> tuple[str, str]:
-    """The next question, in the order of the design: the time, the address, and then a last look."""
+    """The next question, in the order of the design: the time, the address, whether it is right, and a last look."""
     if "start_at" in draft["missing"]:
         return "time", "free_times"
     if draft["missing"]:
         return ("address", "create_draft") if draft["booking"] else ("delivery", "stock")
+    if conversations.to_check(draft):
+        return "details", "create_draft"
     return "check", "total"
 
 

@@ -141,6 +141,11 @@ def is_moving(change: dict | None) -> bool:
     return bool(change) and change["type"] == "reschedule" and not change["new_start_at"]
 
 
+def to_check(draft: dict | None) -> bool:
+    """Everything is known, and the customer hasn't checked the details yet."""
+    return bool(draft) and not draft["missing"] and not draft["details_checked"]
+
+
 def screen(
     db: Session,
     draft: dict | None,
@@ -151,11 +156,15 @@ def screen(
     **offer,
 ) -> dict:
     """What the customer sees next. show is the AI's choice. Without it, the draft decides: first the time,
-    then the address, then the summary. offer is the products or services the AI chose, or the request."""
+    then the address, then the summary. offer is the products or services the AI chose, or the request.
+
+    Before the summary, the customer checks their details in the filled-in form, also when the AI chose the summary."""
     moving = change if is_moving(change) else None
     if show is None:
         missing = draft["missing"] if draft else []
         show = "times" if days or "start_at" in missing else "details_form" if missing else "summary" if draft else "nothing"
+    if show == "summary" and to_check(draft):
+        show = "details_form"
     if show == "times":
         found = days or _days_for(db, draft, change=moving)
         state = "choosing_slot" if found else "collecting"
@@ -190,7 +199,7 @@ def _saved_screen(db: Session, conversation_id: int, state: str) -> dict:
     if state == "collecting" and last.get("state") == state:
         offer = {name: last.get(name, []) for name in ("services", "products")}
         return _show(state, draft, suggestions=last.get("suggestions", ()), form=last.get("form", False), **offer)
-    return _show(state, draft)
+    return _show(state, draft, form=state == "collecting" and to_check(draft))
 
 
 def last_answer(db: Session, conversation_id: int) -> dict:
