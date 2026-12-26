@@ -12,7 +12,7 @@ from app import times
 from app.db.connection import transaction
 from app.db.models import Booking, Conversation, Customer, Message, OrderItem, Product, Request, Service, Technician
 from app.errors import ApiError
-from app.services import reference, slots, stock
+from app.services import addresses, reference, slots, stock
 
 DETAILS = ("name", "phone", "area", "address")
 MAX_QUANTITY = 50
@@ -360,6 +360,8 @@ def _clean_customer(values: dict) -> dict:
             message = "Phone number 03 se shuru hota hai aur 11 digits ka hota hai."
             raise ApiError("invalid_input", message, {"phone": "Enter 11 digits, starting with 03."})
         given["phone"] = phone
+    if "address" in given:
+        given["address"] = addresses.tidy(given["address"])
     return {detail: value for detail, value in given.items() if value}
 
 
