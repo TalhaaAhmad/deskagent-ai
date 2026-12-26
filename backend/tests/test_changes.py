@@ -6,7 +6,7 @@ from app.db.models import Booking, Product, Request
 from app.services import changes, requests
 from tests.helpers import at
 from tests.test_agent import Script, say
-from tests.test_chat import Chat
+from tests.test_chat import Chat, Down, fill_in
 
 PHONE = "0300 0000000"
 
@@ -83,22 +83,89 @@ def test_a_request_the_owner_changed_is_not_moved(booked, db):
     assert db.get(Request, booked.request["id"]).status == "confirmed"
 
 
+def look_up(chat, said, **args):
+    """What the AI finds with these."""
+    script = Script({"find_requests": args}, say("Dekhte hain."))
+    chat.use(script)
+    chat.send(said)
+    return script.seen[1]["result"]
+
+
 def test_another_chat_needs_the_number_and_the_phone(client, booked):
     reference, other = booked.request["reference"], Chat(client)
-
-    def result(said, **args):
-        script = Script({"find_requests": args}, say("Dekhte hain."))
-        other.use(script)
-        other.send(said)
-        return script.seen[1]["result"]
-
-    assert result("meri booking?") == {"ok": True, "data": []}
-    assert result("Booking", reference=reference)["error"]["code"] == "not_found"
-    wrong = result("0311 1111111", reference=reference, phone="0311 1111111")
+    assert look_up(other, "meri booking?") == {"ok": True, "data": []}
+    assert look_up(other, "Booking", reference=reference)["error"]["code"] == "not_found"
+    wrong = look_up(other, "0311 1111111", reference=reference, phone="0311 1111111")
     assert reference not in wrong["error"]["message"] and wrong["error"]["code"] == "not_found"
-    assert result("booking", reference=reference, phone=PHONE)["error"]["code"] == "invalid_input"  # nobody wrote it
-    found = result(f"{reference}, {PHONE}", reference=reference, phone=PHONE)
+    nobody_wrote_it = look_up(other, "booking", reference=reference, phone=PHONE)
+    assert nobody_wrote_it["error"]["code"] == "invalid_input"
+    found = look_up(other, f"{reference}, {PHONE}", reference=reference, phone=PHONE)
     assert found["data"][0]["summary"] == "AC service, Gree remote"
+
+
+def test_the_phone_and_the_name_find_it_too(client, booked):
+    [found] = look_up(Chat(client), f"Ahmad, {PHONE}", phone=PHONE, name="Ahmad")["data"]
+    assert found["reference"] == booked.request["reference"] and found["start_at"] == at(15)
+    assert "customer" not in found and "House 14" not in str(found)  # the address stays private
+
+
+def test_the_phone_or_the_name_alone_isnt_enough(client, booked):
+    other = Chat(client)
+    for args in ({"phone": PHONE}, {"name": "Ahmed"}):
+        assert look_up(other, f"Ahmed, {PHONE}", **args)["error"]["code"] == "invalid_input"
+    wrong = look_up(other, f"Bilal, {PHONE}", phone=PHONE, name="Bilal")["error"]
+    unknown = look_up(other, "Bilal, 0311 1111111", phone="0311 1111111", name="Bilal")["error"]
+    assert wrong == unknown and wrong["code"] == "not_found"  # it doesn't tell that the phone number is right
+    invented = look_up(Chat(client), f"meri booking, {PHONE}", phone=PHONE, name="Ahmed")["error"]
+    assert "didn't write this name" in invented["message"]
+
+
+def test_names_cannot_be_guessed(client, booked):
+    names = ["Bilal", "Usman", "Sara", "Hina", "Omar"]
+    assert len(names) == changes.WRONG_LOOKUPS
+    guesses = [{"find_requests": {"phone": PHONE, "name": name}} for name in names]
+    for replies in (guesses, []):  # also not from a new chat
+        other = Chat(client)
+        script = Script(*replies, {"find_requests": {"phone": PHONE, "name": "Ahmed"}}, say("Nahi mili."))
+        other.use(script)
+        other.send(f"{' '.join(names)} Ahmed, {PHONE}")
+        assert script.seen[-1]["result"]["error"]["code"] == "too_many_requests"
+
+
+def test_what_was_found_by_name_can_be_cancelled(client, booked):
+    other, args = Chat(client), {"phone": PHONE, "name": "Ahmed"}
+    cancel = {"reference": booked.request["reference"], "phone": PHONE, "type": "cancel"}
+    other.use(Script({"find_requests": args}, {"propose_change": cancel}, say("Cancel karni hai?", "change")))
+    change = other.send(f"Booking cancel karni hai. Ahmed, {PHONE}").json()["change"]
+    assert booked.load()["request"]["status"] == "confirmed"  # it waits for the button
+    assert press(other, change).json()["request"]["status"] == "cancelled"
+
+
+def test_the_form_counts_as_written(client, booked):
+    other = Chat(client)
+    other.use(Down())
+    other.send("AC service", type="choose_service", service_id=1)
+    fill_in(other)
+    assert look_up(other, "meri purani booking?", phone="03000000000", name="Ahmed")["data"]
+
+
+@pytest.mark.parametrize(
+    ("one", "other", "same"),
+    [
+        ("Ahmad", "Ahmed Khan", True),
+        ("Ali", "Muhammad Ali", True),
+        ("omar", "Umar", True),
+        ("Aisha", "Ayesha", True),
+        ("احمد", "احمد خان", True),
+        ("Khan", "Sara Khan", False),  # half the city is called Khan
+        ("Muhammad", "Muhammad Ali", False),
+        ("Sana", "Sara", False),
+        ("Sara Khan", "Sara Ahmed", False),
+        ("", "Ahmed", False),
+    ],
+)
+def test_the_same_name(one, other, same):
+    assert changes.same_name(one, other) is same and changes.same_name(other, one) is same
 
 
 def test_booking_numbers_cannot_be_guessed(client, booked):

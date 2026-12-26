@@ -91,11 +91,13 @@ Returns the closest approved answers, or none."""
 
 
 class FindRequests(Input):
-    """Look up confirmed requests, with their time, technician and status. Without a reference, it returns the ones \
-from this chat. For any other, give the reference and the phone number the customer wrote."""
+    """Look up confirmed bookings and orders, with their time, technician and status. With everything null, it returns \
+the ones from this chat. For any other, give the phone number and either the name or the reference, as the customer \
+wrote them."""
 
-    reference: str | None = None
     phone: str | None = None
+    name: str | None = Field(None, description="The name the request was made with")
+    reference: str | None = Field(None, description="The request's number, if the customer knows it")
 
 
 class ProposeChange(Input):
@@ -130,11 +132,16 @@ class ReplyToCustomer(Input):
     )
 
 
-def _same_phone(chat: Chat, phone: str | None) -> None:
-    """The AI may only use a phone number that the customer wrote."""
+def _customer_wrote(chat: Chat, phone: str | None, name: str | None = None) -> None:
+    """The AI may only look with a phone number and a name that the customer gave, in words or in the form."""
+    given = [details for details in ((chat.draft or {}).get("customer"), chat.customer) if details]
     clean = requests.clean_phone(phone) if phone else None
-    if phone and not any((clean or phone)[-10:] in re.sub(r"\D", "", text) for text in chat.said):
-        raise ApiError("invalid_input", "The customer didn't write this phone number. Ask for it.")
+    if phone and clean not in [details["phone"] for details in given if details["phone"]]:
+        if not any((clean or phone)[-10:] in re.sub(r"\D", "", text) for text in chat.said):
+            raise ApiError("invalid_input", "The customer didn't write this phone number. Ask for it.")
+    if name and name not in [details["name"] for details in given]:
+        if not checks.wrote_name(name, "\n".join(chat.said)):
+            raise ApiError("invalid_input", "The customer didn't write this name. Ask for it.")
 
 
 def _create_draft(db: Session, chat: Chat, args: CreateDraft):
@@ -193,15 +200,15 @@ def _counting_wrong_lookups(chat: Chat) -> Iterator[None]:
 
 
 def _find_requests(db: Session, chat: Chat, args: FindRequests):
-    _same_phone(chat, args.phone)
+    _customer_wrote(chat, args.phone, args.name)
     with _counting_wrong_lookups(chat):
-        found = changes.find(db, chat.id, args.reference, args.phone, chat.wrong_lookups)
+        found = changes.find(db, chat.id, args.reference, args.phone, chat.wrong_lookups, args.name)
     chat.facts |= {request["status"] for request in found}
     return found
 
 
 def _propose_change(db: Session, chat: Chat, args: ProposeChange):
-    _same_phone(chat, args.phone)
+    _customer_wrote(chat, args.phone)
     try:
         with _counting_wrong_lookups(chat):
             chat.change = changes.propose(

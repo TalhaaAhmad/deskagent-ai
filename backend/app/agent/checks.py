@@ -43,6 +43,11 @@ def _days_meant(text: str, today: date) -> set[date]:
     return days
 
 
+def wrote_name(name: str, everything: str) -> bool:
+    """Every word of it. In Urdu script the AI writes the name in its own letters, so that can't be compared."""
+    return bool(URDU_SCRIPT.search(everything)) or _words(name) <= _words(everything)
+
+
 def draft_problems(draft: dict, saved: dict | None, said: list[str], today: date) -> list[str]:
     """Details in the draft that the customer never wrote. saved is the draft before this one."""
     everything = "\n".join(said)
@@ -57,7 +62,7 @@ def draft_problems(draft: dict, saved: dict | None, said: list[str], today: date
             problems.append("The customer didn't write this phone number.")
 
     name = customer.get("name")
-    if name and name != before.get("name") and not URDU_SCRIPT.search(everything) and not _words(name) <= words:
+    if name and name != before.get("name") and not wrote_name(name, everything):
         problems.append("The customer didn't write this name.")
 
     address = customer.get("address")

@@ -1,6 +1,8 @@
 """Looking up a confirmed request in the chat, and moving or cancelling it with the customer's Confirm button."""
 
+import re
 from datetime import timedelta
+from difflib import SequenceMatcher
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -14,29 +16,64 @@ from app.services import requests
 
 WRONG_LOOKUPS = 5  # in an hour
 LOOKUPS = ("find_requests", "propose_change")  # the tools that look for a booking
+# So common in front of a name that they say nothing about who it is.
+TITLES = set("muhammad mohammad mohammed muhammed mohamed md syed sayed haji mr mrs ms miss dr".split())
 
 
 def find(
-    db: Session, conversation_id: int, reference: str | None = None, phone: str | None = None, wrong: int = 0
+    db: Session,
+    conversation_id: int,
+    reference: str | None = None,
+    phone: str | None = None,
+    wrong: int = 0,
+    name: str | None = None,
 ) -> list[dict]:
-    """Requests this customer may see: the ones from this chat, or another one by its number AND phone.
+    """Requests this customer may see: the ones from this chat, or others by their phone AND the number or the name.
 
-    Booking numbers follow each other, so they are easy to guess. A wrong pair never says which part is
-    wrong, and after a few of them even a right one is refused. wrong is how many there were in this turn.
+    Booking numbers follow each other, and names are common, so both are easy to guess. A wrong pair never says which
+    part is wrong, and after a few of them even a right one is refused. wrong is how many there were in this turn.
     """
-    if not reference:
+    if not reference and not phone and not name:
         return requests.of_chat(db, conversation_id)
-    same_number = Request.reference == "".join(filter(str.isdigit, reference))
-    if mine := requests.matching(db, same_number, Request.conversation_id == conversation_id):
+    same_number = Request.reference == "".join(filter(str.isdigit, reference or ""))
+    if reference and (mine := requests.matching(db, same_number, Request.conversation_id == conversation_id)):
         return mine
+    if not reference and not (phone and name):
+        raise ApiError("invalid_input", "Without the request number, both the phone number and the name are needed.")
     clean = requests.clean_phone(phone or "")
     if wrong + _wrong_lookups(db, conversation_id, clean) >= WRONG_LOOKUPS:
         raise ApiError("too_many_requests", "Too many wrong tries. Hand the chat to a person.")
-    found = clean and requests.matching(db, same_number, Customer.phone == clean)
+    same = same_number if reference else Request.customer_id.in_(_called(db, clean, name) if clean else [])
+    found = clean and requests.matching(db, same, Customer.phone == clean)
     if not found:
-        message = "No booking with this number and phone. Ask for both, exactly as they were given."
-        raise ApiError("not_found", message)
+        pair = "number and phone" if reference else "phone and name"
+        raise ApiError("not_found", f"No request with this {pair}. Ask for both, exactly as they were given.")
     return found
+
+
+def _called(db: Session, phone: str, name: str) -> list[int]:
+    """The customers with this phone number and name."""
+    rows = db.execute(select(Customer.id, Customer.name).where(Customer.phone == phone, Customer.name.is_not(None)))
+    return [id for id, saved in rows if same_name(name, saved)]
+
+
+def same_name(one: str, other: str) -> bool:
+    """Ahmad is Ahmed Khan, and Ali is Muhammad Ali. But Khan alone isn't Sara Khan, and Sana isn't Sara."""
+    few, many = sorted((_names(one), _names(other)), key=len)
+    if not few or not _alike(few[0], many[0]):
+        return False
+    return all(any(_alike(name, other) for other in many) for name in few)
+
+
+def _names(text: str) -> list[str]:
+    names = re.findall(r"[^\W\d_]+", text.lower())
+    return [name for name in names if name not in TITLES] or names
+
+
+def _alike(one: str, other: str) -> bool:
+    """The same letters except the vowels, which people write in many ways."""
+    one_bones, other_bones = (re.sub(r"[aeiouy]|(.)(?=\1)", "", name) for name in (one, other))
+    return one == other or (one_bones == other_bones and SequenceMatcher(None, one, other).ratio() >= 0.7)
 
 
 def _wrong_lookups(db: Session, conversation_id: int, phone: str | None) -> int:
