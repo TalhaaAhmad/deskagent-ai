@@ -24,7 +24,7 @@ export function threadOf(messages, { request = null, canEdit = false, details = 
   // The first screen welcomes the customer, so the greeting isn't said again.
   const first = messages.findIndex((message) => message.sender !== "ai");
   for (const { id, sender, text, tap, work, card } of first < 0 ? [] : messages.slice(first)) {
-    const add = (kind, more) => items.push({ key: `${id}-${kind}`, kind, text, ...more });
+    const add = (kind, more) => items.push({ key: `${id}-${kind}`, id, kind, text, ...more });
     if (sender === "customer") {
       if (SILENT.has(tap)) continue;
       if (FOLDED[tap]) {

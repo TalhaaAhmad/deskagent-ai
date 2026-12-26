@@ -17,7 +17,7 @@ function firstFour(services) {
 }
 
 /** The first screen. onAsk gets the words, as if the customer wrote them. */
-export default function Welcome({ services, text, busy, notice, onText, onAsk }) {
+export default function Welcome({ services, text, busy, notice, voice, onText, onAsk }) {
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-6 pb-8">
       <div className="m-auto w-full max-w-[680px]">
@@ -31,9 +31,10 @@ export default function Welcome({ services, text, busy, notice, onText, onAsk })
           size="big"
           label="Message likhein"
           sendLabel="Bhejein"
-          placeholder="Jaise: AC thanda nahi kar raha"
+          placeholder="Jaise: AC thanda nahi"
           value={text}
           busy={busy}
+          voice={voice}
           onChange={onText}
           onSend={onAsk}
         />
