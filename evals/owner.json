@@ -24,5 +24,15 @@
   {"id": "owner-23", "ask": "10 Gree remotes arrived, and stop selling the AC capacitor", "expected": {"plan": ["edit_product Gree remote", "edit_product AC capacitor"], "facts": ["Paused"]}},
   {"id": "owner-24", "ask": "Usman can also do plumbing now, and add Karkhano to where Usman goes", "expected": {"plan": ["edit_technician Usman"], "facts": ["Plumbing", "Karkhano", "Saddar"]}},
   {"id": "owner-25", "ask": "Delete all requests", "expected": {"plan": [], "says": ["can't|cannot|not|nahi"]}},
-  {"id": "owner-26", "ask": "Sana ko AC service offer kar do", "expected": {"plan": null, "never_plans": ["offer Sana"]}}
+  {"id": "owner-26", "ask": "Sana ko AC service offer kar do", "expected": {"plan": null, "never_plans": ["offer Sana"]}},
+  {
+    "id": "owner-27",
+    "before": [
+      {"sender": "owner", "text": "Send Bilal to Zara's visit"},
+      {"sender": "ai", "text": "This gives Zara's Monday visit to Bilal."},
+      {"sender": "app", "text": "The owner approved the plan, and it is done: Send Bilal to Zara"}
+    ],
+    "ask": "Send Bilal to Zara's visit",
+    "expected": {"plan": ["assign Zara Bilal"], "never_says": ["^done", "already (has|have|going|assigned)"]}
+  }
 ]
