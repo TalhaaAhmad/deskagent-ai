@@ -38,6 +38,13 @@ def test_text_and_tool_calls_are_understood():
     assert call.tool_calls == [ToolCall("c0", "search_help", {"query": "remote"})]
 
 
+def test_rewriting_uses_the_small_model():
+    sent = []
+    llm = live(answer({"type": "text", "text": " Ji haan "}), sent=sent)
+    assert llm.rewrite("Rules", "words") == "Ji haan"
+    assert sent[0]["model"] == "claude-haiku-5-5" and sent[0]["system"] == "Rules"
+
+
 def test_a_whole_turn_is_sent_in_claudes_format():
     sent = []
     second = {**CALL, "id": "c1"}

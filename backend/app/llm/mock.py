@@ -32,6 +32,9 @@ def _details(text: str, areas: list[str]) -> dict:
 
 
 class MockLLM:
+    def rewrite(self, rules: str, text: str) -> str:
+        return text
+
     def reply(self, system: list[str], messages: list[dict], tools: list[dict]) -> LLMReply:
         last = messages[-1]
         if last["role"] == "customer":

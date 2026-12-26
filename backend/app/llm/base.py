@@ -37,3 +37,7 @@ class LLM(Protocol):
         tools is a list of {"name", "description", "parameters"}, where parameters is a JSON schema.
         """
         ...
+
+    def rewrite(self, rules: str, text: str) -> str:
+        """The same text, written in another way. A quick job for a small model, without tools."""
+        ...

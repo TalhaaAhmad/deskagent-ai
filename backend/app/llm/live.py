@@ -9,6 +9,7 @@ from app.llm.base import AIUnavailable, LLMReply, ToolCall
 
 SECONDS = 45
 MAX_TOKENS = 16000  # thinking counts too, so leave room
+SMALL_MODEL = "claude-haiku-5-5"  # for rewrite(), which must be quick
 EFFORT = "low"  # short chat replies. Raise it only if the evaluation gets better
 
 
@@ -103,3 +104,19 @@ class LiveLLM:
             },
             raw=response.content,
         )
+
+    def rewrite(self, rules: str, text: str) -> str:
+        try:
+            response = self.client.messages.create(
+                model=SMALL_MODEL,
+                max_tokens=2000,
+                thinking={"type": "disabled"},
+                output_config={"effort": "low"},
+                system=rules,
+                messages=[{"role": "user", "content": text}],
+            )
+        except anthropic.AnthropicError as problem:
+            raise AIUnavailable(_why(problem)) from None
+        if response.stop_reason != "end_turn":
+            raise AIUnavailable(f"Claude stopped early: {response.stop_reason}")
+        return "".join(block.text for block in response.content if block.type == "text").strip()
