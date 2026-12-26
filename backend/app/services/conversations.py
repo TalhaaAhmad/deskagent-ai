@@ -33,11 +33,12 @@ def message_shape(message: Message) -> dict:
         "work": None,
         "card": None,
         "tap": None,
+        "voice": message.voice,
     }
 
 
-def _add(db: Session, conversation_id: int, sender: str, text: str) -> dict:
-    message = Message(conversation_id=conversation_id, sender=sender, text=text)
+def _add(db: Session, conversation_id: int, sender: str, text: str, voice: bool = False) -> dict:
+    message = Message(conversation_id=conversation_id, sender=sender, text=text, voice=voice)
     db.add(message)
     db.flush()
     return message_shape(message)
@@ -82,14 +83,6 @@ def messages(db: Session, conversation_id: int, after: int = 0) -> list[dict]:
         if answered and int(answered) in by_id:
             by_id[int(answered)].update(work=work, card=card)
     return found
-
-
-def said_by_ai(db: Session, conversation_id: int, message_id: int) -> str:
-    mine = (Message.id == message_id, Message.conversation_id == conversation_id, Message.sender == "ai")
-    text = db.scalar(select(Message.text).where(*mine))
-    if text is None:
-        raise ApiError("not_found", "This message doesn't exist.")
-    return text
 
 
 def load(db: Session, conversation_id: int, after: int = 0) -> dict:
@@ -284,9 +277,12 @@ def begin(db: Session, conversation_id: int, client_message_id: str) -> Turn:
     return turn
 
 
-def save_message(db: Session, conversation_id: int, client_message_id: str, text: str) -> dict:
+def save_message(
+    db: Session, conversation_id: int, client_message_id: str, text: str, recording_id: int | None = None
+) -> dict:
     """One statement, so it is saved whole without a transaction, in one trip."""
     row = {"conversation_id": conversation_id, "sender": "customer", "text": text}
+    row |= {"voice": recording_id is not None, "recording_id": recording_id}
     db.execute(insert(Message).values(**row, client_message_id=client_message_id))
     return {"sender": "customer", "text": text}
 
@@ -300,11 +296,12 @@ def finish(
     logs: list[ToolLog] = (),
     work: str | None = None,
     card: str | None = None,
+    voice: bool = False,
     **more,
 ) -> dict:
     """Save the reply and the new state together, and keep the whole answer for a repeated message.
 
-    work and card stay with the message, so the chat looks the same after a refresh. more is only for the server.
+    voice: the customer sent a voice message, so the reply is one too. work and card stay with the message, so the chat looks the same after a refresh. more is only for the server.
 
     If a person took the chat over while the AI was thinking, the AI's words are dropped.
     """
@@ -319,7 +316,7 @@ def finish(
         )
         if status != "ai" and shown["state"] != "handed_over":
             text, shown = None, handed_over_screen()
-        reply = _add(db, conversation_id, "ai", text) if text else None
+        reply = _add(db, conversation_id, "ai", text, voice) if text else None
         if reply:
             reply |= {"work": work, "card": card or _card(shown)}
         body = {"message": reply, **shown, **more}

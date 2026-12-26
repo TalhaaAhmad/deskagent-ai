@@ -1,4 +1,4 @@
-"""Speech to text and text to speech, through ElevenLabs. The key never leaves the server, and no recording is kept.
+"""Speech to text and text to speech, through ElevenLabs. The key never leaves the server.
 
 Without ELEVENLABS_API_KEY nothing here runs, and the website shows no microphone and no speaker.
 """
@@ -26,7 +26,8 @@ ADDRESS = "https://api.elevenlabs.io"
 HEARS, SPEAKS = "scribe_v3", "eleven_v4_turbo"  # the quick voice model that knows Urdu
 SECONDS = 30
 KINDS = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg"}  # what browsers record
-MOST_BYTES = 3_000_000  # a minute of speech is less than half of it
+SPOKEN = "audio/mpeg"
+MOST_BYTES = 1_500_000  # a minute of speech is less, in every browser
 WAITS = (0.5, 1, 2)  # seconds. A small plan answers only a few requests at once, so the next one tries again
 MOST_NAMES = 100  # more would cost extra
 KEPT = 100  # spoken answers in memory, so listening twice costs nothing

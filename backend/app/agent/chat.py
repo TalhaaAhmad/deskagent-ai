@@ -34,17 +34,18 @@ def reply(
     text: str,
     action: dict | None = None,
     on_step: Callable[[str], None] = lambda _: None,
+    recording_id: int | None = None,
 ) -> dict:
     """Answer one message at a time in each chat, and return the ChatReply shape.
 
-    action is what the customer tapped. on_step hears what the AI is doing meanwhile.
+    action is what the customer tapped. recording_id is set for a voice message, and text is what was said. on_step hears what the AI is doing meanwhile.
     """
     with _busy_lock:
         if conversation_id in _busy:
             raise ApiError("too_many_requests", "Pichle message ka jawab aa raha hai. Thora intezar karein.")
         _busy.add(conversation_id)
     try:
-        return _reply(db, llm, conversation_id, client_message_id, text, action or {}, on_step)
+        return _reply(db, llm, conversation_id, client_message_id, text, action or {}, on_step, recording_id)
     finally:
         with _busy_lock:
             _busy.discard(conversation_id)
@@ -58,6 +59,7 @@ def _reply(
     text: str,
     action: dict,
     on_step: Callable[[str], None],
+    recording_id: int | None,
 ) -> dict:
     turn = conversations.begin(db, conversation_id, client_message_id)
     if turn.earlier_reply:
@@ -76,10 +78,11 @@ def _reply(
         tapped = _tapped(db, conversation_id, action, draft)
         draft = tapped.draft
     if not turn.is_saved:
-        turn.messages.append(conversations.save_message(db, conversation_id, client_message_id, text))
+        turn.messages.append(conversations.save_message(db, conversation_id, client_message_id, text, recording_id))
 
     def finish(words: str | None, screen: dict, logs: list[ToolLog] = (), **more) -> dict:
         more["work"] = more.get("work") or phrases.work_done(tongue, logs)
+        more["voice"] = recording_id is not None
         return conversations.finish(
             db, conversation_id, client_message_id, words, screen, logs, tap=action.get("type"), **more
         )

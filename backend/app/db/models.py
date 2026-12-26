@@ -147,6 +147,21 @@ class Message(Base):
     text: Mapped[str]
     client_message_id: Mapped[str | None]
     response: Mapped[dict | None]
+    voice: Mapped[bool] = mapped_column(server_default="false")  # the customer recorded it, or it answers a recording
+    recording_id: Mapped[int | None] = mapped_column(ForeignKey("recordings.id"), unique=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Recording(Base):
+    """The sound of a voice message. It has its own table, so reading a chat never loads it. text is what was said."""
+
+    __tablename__ = "recordings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"))
+    kind: Mapped[str]  # such as audio/webm
+    sound: Mapped[bytes]
+    text: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
