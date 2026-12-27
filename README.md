@@ -4,7 +4,7 @@
 
 **Try it:** [deskagent-ai.vercel.app](https://deskagent-ai.vercel.app). This is a course project. The business, its prices and its customers are made up.
 
-[![Play the 40-second walkthrough: One voice message, one booked visit](docs/images/walkthrough.jpg)](docs/video/walkthrough.mp4)
+[![Play the 40-second walkthrough: One voice message, one booked visit](docs/images/walkthrough.jpg)](https://deskagent-ai.vercel.app/walkthrough.mp4)
 
 **Press the picture to watch the walkthrough** (40 seconds, with sound). It is an animation of the app, from a customer's voice message to a technician being sent. The pictures below are from the real app.
 
