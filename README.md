@@ -99,6 +99,7 @@ GitHub runs the first two on every pull request, together with a trial deploymen
 | Backend | Python, FastAPI, SQLAlchemy and Alembic, in Docker on AWS EC2 |
 | Database | PostgreSQL on Supabase |
 | AI | Claude from Anthropic, with tool calling |
+| Voice | ElevenLabs, from speech to text and from text to speech |
 | Deployment | GitHub Actions. Every merge into `main` is tested and goes online by itself |
 
 ## Where things are

@@ -22,9 +22,9 @@ Vercel: the website (Next.js)
       │ /api, https
       v
 AWS EC2 in Mumbai: Caddy ──> Docker container: the backend (FastAPI)
-                                   │                  │
-                                   v                  v
-                          Supabase: database     Claude: the AI
+                                   │                  │                  │
+                                   v                  v                  v
+                          Supabase: database     Claude: the AI     ElevenLabs: voice
 ```
 
 **What happens when a customer writes a message**
@@ -36,6 +36,8 @@ AWS EC2 in Mumbai: Caddy ──> Docker container: the backend (FastAPI)
 5. Claude writes a short answer and chooses which card to show. Our code checks both, and fills the card with real names, prices and times.
 6. The customer taps a card. A simple tap, such as a time, is answered by our code at once, without waiting for Claude.
 7. Only the customer's **Confirm** button saves a booking. Then the time, stock and price are checked once more.
+
+A **voice message** takes one step more at each end. ElevenLabs writes it down before Claude reads it, and speaks the answer when somebody presses play.
 
 ## Generative UI: the AI builds the screen
 
@@ -95,6 +97,7 @@ AWS also made a storage bucket, `cf-templates-…`, with a copy of the building 
 | **Let's Encrypt** | | Gives out the https certificate, free |
 | **Supabase** | PostgreSQL in Mumbai | The database: customers, bookings, orders, chats |
 | **Claude** (Anthropic) | `claude-opus-5-6` | The AI model |
+| **ElevenLabs** | `scribe_v3`, `eleven_v4_turbo` | Turns voice messages into text, and answers into speech |
 
 ## How automatic deployment works
 
@@ -106,7 +109,7 @@ merge into main ─┬─> Vercel builds the website ─────────
 ```
 
 1. I change the code on a branch and open a **pull request**.
-2. **Check** runs: 387 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
+2. **Check** runs: 418 backend tests, the website's tests, and a trial deployment on GitHub's own computer.
 3. When it is green, I merge it into `main`.
 4. GitHub Actions tests again, builds the Docker image, stores it in ECR, and tells the server to use it.
 5. The new version starts **beside** the old one and takes over only when it is healthy. If it isn't, the old one stays.
@@ -121,7 +124,7 @@ The first real deployment took 3 minutes and 20 seconds, tests included.
 | Prices, stock, services, the AI's answers | The dashboard, **Catalogue** | Works at once |
 | Technicians, working hours, days off | The dashboard, **Schedule** | Works at once |
 | The business name on the website | Vercel, **Environment Variables**, `NEXT_PUBLIC_BUSINESS_NAME` | Vercel, **Deployments**, **Redeploy** |
-| The AI key or database password | AWS, **Parameter Store**, `/viano-shield/env`, **Edit** | GitHub, **Actions**, **Deploy the backend**, **Run workflow** |
+| The AI key, voice key or database password | AWS, **Parameter Store**, `/viano-shield/env`, **Edit** | GitHub, **Actions**, **Deploy the backend**, **Run workflow** |
 | The backend's address | Vercel, **Settings**, **Environment Variables**, `BACKEND_URL` | Vercel, **Deployments**, **Redeploy** |
 | The website's address | Vercel, **Settings**, **Domains** | Works at once |
 | The server's size | AWS, **CloudFormation**, `viano-shield`, **Update stack**, `InstanceType` | The server restarts, so it is offline for a few minutes |
