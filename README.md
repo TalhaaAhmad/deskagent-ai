@@ -4,6 +4,10 @@
 
 **Try it:** [deskagent-ai.vercel.app](https://deskagent-ai.vercel.app). This is a course project. The business, its prices and its customers are made up.
 
+[![Play the 40-second walkthrough: One voice message, one booked visit](docs/images/walkthrough.jpg)](docs/video/walkthrough.mp4)
+
+**Press the picture to watch the walkthrough** (40 seconds, with sound). It is an animation of the app, from a customer's voice message to a technician being sent. The pictures below are from the real app.
+
 | A misspelled address comes back corrected, to check | One tap books the visit | The owner's AI asks first |
 |---|---|---|
 | ![The customer typed "hose numbar 14 strat 6 hayatabad fase 3". The form shows House number 14, Street 6, Hayatabad Phase 3](docs/images/chat-check.png) | ![A confirmed booking with its time, number, address and total](docs/images/chat-booked.png) | ![The assistant shows what it would do under "Is this correct?", with the buttons Yes, do it and No](docs/images/owner-plan.png) |
