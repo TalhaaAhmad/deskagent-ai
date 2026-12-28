@@ -1,5 +1,7 @@
 # DeskAgent online: guide for the presentation
 
+> **Closed on 28 December 2026.** The AWS server and its saved settings were deleted, and the GitHub variable `AWS_ROLE_ARN` was removed, so pushes to `main` skip the backend. This guide describes how it ran until then.
+
 What runs where, why it is there, how to change it, and answers to likely questions. The setup steps are in [DEPLOY.md](DEPLOY.md).
 
 | | Address |

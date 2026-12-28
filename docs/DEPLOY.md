@@ -1,5 +1,7 @@
 # Putting DeskAgent online
 
+> **Closed on 28 December 2026.** The AWS server and its saved settings were deleted, and the GitHub variable `AWS_ROLE_ARN` was removed, so pushes to `main` skip the backend. To put it online again, follow every step below.
+
 After this one-time setup, every push to `main` updates both parts by itself.
 
 ```text
