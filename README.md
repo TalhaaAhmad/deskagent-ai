@@ -2,7 +2,7 @@
 
 **An AI receptionist for a small AC and home repair business.** Customers write in Roman Urdu, Urdu or English. DeskAgent finds a free time, checks the prices and the stock, and books the visit. The owner runs the day from a dashboard, with an AI assistant that asks before it changes anything.
 
-**Try it:** [deskagent-ai.vercel.app](https://deskagent-ai.vercel.app). This is a course project. The business, its prices and its customers are made up.
+**The live demo has ended.** The backend's server was closed on 28 December 2026, so the chat and the dashboard no longer answer online. Watch the walkthrough below, or [run it on your computer](#run-it-on-your-computer). This is a course project. The business, its prices and its customers are made up.
 
 [![Play the 40-second walkthrough: One voice message, one booked visit](docs/images/walkthrough.jpg)](https://deskagent-ai.vercel.app/walkthrough.mp4)
 
@@ -27,7 +27,7 @@ flowchart LR
 - **Code decides.** Every price, free time and stock count comes from the database. A reply with a price that no tool returned, or a false "confirmed", goes back to the AI.
 - **People confirm.** The AI has no tool to confirm anything. The customer's button books, moves or cancels. The owner says yes before their AI changes anything.
 
-Some messages never wait for the AI. A burning smell gets safety steps at once, and the chat goes to a person. Customers and the owner can also send voice messages and get voice messages back, once an [ElevenLabs](https://elevenlabs.io) key is set (see [docs/DEPLOY.md](docs/DEPLOY.md)). When the AI is down, customers still book with taps alone, as at [/form](https://deskagent-ai.vercel.app/form).
+Some messages never wait for the AI. A burning smell gets safety steps at once, and the chat goes to a person. Customers and the owner can also send voice messages and get voice messages back, once an [ElevenLabs](https://elevenlabs.io) key is set (see [docs/DEPLOY.md](docs/DEPLOY.md)). When the AI is down, customers still book with taps alone, on the page `/form`.
 
 ## Results
 
@@ -96,11 +96,11 @@ GitHub runs the first two on every pull request, together with a trial deploymen
 | Part | Technology |
 |---|---|
 | Website | Next.js, React and Tailwind CSS, on Vercel |
-| Backend | Python, FastAPI, SQLAlchemy and Alembic, in Docker on AWS EC2 |
+| Backend | Python, FastAPI, SQLAlchemy and Alembic, in Docker. It ran on AWS EC2 until 28 December 2026 |
 | Database | PostgreSQL on Supabase |
 | AI | Claude from Anthropic, with tool calling |
 | Voice | ElevenLabs, from speech to text and from text to speech |
-| Deployment | GitHub Actions. Every merge into `main` is tested and goes online by itself |
+| Deployment | GitHub Actions. Every merge into `main` is tested, and the website goes online by itself. The backend did too, while its server ran |
 
 ## Where things are
 
@@ -126,7 +126,7 @@ GitHub runs the first two on every pull request, together with a trial deploymen
 
 - The customers in the tests are scripts, and mistakes found with them were then fixed. A new set would probably score a little lower.
 - The warranty, return and delivery answers are examples. The owner can change them under **Catalogue**, **Answers**.
-- It runs on one small server, and nobody gets an alert if it stops.
+- It was made for one small server, and nobody gets an alert if it stops.
 - Customers have to open a website. WhatsApp would be the next step.
 
 ## Team
